@@ -18,6 +18,7 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 2 | Done | Order book, funding, margin balance/positions/risk, read-only WebSocket watch |
 | 3 | Done | Decimal sizing, tick rounding, pretrade risk checks, **dry-run** order builder |
 | 4 | Done | Order place/cancel/list/fills/reconcile with layered safety gates (no strategy) |
+| data | Done | Read-only JSONL recorder (WS book/ticker, trades, funding, snapshots) |
 | 5+ | Not started | Strategy / automation |
 
 **Default for writes is dry-run.** Live submission requires explicit `--send` (and
@@ -62,10 +63,16 @@ python cli.py get-order ORDER_ID
 python cli.py orders --ticker KXWTIFUTURE --resting
 python cli.py fills --ticker KXWTIFUTURE
 python cli.py reconcile --ticker KXWTIFUTURE
+
+# Market-data recorder (read-only; unsuffixed energy tickers need production)
+export KALSHI_ENV=production
+python cli.py record --duration 60
+python cli.py record --tickers KXWTIFUTURE KXBRENTFUTURE --duration 300
+python cli.py backfill-funding --days 30
 ```
 
-Order commands live in `margin/order_cli.py` (wired from `cli.py` with minimal
-edits) so recorder/data PRs can merge cleanly.
+Order commands live in `margin/order_cli.py`; recorder commands in `recording/`
+(wired from `cli.py` with minimal edits) so order/data PRs can merge cleanly.
 
 Unknown tickers are detected via `GET /margin/markets/{ticker}` **404**.
 All sizes and prices use `Decimal`.
