@@ -152,3 +152,50 @@ def format_watch_tick(book: OrderBook, reason: str) -> str:
         f"bid={fmt_decimal(book.best_bid)}  ask={fmt_decimal(book.best_ask)}  "
         f"levels={len(book.bids)}/{len(book.asks)}  seq={book.seq}"
     )
+
+
+def format_size_result(facts: MarketFacts, result) -> str:
+    from margin.sizing import SizeResult
+
+    assert isinstance(result, SizeResult)
+    lines = [
+        f"{facts.ticker} sizing",
+        f"  contract_size={facts.contract_size}  "
+        f"reporting_contract_size={facts.reporting_contract_size}  "
+        f"underlying_multiplier={facts.underlying_multiplier}",
+        f"  quantum={fmt_decimal(result.quantum)}  "
+        f"minimum_quantity={fmt_decimal(result.minimum_quantity)}  "
+        f"fractional={facts.fractional_trading_enabled}",
+        f"  raw_contracts={fmt_decimal(result.raw_contracts_before_round)}  "
+        f"contracts={fmt_decimal(result.contracts)}  "
+        f"underlying_units={fmt_decimal(result.underlying_units)}  "
+        f"notional≈{fmt_decimal(result.notional_usd)}",
+    ]
+    if result.ok:
+        lines.append("  ok=true")
+    else:
+        lines.append(f"  ok=false  reason={result.reason}")
+    return "\n".join(lines)
+
+
+def format_dry_run(order) -> str:
+    import json
+
+    lines = [
+        "DRY-RUN — order will NOT be sent",
+        f"  method={order.method}  endpoint={order.endpoint}",
+        f"  would_submit={order.would_submit}",
+    ]
+    for w in order.warnings:
+        lines.append(f"  warning: {w}")
+    lines.append("  payload:")
+    lines.append(json.dumps(order.payload, indent=2))
+    return "\n".join(lines)
+
+
+def format_check_results(results) -> str:
+    lines = ["pretrade checks:"]
+    for r in results:
+        mark = "PASS" if r.ok else "FAIL"
+        lines.append(f"  [{mark}] {r.name}: {r.detail}")
+    return "\n".join(lines)
