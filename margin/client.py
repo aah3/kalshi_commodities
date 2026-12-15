@@ -1,8 +1,9 @@
 """
 margin/client.py
 
-Read-only signed HTTP client for Kalshi margin REST (Phase 1–2).
-No orders.
+Signed HTTP client for Kalshi margin REST (Phase 1–4).
+Order create/cancel use the WRITE rate-limit bucket. Callers must enforce
+safety gates before invoking write methods.
 """
 
 from __future__ import annotations
@@ -256,12 +257,123 @@ class MarginClient:
             raise MarginApiError("Unexpected /margin/risk_parameters response", body=data)
         return parse_risk_parameters(data)
 
+    async def create_order(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """POST /margin/orders — rate-limited write. Returns create response body."""
+        data = await self._request_json(
+            "POST",
+            "orders",
+            json_body=payload,
+            bucket=BucketType.WRITE,
+        )
+        if not isinstance(data, dict):
+            raise MarginApiError("Unexpected create-order response", body=data)
+        return data
+
+    async def get_order(self, order_id: str) -> dict[str, Any]:
+        """GET /margin/orders/{order_id} → order object."""
+        data = await self._request_json("GET", f"orders/{order_id}")
+        if not isinstance(data, dict):
+            raise MarginApiError("Unexpected get-order response", body=data)
+        order = data.get("order", data)
+        if not isinstance(order, dict):
+            raise MarginApiError("Unexpected get-order shape", body=data)
+        return order
+
+    async def list_orders(
+        self,
+        *,
+        ticker: str | None = None,
+        status: str | None = None,
+        limit: int = 200,
+        cursor: str | None = None,
+        subaccount: int | None = None,
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """GET /margin/orders → (orders, next_cursor)."""
+        params: dict[str, str] = {"limit": str(limit)}
+        if ticker:
+            params["ticker"] = ticker
+        if status:
+            params["status"] = status
+        if cursor:
+            params["cursor"] = cursor
+        if subaccount is not None:
+            params["subaccount"] = str(subaccount)
+        data = await self._request_json("GET", "orders", params=params)
+        if not isinstance(data, dict):
+            raise MarginApiError("Unexpected list-orders response", body=data)
+        orders = [o for o in (data.get("orders") or []) if isinstance(o, dict)]
+        next_cursor = data.get("cursor") or None
+        return orders, next_cursor if next_cursor else None
+
+    async def cancel_order(
+        self,
+        order_id: str,
+        *,
+        subaccount: int | None = None,
+    ) -> dict[str, Any]:
+        """DELETE /margin/orders/{order_id}."""
+        params = {"subaccount": str(subaccount)} if subaccount is not None else None
+        data = await self._request_json(
+            "DELETE",
+            f"orders/{order_id}",
+            params=params,
+            bucket=BucketType.WRITE,
+        )
+        if not isinstance(data, dict):
+            raise MarginApiError("Unexpected cancel-order response", body=data)
+        return data
+
+    async def list_fills(
+        self,
+        *,
+        ticker: str | None = None,
+        limit: int = 100,
+        cursor: str | None = None,
+        subaccount: int | None = None,
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """GET /margin/fills → (fills, next_cursor). Filter ticker client-side if needed."""
+        params: dict[str, str] = {"limit": str(limit)}
+        if cursor:
+            params["cursor"] = cursor
+        if subaccount is not None:
+            params["subaccount"] = str(subaccount)
+        data = await self._request_json("GET", "fills", params=params)
+        if not isinstance(data, dict):
+            raise MarginApiError("Unexpected fills response", body=data)
+        fills = [f for f in (data.get("fills") or []) if isinstance(f, dict)]
+        if ticker:
+            fills = [f for f in fills if f.get("ticker") == ticker]
+        next_cursor = data.get("cursor") or None
+        return fills, next_cursor if next_cursor else None
+
+    async def list_markets(
+        self,
+        *,
+        status: str | None = None,
+        limit: int = 200,
+        cursor: str | None = None,
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """GET /margin/markets (public list)."""
+        params: dict[str, str] = {"limit": str(limit)}
+        if status:
+            params["status"] = status
+        if cursor:
+            params["cursor"] = cursor
+        data = await self._request_json("GET", "markets", params=params)
+        if not isinstance(data, dict):
+            raise MarginApiError("Unexpected markets list response", body=data)
+        markets = [m for m in (data.get("markets") or []) if isinstance(m, dict)]
+        next_cursor = data.get("cursor") or None
+        return markets, next_cursor if next_cursor else None
+
     async def _request_json(
         self,
         method: str,
         resource: str,
         *,
         params: dict[str, str] | None = None,
+        json_body: dict[str, Any] | None = None,
+        bucket: BucketType = BucketType.READ,
     ) -> Any:
         if self._session is None:
             self._session = aiohttp.ClientSession()
@@ -273,9 +385,12 @@ class MarginClient:
             url = f"{url}?{urlencode(params)}"
         headers = self._creds.sign_request(method, path)
 
-        await self._limiter.acquire(BucketType.READ)
+        await self._limiter.acquire(bucket)
         assert self._session is not None
-        async with self._session.request(method, url, headers=headers) as resp:
+        kwargs: dict[str, Any] = {"headers": headers}
+        if json_body is not None:
+            kwargs["json"] = json_body
+        async with self._session.request(method, url, **kwargs) as resp:
             date_hdr = resp.headers.get("Date")
             if date_hdr:
                 try:
@@ -284,7 +399,7 @@ class MarginClient:
                     pass
 
             if resp.status == 429:
-                await self._limiter.on_429(BucketType.READ)
+                await self._limiter.on_429(bucket)
                 raise MarginApiError("Rate limited (429)", status=429)
 
             body_text = await resp.text()
@@ -310,7 +425,7 @@ class MarginClient:
                     body=body,
                 )
 
-            self._limiter.reset_backoff(BucketType.READ)
+            self._limiter.reset_backoff(bucket)
             return body
 
 
