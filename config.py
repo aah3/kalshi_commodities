@@ -95,6 +95,17 @@ RATE_LIMIT_WRITE_TOKENS_PER_SECOND: int = 5
 RATE_LIMIT_MAX_BACKOFF_SECONDS: float = 60.0
 RATE_LIMIT_INITIAL_BACKOFF_SECONDS: float = 1.0
 
+# ─── WebSocket (Phase 2 read-only) ────────────────────────────────────────────
+
+WS_PING_INTERVAL_SECONDS: int = int(os.getenv("KALSHI_WS_PING_INTERVAL_SECONDS", "20"))
+WS_PING_TIMEOUT_SECONDS: int = int(os.getenv("KALSHI_WS_PING_TIMEOUT_SECONDS", "10"))
+WS_RECONNECT_INITIAL_SECONDS: float = float(
+    os.getenv("KALSHI_WS_RECONNECT_INITIAL_SECONDS", "1.0")
+)
+WS_RECONNECT_MAX_SECONDS: float = float(
+    os.getenv("KALSHI_WS_RECONNECT_MAX_SECONDS", "60.0")
+)
+
 # ─── Paths (isolated from sports/event-contract bot DBs) ──────────────────────
 
 DB_PATH: str = _resolve_env_str(
