@@ -1,11 +1,20 @@
-"""Format Phase-1 market facts for CLI output."""
+"""Format Phase-1/2 market facts, books, and account state for CLI output."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from margin.client import MarketFacts
+from margin.client import (
+    FundingEstimate,
+    MarginBalance,
+    MarginPosition,
+    MarketFacts,
+    RiskParameters,
+    RiskSummary,
+)
+from margin.decimal_util import fmt_decimal
+from margin.orderbook import OrderBook, format_book_side
 
 _ET = ZoneInfo("America/New_York")
 
@@ -31,4 +40,115 @@ def format_market_row(facts: MarketFacts) -> str:
         f"  schedule.open_now={open_now}\n"
         f"  schedule.next_open={format_ts(sched.next_open_ts)}\n"
         f"  schedule.next_close={format_ts(sched.next_close_ts)}"
+    )
+
+
+def format_book(
+    book: OrderBook,
+    *,
+    facts: MarketFacts | None = None,
+    funding: FundingEstimate | None = None,
+    depth: int = 10,
+) -> str:
+    lines = [f"{book.ticker} order book"]
+    if facts is not None:
+        lines.append(
+            f"  funding_limit_unit={facts.funding_limit_unit}  "
+            f"funding_cap={fmt_decimal(facts.funding_cap)}  "
+            f"funding_deadband={fmt_decimal(facts.funding_deadband)}"
+        )
+        lines.append(
+            f"  reference_price={fmt_decimal(facts.reference_price)}  "
+            f"status={facts.status}"
+        )
+    if funding is not None:
+        if funding.available:
+            lines.append(
+                f"  funding_rate={fmt_decimal(funding.funding_rate)}  "
+                f"mark={fmt_decimal(funding.mark_price)}  "
+                f"next_funding={funding.next_funding_time}"
+            )
+        else:
+            lines.append("  funding_rate=— (no estimate)")
+
+    asks = format_book_side(book.ask_levels(depth))
+    bids = format_book_side(book.bid_levels(depth))
+
+    lines.append("  ASKS (best first)")
+    if asks:
+        # Show asks with best at bottom next to bids (standard book view): reverse print
+        for row in reversed(asks):
+            lines.append(f"    {row}")
+    else:
+        lines.append("    (empty)")
+
+    mid_bid = fmt_decimal(book.best_bid)
+    mid_ask = fmt_decimal(book.best_ask)
+    lines.append(f"  --- best bid {mid_bid} / best ask {mid_ask} ---")
+
+    lines.append("  BIDS (best first)")
+    if bids:
+        for row in bids:
+            lines.append(f"    {row}")
+    else:
+        lines.append("    (empty)")
+
+    if book.is_empty():
+        lines.append("  note: empty book (ticker was validated separately if shown)")
+    return "\n".join(lines)
+
+
+def format_account(
+    balance: MarginBalance,
+    positions: list[MarginPosition],
+    risk: RiskSummary | None = None,
+    risk_params: RiskParameters | None = None,
+) -> str:
+    lines = ["margin account"]
+    lines.append(f"  settled_funds={fmt_decimal(balance.settled_funds)}")
+    if risk is not None:
+        lines.append(
+            f"  account_leverage={risk.account_leverage}  "
+            f"total_notional={fmt_decimal(risk.total_position_notional)}  "
+            f"total_mm={fmt_decimal(risk.total_maintenance_margin)}"
+        )
+    if risk_params is not None:
+        lines.append(
+            f"  liq_threshold={risk_params.liquidation_margin_ratio_threshold}  "
+            f"queue_threshold={risk_params.queue_entry_margin_ratio_threshold}"
+        )
+
+    lines.append("  subaccounts:")
+    if not balance.subaccounts:
+        lines.append("    (none)")
+    for sub in balance.subaccounts:
+        lines.append(
+            f"    [{sub.subaccount}/{sub.subaccount_type}] "
+            f"equity={fmt_decimal(sub.account_equity)}  "
+            f"available={fmt_decimal(sub.available_balance)}  "
+            f"im={fmt_decimal(sub.initial_margin)}  "
+            f"mm={fmt_decimal(sub.maintenance_margin)}  "
+            f"pos_value={fmt_decimal(sub.position_value)}"
+        )
+
+    lines.append("  positions:")
+    if not positions:
+        lines.append("    (none)")
+    for pos in positions:
+        lines.append(
+            f"    {pos.market_ticker}  qty={fmt_decimal(pos.position)}  "
+            f"entry={fmt_decimal(pos.entry_price)}  "
+            f"mark={fmt_decimal(pos.mark_price)}  "
+            f"uPnL={fmt_decimal(pos.unrealized_pnl)}  "
+            f"liq={fmt_decimal(pos.estimated_liquidation_price)}  "
+            f"lev={pos.position_leverage}"
+        )
+    return "\n".join(lines)
+
+
+def format_watch_tick(book: OrderBook, reason: str) -> str:
+    return (
+        f"[{reason}] {book.ticker}  "
+        f"bid={fmt_decimal(book.best_bid)}  ask={fmt_decimal(book.best_ask)}  "
+        f"levels={len(book.bids)}/{len(book.asks)}  seq={book.seq}"
     )

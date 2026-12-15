@@ -9,12 +9,16 @@ modify the sports/event-contract bot in [`aah3/kalshi_bot`](https://github.com/a
 from `kalshi_bot` and retargeted at this project's `config.py`. Databases default
 to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 
-## Scope (Phase 0–1)
+## Scope
 
-- **Phase 0:** scaffold, credentials (RSA-PSS), rate limiter, structured logger,
-  kill-switch sentinel helpers.
-- **Phase 1:** read-only market facts via signed REST (`/margin/enabled`,
-  `/margin/markets/{ticker}`). **No orders, no WebSocket, no strategy.**
+| Phase | Status | Contents |
+|---|---|---|
+| 0 | Done | Scaffold, credentials (RSA-PSS), rate limiter, logger, kill-switch sentinel |
+| 1 | Done | Read-only market facts (`/margin/enabled`, `/margin/markets/{ticker}`) |
+| 2 | Done | Order book, funding, margin balance/positions/risk, read-only WebSocket watch |
+| 3+ | Not started | Orders, strategy |
+
+**No orders and no strategy in Phase 2.**
 
 ## Setup
 
@@ -25,44 +29,57 @@ pip install -r requirements.txt
 cp .env.example .env        # fill KALSHI_DEMO_* / KALSHI_PROD_* keys
 ```
 
-Verify config (prints env, margin REST base, credential source):
-
 ```bash
-python -c "import config"
+python -c "import config"   # prints env, margin REST base, credential source
 ```
 
-## CLI
+## CLI (live, with keys)
 
 ```bash
+# Phase 1 — contract facts
 python cli.py markets
+
+# Phase 2 — order book + dollar funding caps / estimate
+python cli.py book KXWTIFUTURE
+python cli.py book KXHHGASFUTURE --depth 15
+
+# Phase 2 — margin cash (separate from event-contract cash), positions, liq prices
+python cli.py account
+
+# Phase 2 — stream book (+ ticker) over margin WebSocket
+python cli.py watch KXWTIFUTURE
+python cli.py watch   # all five energy tickers
 ```
 
-Prints, per energy ticker (`KXWTIFUTURE`, `KXBRENTFUTURE`, `KXHHGASFUTURE`,
-`KXRBOBFUTURE`, `KXDIESELFUTURE`):
-
-- `contract_size`, `underlying_multiplier`, `tick_size`
-- `fractional_trading_enabled`
-- schedule: open now, next open, next close (America/New_York)
-- trading `status`
-
-Unknown tickers surface as HTTP **404** (not an empty book). If margin is not
-enabled on the account, the CLI exits with a clear error.
-
-**Note:** as of Phase 1 probing, the five energy tickers resolve on **production**
-margin REST; demo may 404 them even though other (e.g. equity) perps are listed.
-`/margin/enabled` always requires auth.
+Unknown tickers are detected via `GET /margin/markets/{ticker}` **404**, never
+treated as an empty book. Prices and sizes use `Decimal` (Henry Hub may trade
+with a negative underlying / price).
 
 ## Hosts
 
 | | Demo | Production |
 |---|---|---|
 | REST | `https://external-api.demo.kalshi.co/trade-api/v2/margin/` | `https://external-api.kalshi.com/trade-api/v2/margin/` |
-| WS (Phase 2+) | `wss://external-api-margin-ws.demo.kalshi.co/trade-api/ws/v2/margin` | `wss://external-api-margin-ws.kalshi.com/trade-api/ws/v2/margin` |
+| WS | `wss://external-api-margin-ws.demo.kalshi.co/trade-api/ws/v2/margin` | `wss://external-api-margin-ws.kalshi.com/trade-api/ws/v2/margin` |
 
 Auth matches event contracts: RSA-PSS headers `KALSHI-ACCESS-KEY`,
 `KALSHI-ACCESS-TIMESTAMP`, `KALSHI-ACCESS-SIGNATURE`. Signed message is
 `{timestamp_ms}{METHOD}{path}` with query string removed and body excluded;
-path includes the `/trade-api/v2` prefix.
+REST paths include `/trade-api/v2`, WS handshake signs `/trade-api/ws/v2/margin`.
+Margin WebSocket timestamps use Unix milliseconds (`*_ms`).
+
+## REST endpoints used (Phase 2)
+
+| Call | Endpoint |
+|---|---|
+| Market / unknown-ticker check | `GET /margin/markets/{ticker}` |
+| Order book | `GET /margin/markets/{ticker}/orderbook` |
+| Funding estimate | `GET /margin/funding_rates/estimate?ticker=` |
+| Funding caps on market | fields `funding_cap`, `funding_deadband`, `funding_limit_unit` |
+| Margin cash | `GET /margin/balance?compute_available_balance=true` |
+| Positions | `GET /margin/positions` |
+| Liquidation prices | `GET /margin/risk` → `estimated_liquidation_price` |
+| System thresholds | `GET /margin/risk_parameters` |
 
 ## Tests
 
@@ -70,11 +87,11 @@ path includes the `/trade-api/v2` prefix.
 pytest -q
 ```
 
-All tests use mocked HTTP — no network and no secrets required.
+All tests use mocked HTTP/WS — no network and no secrets required.
 
 ## Energy universe (reference)
 
-| Ticker | Product | Contract size | Smallest order |
+| Ticker | Product | Reporting contract | Smallest order |
 |---|---|---|---|
 | `KXWTIFUTURE` | WTI, constant 1-month | 100 barrels | 0.01 barrel |
 | `KXBRENTFUTURE` | Brent, constant 1-month | 100 barrels | 0.01 barrel |
@@ -83,3 +100,6 @@ All tests use mocked HTTP — no network and no secrets required.
 | `KXDIESELFUTURE` | Diesel, rolling two-month | 10,000 gallons | 0.01 gallon |
 
 Session: Sunday 6:00 p.m. ET through Friday 5:00 p.m. ET.
+
+**Note:** energy tickers resolve on **production** margin REST; demo may 404 them.
+`/margin/enabled`, `/margin/balance`, `/margin/positions`, and `/margin/risk` require auth.
