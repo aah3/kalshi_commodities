@@ -1,8 +1,9 @@
 """
-cli.py — Kalshi margin futures CLI (Phase 0–4).
+cli.py — Kalshi margin futures CLI (Phase 0–4 + market-data recorder).
 
-Order lifecycle commands live in ``margin.order_cli`` (separate module so
-recorder PRs can merge cleanly). Default for writes is dry-run; see ``place --send``.
+Order lifecycle commands live in ``margin.order_cli``; recorder commands in
+``recording.commands`` (separate modules so order/data PRs merge cleanly).
+Default for writes is dry-run; see ``place --send``.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from margin.risk_checks import run_pretrade_checks
 from margin.sizing import SizingError, size_from_notional, size_from_underlying
 from margin.ws import MarginWebSocket
 from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_order_parsers
+from recording.commands import cmd_backfill_funding, cmd_record
 
 
 def _load_creds() -> CredentialManager | int:
@@ -355,6 +357,54 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not fetch balance/positions for pretrade checks",
     )
+
+    # Recorder commands (recording/) — kept separate from order_cli for clean merges.
+    record = sub.add_parser(
+        "record",
+        help="Record WS book/ticker + REST market/trades/funding to JSONL (no orders)",
+    )
+    record.add_argument(
+        "--tickers",
+        nargs="*",
+        default=None,
+        help="Tickers to record (default: energy five)",
+    )
+    record.add_argument(
+        "--duration",
+        type=float,
+        default=None,
+        help="Stop after N seconds (default: run until Ctrl+C)",
+    )
+    record.add_argument(
+        "--data-dir",
+        default=None,
+        help="JSONL output directory (default: config.DATA_DIR)",
+    )
+
+    backfill = sub.add_parser(
+        "backfill-funding",
+        help="Backfill historical funding rates into JSONL (public REST)",
+    )
+    backfill.add_argument(
+        "--tickers",
+        nargs="*",
+        default=None,
+        help="Tickers (default: energy five)",
+    )
+    backfill.add_argument(
+        "--days",
+        type=int,
+        default=30,
+        help="Lookback days when --start-ts omitted (default 30)",
+    )
+    backfill.add_argument("--start-ts", type=int, default=None, help="Unix seconds")
+    backfill.add_argument("--end-ts", type=int, default=None, help="Unix seconds")
+    backfill.add_argument(
+        "--data-dir",
+        default=None,
+        help="JSONL output directory (default: config.DATA_DIR)",
+    )
+
     register_order_parsers(sub)
     return parser
 
@@ -392,6 +442,27 @@ def main(argv: list[str] | None = None) -> int:
                 quantity=args.quantity,
                 price=args.price,
                 skip_account_checks=args.skip_account_checks,
+            )
+        )
+    if args.command == "record":
+        try:
+            return asyncio.run(
+                cmd_record(
+                    args.tickers,
+                    duration=args.duration,
+                    data_dir=args.data_dir,
+                )
+            )
+        except KeyboardInterrupt:
+            return 0
+    if args.command == "backfill-funding":
+        return asyncio.run(
+            cmd_backfill_funding(
+                args.tickers,
+                days=args.days,
+                start_ts=args.start_ts,
+                end_ts=args.end_ts,
+                data_dir=args.data_dir,
             )
         )
     parser.error(f"unknown command: {args.command}")

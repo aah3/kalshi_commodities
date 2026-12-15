@@ -366,6 +366,31 @@ class MarginClient:
         next_cursor = data.get("cursor") or None
         return markets, next_cursor if next_cursor else None
 
+    async def request_json(
+        self,
+        method: str,
+        resource: str,
+        *,
+        params: dict[str, str] | None = None,
+        numbers_as_strings: bool = False,
+        json_body: dict[str, Any] | None = None,
+        bucket: BucketType = BucketType.READ,
+    ) -> Any:
+        """
+        Public request helper for research/recording modules.
+
+        When ``numbers_as_strings`` is True, JSON numbers are decoded as strings
+        so recorders can persist raw API values without float coercion.
+        """
+        return await self._request_json(
+            method,
+            resource,
+            params=params,
+            json_body=json_body,
+            bucket=bucket,
+            numbers_as_strings=numbers_as_strings,
+        )
+
     async def _request_json(
         self,
         method: str,
@@ -374,6 +399,7 @@ class MarginClient:
         params: dict[str, str] | None = None,
         json_body: dict[str, Any] | None = None,
         bucket: BucketType = BucketType.READ,
+        numbers_as_strings: bool = False,
     ) -> Any:
         if self._session is None:
             self._session = aiohttp.ClientSession()
@@ -407,7 +433,14 @@ class MarginClient:
                 body: Any = None
             else:
                 try:
-                    body = json.loads(body_text)
+                    if numbers_as_strings:
+                        body = json.loads(
+                            body_text,
+                            parse_float=str,
+                            parse_int=str,
+                        )
+                    else:
+                        body = json.loads(body_text)
                 except Exception:
                     body = body_text
 

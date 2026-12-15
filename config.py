@@ -115,6 +115,34 @@ DB_PATH: str = _resolve_env_str(
     prod_default="margin_prod.db",
 )
 
+# Append-only market-data JSONL (*.jsonl is gitignored). Never kalshi_bot_*.db.
+DATA_DIR: str = _resolve_env_str(
+    "DATA_DIR",
+    "KALSHI_DATA_DIR",
+    demo_default="data/demo",
+    prod_default="data/prod",
+)
+
+# Recorder poll intervals (seconds).
+RECORD_MARKET_INTERVAL_SECONDS: float = float(
+    os.getenv("KALSHI_RECORD_MARKET_INTERVAL_SECONDS", "30")
+)
+RECORD_TRADES_INTERVAL_SECONDS: float = float(
+    os.getenv("KALSHI_RECORD_TRADES_INTERVAL_SECONDS", "5")
+)
+RECORD_FUNDING_INTERVAL_SECONDS: float = float(
+    os.getenv("KALSHI_RECORD_FUNDING_INTERVAL_SECONDS", "60")
+)
+RECORD_PREMIUM_INTERVAL_SECONDS: float = float(
+    os.getenv("KALSHI_RECORD_PREMIUM_INTERVAL_SECONDS", "60")
+)
+RECORD_RISK_INTERVAL_SECONDS: float = float(
+    os.getenv("KALSHI_RECORD_RISK_INTERVAL_SECONDS", "300")
+)
+RECORD_DISK_LOG_INTERVAL_SECONDS: float = float(
+    os.getenv("KALSHI_RECORD_DISK_LOG_INTERVAL_SECONDS", "120")
+)
+
 LOG_LEVEL: str = os.getenv("KALSHI_LOG_LEVEL", "INFO")
 LOG_CONSOLE: bool = os.getenv("KALSHI_LOG_CONSOLE", "true").strip().lower() not in (
     "false",

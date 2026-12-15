@@ -15,6 +15,7 @@ _TEST_ARTIFACT_DIR = Path(tempfile.gettempdir()) / "kalshi_margin_test_artifacts
 _TEST_ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 _TEST_LOG = str(_TEST_ARTIFACT_DIR / "test.jsonl")
 _TEST_DB = str(_TEST_ARTIFACT_DIR / "test.db")
+_TEST_DATA = str(_TEST_ARTIFACT_DIR / "data")
 for _key, _val in (
     ("KALSHI_LOG_FILE", _TEST_LOG),
     ("KALSHI_DEMO_LOG_FILE", _TEST_LOG),
@@ -22,6 +23,9 @@ for _key, _val in (
     ("KALSHI_DB_PATH", _TEST_DB),
     ("KALSHI_DEMO_DB_PATH", _TEST_DB),
     ("KALSHI_PROD_DB_PATH", _TEST_DB),
+    ("KALSHI_DATA_DIR", _TEST_DATA),
+    ("KALSHI_DEMO_DATA_DIR", _TEST_DATA),
+    ("KALSHI_PROD_DATA_DIR", _TEST_DATA),
     ("KALSHI_LOG_CONSOLE", "false"),
     ("KALSHI_ENV", "demo"),
 ):
