@@ -1,11 +1,13 @@
 """
-cli.py — Kalshi margin futures CLI (Phase 0–2).
+cli.py — Kalshi margin futures CLI (Phase 0–3).
 
 Commands:
-  python cli.py markets              Contract facts for energy tickers
-  python cli.py book TICKER          Order book + funding limits/estimate
-  python cli.py account              Margin cash, positions, liquidation prices
-  python cli.py watch TICKER [...]   Stream book via margin WebSocket
+  python cli.py markets
+  python cli.py book TICKER
+  python cli.py account
+  python cli.py watch TICKER [...]
+  python cli.py size TICKER --notional USD|--quantity N [--price P]
+  python cli.py dry-run TICKER --side buy|sell --quantity N --price P
 """
 
 from __future__ import annotations
@@ -23,13 +25,20 @@ from margin.client import (
     MarginNotFoundError,
     merge_positions_with_risk,
 )
+from margin.decimal_util import dec
 from margin.display import (
     format_account,
     format_book,
+    format_check_results,
+    format_dry_run,
     format_market_row,
+    format_size_result,
     format_watch_tick,
 )
 from margin.orderbook import OrderBook
+from margin.orders import DryRunError, assert_no_submit, build_limit_order_dry_run
+from margin.risk_checks import run_pretrade_checks
+from margin.sizing import SizingError, size_from_notional, size_from_underlying
 from margin.ws import MarginWebSocket
 
 
@@ -192,10 +201,122 @@ async def cmd_watch(tickers: list[str], *, depth: int = 5) -> int:
     return 0
 
 
+async def cmd_size(
+    ticker: str,
+    *,
+    notional: str | None,
+    quantity: str | None,
+    price: str | None,
+) -> int:
+    if (notional is None) == (quantity is None):
+        print("error: provide exactly one of --notional or --quantity", file=sys.stderr)
+        return 2
+
+    creds = _load_creds()
+    if isinstance(creds, int):
+        return creds
+
+    async with MarginClient(credentials=creds) as client:
+        err = await _require_margin_enabled(client)
+        if err is not None:
+            return err
+        try:
+            facts = await client.ensure_known_ticker(ticker)
+        except MarginNotFoundError:
+            print(f"error: unknown ticker {ticker!r} (HTTP 404)")
+            return 1
+        except MarginApiError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+
+    try:
+        if quantity is not None:
+            result = size_from_underlying(facts, quantity)
+        else:
+            assert notional is not None
+            result = size_from_notional(
+                facts,
+                notional,
+                price_per_contract=price,
+            )
+    except (SizingError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    print(format_size_result(facts, result))
+    return 0 if result.ok else 1
+
+
+async def cmd_dry_run(
+    ticker: str,
+    *,
+    side: str,
+    quantity: str,
+    price: str,
+    skip_account_checks: bool = False,
+) -> int:
+    creds = _load_creds()
+    if isinstance(creds, int):
+        return creds
+
+    async with MarginClient(credentials=creds) as client:
+        err = await _require_margin_enabled(client)
+        if err is not None:
+            return err
+        try:
+            facts = await client.ensure_known_ticker(ticker)
+        except MarginNotFoundError:
+            print(f"error: unknown ticker {ticker!r} (HTTP 404)")
+            return 1
+        except MarginApiError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+
+        balance = None
+        positions = None
+        if not skip_account_checks:
+            try:
+                balance = await client.get_balance(compute_available_balance=True)
+                raw_positions = await client.get_positions(ticker=ticker)
+                risk = await client.get_risk()
+                positions = merge_positions_with_risk(raw_positions, risk)
+            except MarginApiError as exc:
+                print(f"warning: account checks skipped ({exc})", file=sys.stderr)
+
+    try:
+        order = build_limit_order_dry_run(
+            facts,
+            side=side,
+            quantity=quantity,
+            price=price,
+        )
+    except (DryRunError, SizingError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    assert_no_submit(order)
+    print(format_dry_run(order))
+
+    qty = dec(order.payload["count"])
+    px = dec(order.payload["price"])
+    checks = run_pretrade_checks(
+        facts=facts,
+        balance=balance,
+        contracts=qty,
+        price=px,
+        positions=positions,
+    )
+    print()
+    print(format_check_results(checks))
+    if any(not c.ok for c in checks):
+        return 1
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cli.py",
-        description="Kalshi margin futures — Phase 0–2 read-only CLI",
+        description="Kalshi margin futures — Phase 0–3 CLI (dry-run orders only)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -209,12 +330,35 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("account", help="Margin cash, positions, liquidation prices")
 
     watch = sub.add_parser("watch", help="Stream book via margin WebSocket")
-    watch.add_argument(
-        "tickers",
-        nargs="*",
-        help="Tickers to watch (default: energy five)",
-    )
+    watch.add_argument("tickers", nargs="*", help="Tickers to watch (default: energy five)")
     watch.add_argument("--depth", type=int, default=5, help="Levels to print on snapshot")
+
+    size = sub.add_parser("size", help="Convert notional/underlying units → API contracts")
+    size.add_argument("ticker")
+    size_group = size.add_mutually_exclusive_group(required=True)
+    size_group.add_argument("--notional", help="USD notional to size")
+    size_group.add_argument(
+        "--quantity",
+        help="Quantity in underlying units (barrels / MMBtu / gallons)",
+    )
+    size.add_argument(
+        "--price",
+        help="Dollars per API contract (default: market reference_price for --notional)",
+    )
+
+    dry = sub.add_parser(
+        "dry-run",
+        help="Build/validate a limit-order payload (NEVER submits)",
+    )
+    dry.add_argument("ticker")
+    dry.add_argument("--side", required=True, choices=("buy", "sell", "bid", "ask"))
+    dry.add_argument("--quantity", required=True, help="API contract count")
+    dry.add_argument("--price", required=True, help="Limit price in dollars per API contract")
+    dry.add_argument(
+        "--skip-account-checks",
+        action="store_true",
+        help="Do not fetch balance/positions for pretrade checks",
+    )
     return parser
 
 
@@ -232,6 +376,25 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(cmd_watch(args.tickers or None, depth=args.depth))
         except KeyboardInterrupt:
             return 0
+    if args.command == "size":
+        return asyncio.run(
+            cmd_size(
+                args.ticker,
+                notional=args.notional,
+                quantity=args.quantity,
+                price=args.price,
+            )
+        )
+    if args.command == "dry-run":
+        return asyncio.run(
+            cmd_dry_run(
+                args.ticker,
+                side=args.side,
+                quantity=args.quantity,
+                price=args.price,
+                skip_account_checks=args.skip_account_checks,
+            )
+        )
     parser.error(f"unknown command: {args.command}")
     return 2
 

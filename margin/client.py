@@ -57,6 +57,8 @@ class MarketFacts:
     funding_limit_unit: str | None = None
     reference_price: Decimal | None = None
     minimum_quantity: str | None = None
+    reporting_contract_size: str | None = None
+    leverage_estimate: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -341,6 +343,8 @@ def parse_market_facts(market: dict[str, Any]) -> MarketFacts:
         funding_limit_unit=_as_optional_str(market.get("funding_limit_unit")),
         reference_price=ref_price,
         minimum_quantity=_as_optional_str(market.get("minimum_quantity")),
+        reporting_contract_size=_as_optional_str(market.get("reporting_contract_size")),
+        leverage_estimate=to_decimal(market.get("leverage_estimate")),
     )
 
 
