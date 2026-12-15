@@ -1,8 +1,8 @@
 """
-cli.py — Kalshi margin futures CLI (Phase 0–4 + market-data recorder).
+cli.py — Kalshi margin futures CLI (Phase 0–5).
 
-Order lifecycle commands live in ``margin.order_cli``; recorder commands in
-``recording.commands`` (separate modules so order/data PRs merge cleanly).
+Order lifecycle: ``margin.order_cli``. Recorder: ``recording.commands``.
+Research backtest/paper: ``research.commands`` (never sends real orders).
 Default for writes is dry-run; see ``place --send``.
 """
 
@@ -38,6 +38,7 @@ from margin.sizing import SizingError, size_from_notional, size_from_underlying
 from margin.ws import MarginWebSocket
 from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_order_parsers
 from recording.commands import cmd_backfill_funding, cmd_record
+from research.commands import cmd_backtest, cmd_paper
 
 
 def _load_creds() -> CredentialManager | int:
@@ -314,7 +315,7 @@ async def cmd_dry_run(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cli.py",
-        description="Kalshi margin futures — Phase 0–4 CLI (orders default to dry-run)",
+        description="Kalshi margin futures — Phase 0–5 (orders default dry-run; research never sends)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -405,6 +406,39 @@ def build_parser() -> argparse.ArgumentParser:
         help="JSONL output directory (default: config.DATA_DIR)",
     )
 
+    # Phase 5 research — backtest / paper (research.commands; never live sends).
+    backtest = sub.add_parser(
+        "backtest",
+        help="Replay recorded JSONL through a research strategy (no live orders)",
+    )
+    backtest.add_argument("--strategy", default="funding_carry", help="funding_carry|flat|buy_and_hold")
+    backtest.add_argument("--ticker", default="KXWTIFUTURE")
+    backtest.add_argument("--data-dir", default=None, help="Recorder/fixture data dir")
+    backtest.add_argument("--start", default=None, help="ISO date/time or unix seconds")
+    backtest.add_argument("--end", default=None, help="ISO date/time or unix seconds")
+    backtest.add_argument("--starting-cash", default="1000")
+    backtest.add_argument("--target-contracts", default=None, help="Strategy size in API contracts")
+    backtest.add_argument("--taker-fee", default=None, help="Fee as fraction of notional (default 0.00008)")
+    backtest.add_argument("--slippage-bps", default=None, help="Extra slippage in bps")
+    backtest.add_argument(
+        "--no-baselines",
+        action="store_true",
+        help="Do not also run flat / buy_and_hold comparison",
+    )
+
+    paper = sub.add_parser(
+        "paper",
+        help="Paper-trade a strategy on live WS with simulated fills (NEVER sends orders)",
+    )
+    paper.add_argument("--strategy", default="funding_carry")
+    paper.add_argument("--ticker", default="KXWTIFUTURE")
+    paper.add_argument("--starting-cash", default="1000")
+    paper.add_argument("--duration", type=float, default=None, help="Stop after N seconds")
+    paper.add_argument("--data-dir", default=None, help="Where to write paper JSONL")
+    paper.add_argument("--target-contracts", default=None)
+    paper.add_argument("--taker-fee", default=None)
+    paper.add_argument("--slippage-bps", default=None)
+
     register_order_parsers(sub)
     return parser
 
@@ -465,6 +499,37 @@ def main(argv: list[str] | None = None) -> int:
                 data_dir=args.data_dir,
             )
         )
+    if args.command == "backtest":
+        return asyncio.run(
+            cmd_backtest(
+                strategy=args.strategy,
+                ticker=args.ticker,
+                data_dir=args.data_dir,
+                start=args.start,
+                end=args.end,
+                starting_cash=args.starting_cash,
+                target_contracts=args.target_contracts,
+                compare_baselines=not args.no_baselines,
+                taker_fee=args.taker_fee,
+                slippage_bps=args.slippage_bps,
+            )
+        )
+    if args.command == "paper":
+        try:
+            return asyncio.run(
+                cmd_paper(
+                    strategy=args.strategy,
+                    ticker=args.ticker,
+                    starting_cash=args.starting_cash,
+                    duration=args.duration,
+                    data_dir=args.data_dir,
+                    target_contracts=args.target_contracts,
+                    taker_fee=args.taker_fee,
+                    slippage_bps=args.slippage_bps,
+                )
+            )
+        except KeyboardInterrupt:
+            return 0
     parser.error(f"unknown command: {args.command}")
     return 2
 

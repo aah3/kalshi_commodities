@@ -19,10 +19,12 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 3 | Done | Decimal sizing, tick rounding, pretrade risk checks, **dry-run** order builder |
 | 4 | Done | Order place/cancel/list/fills/reconcile with layered safety gates (no strategy) |
 | data | Done | Read-only JSONL recorder (WS book/ticker, trades, funding, snapshots) |
-| 5+ | Not started | Strategy / automation |
+| 5 | Done | Research backtest + paper trading (strategies **cannot** send real orders) |
+| 6+ | Not started | Live strategy automation (not in this phase) |
 
 **Default for writes is dry-run.** Live submission requires explicit `--send` (and
-extra prod gates — see Safety model).
+extra prod gates — see Safety model). Phase 5 research paths never call
+`create_order` / `margin.trading`.
 
 ## Setup
 
@@ -69,10 +71,17 @@ export KALSHI_ENV=production
 python cli.py record --duration 60
 python cli.py record --tickers KXWTIFUTURE KXBRENTFUTURE --duration 300
 python cli.py backfill-funding --days 30
+
+# Phase 5 — research backtest / paper (NEVER sends orders)
+python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
+  --data-dir tests/fixtures/backtest_sparse
+python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
+  --data-dir data/prod --start 2026-12-01 --end 2026-12-15
+python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
 ```
 
-Order commands live in `margin/order_cli.py`; recorder commands in `recording/`
-(wired from `cli.py` with minimal edits) so order/data PRs can merge cleanly.
+Order commands live in `margin/order_cli.py`; recorder in `recording/`; research in
+`research/` (wired from `cli.py` with minimal edits).
 
 Unknown tickers are detected via `GET /margin/markets/{ticker}` **404**.
 All sizes and prices use `Decimal`.
@@ -215,6 +224,37 @@ are **not** treated as errors. Clock skew uses the existing CredentialManager HT
 from recording import iter_records
 for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["trade", "ws_book"]):
     print(rec["ts_ms"], rec["record_type"], rec["payload"])
+```
+
+## Phase 5 — backtest & paper (research only)
+
+| Piece | Role |
+|---|---|
+| `research/engine.py` | Event-driven JSONL replay via `recording.reader` |
+| `research/fill_model.py` | Conservative walk-the-book fills; fee/slippage parameters |
+| `research/account.py` | Simulated cash/position, MTM, funding accrual, crude margin/liq buffer |
+| `research/paper.py` | Live WS paper broker — dry-run audit only; **does not import** `margin.trading` |
+| `research/strategies/funding_carry.py` | WTI/Brent funding carry + Friday flatten overlay |
+| `research/strategies/baselines.py` | `flat` and `buy_and_hold` for comparison |
+
+**Hard rule:** strategy / paper code returns target positions and simulates fills.
+It must not POST orders. Paper builds Phase 3 dry-run payloads for logging only.
+
+### Assumptions & limits
+
+- Fee tiers are parameters (default taker **0.0080%** of notional from published Energy SCM tier-0); override with `--taker-fee`.
+- Fills are aggressive (cross the book). Missing depth → mid ± `default_half_spread`.
+- Funding cash delta = `-position × rate × mark` (positive rate → longs pay).
+- Margin/liq checks are simplified (configurable `im_rate`); not a full exchange risk engine.
+- Recorded history may be short — engine tolerates sparse tapes; use
+  `tests/fixtures/backtest_sparse` or `backfill-funding` for history.
+- Friday flatten (default 30 minutes before 17:00 ET) and session-closed flatten are overlays.
+
+### Fixture backtest
+
+```bash
+python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
+  --data-dir tests/fixtures/backtest_sparse --starting-cash 1000
 ```
 
 ## Hosts
