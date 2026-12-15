@@ -166,6 +166,28 @@ ENERGY_TICKERS: tuple[str, ...] = (
     "KXDIESELFUTURE",
 )
 
+# ─── Order safety (Phase 4) ───────────────────────────────────────────────────
+# Real sends require CLI --send. Production additionally requires --confirm-prod
+# and KALSHI_ALLOW_PROD_ORDERS=1. Caps are conservative for small margin balances.
+
+ALLOW_PROD_ORDERS: bool = os.getenv("KALSHI_ALLOW_PROD_ORDERS", "").strip() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+
+# Notional = |contracts × price| in dollars per API contract.
+MAX_NOTIONAL_PER_ORDER_USD: float = float(
+    os.getenv("KALSHI_MAX_NOTIONAL_PER_ORDER_USD", "1.00")
+)
+MAX_TOTAL_OPEN_NOTIONAL_USD: float = float(
+    os.getenv("KALSHI_MAX_TOTAL_OPEN_NOTIONAL_USD", "3.00")
+)
+MAX_POSITION_ABS_CONTRACTS: float = float(
+    os.getenv("KALSHI_MAX_POSITION_ABS_CONTRACTS", "3")
+)
+
 
 def _credential_status_line() -> str:
     try:

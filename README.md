@@ -17,11 +17,11 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 1 | Done | Read-only market facts (`/margin/enabled`, `/margin/markets/{ticker}`) |
 | 2 | Done | Order book, funding, margin balance/positions/risk, read-only WebSocket watch |
 | 3 | Done | Decimal sizing, tick rounding, pretrade risk checks, **dry-run** order builder |
-| data | Done | Read-only JSONL recorder (WS book/ticker, trades, funding, snapshots) |
-| 4+ | Not started | Live order submission, strategy |
+| 4 | Done | Order place/cancel/list/fills/reconcile with layered safety gates (no strategy) |
+| 5+ | Not started | Strategy / automation |
 
-**Phase 3 never POSTs to `/margin/orders`.** The dry-run command only prints the
-payload that *would* be sent. The recorder never places orders.
+**Default for writes is dry-run.** Live submission requires explicit `--send` (and
+extra prod gates — see Safety model).
 
 ## Setup
 
@@ -36,7 +36,7 @@ cp .env.example .env        # fill KALSHI_DEMO_* / KALSHI_PROD_* keys
 python -c "import config"   # prints env, margin REST base, credential source
 ```
 
-## CLI (live, with keys)
+## CLI
 
 ```bash
 # Phase 1 — contract facts
@@ -47,27 +47,58 @@ python cli.py book KXWTIFUTURE
 python cli.py account
 python cli.py watch KXWTIFUTURE
 
-# Phase 3 — size in underlying units or USD notional → API contracts
-python cli.py size KXWTIFUTURE --quantity 1          # 1 barrel → 100 API contracts
-python cli.py size KXWTIFUTURE --notional 77 --price 0.77
-python cli.py size KXHHGASFUTURE --quantity 0.1      # 0.1 MMBtu → 1 API contract
+# Phase 3 — size / dry-run builder
+python cli.py size KXWTIFUTURE --quantity 1
+python cli.py dry-run KXWTIFUTURE --side buy --quantity 1 --price 0.50
 
-# Phase 3 — dry-run limit order (prints JSON; does NOT submit)
-python cli.py dry-run KXWTIFUTURE --side buy --quantity 10 --price 0.7700
-python cli.py dry-run KXWTIFUTURE --side sell --quantity 10 --price 0.77005
-
-# Market-data recorder (read-only; energy is on production)
-export KALSHI_ENV=production
-python cli.py record --duration 60
-python cli.py record --tickers KXWTIFUTURE KXBRENTFUTURE --duration 300
-python cli.py record --data-dir data/prod   # Ctrl+C to stop
-python cli.py backfill-funding --days 30
-python cli.py backfill-funding --tickers KXWTIFUTURE --days 14
+# Phase 4 — order lifecycle (dry-run by default)
+python cli.py place KXWTIFUTURE --side buy --quantity 1 --price 0.50
+python cli.py place KXWTIFUTURE --side buy --quantity 1 --price 0.50 --send
+python cli.py cancel ORDER_ID
+python cli.py cancel ORDER_ID --send
+python cli.py cancel-all KXWTIFUTURE
+python cli.py cancel-all KXWTIFUTURE --send
+python cli.py get-order ORDER_ID
+python cli.py orders --ticker KXWTIFUTURE --resting
+python cli.py fills --ticker KXWTIFUTURE
+python cli.py reconcile --ticker KXWTIFUTURE
 ```
 
+Order commands live in `margin/order_cli.py` (wired from `cli.py` with minimal
+edits) so recorder/data PRs can merge cleanly.
+
 Unknown tickers are detected via `GET /margin/markets/{ticker}` **404**.
-All sizes and prices use `Decimal` (Henry Hub may have a negative underlying).
-Energy tickers resolve on **production** margin REST; demo may 404 them.
+All sizes and prices use `Decimal`.
+
+## Safety model (Phase 4)
+
+| Gate | Behavior |
+|---|---|
+| Default | Dry-run only — builds/prints payload, **no** POST/DELETE |
+| `--send` | Required for any real create/cancel |
+| Production | Also requires `--confirm-prod` **and** `KALSHI_ALLOW_PROD_ORDERS=1` |
+| Caps | `KALSHI_MAX_NOTIONAL_PER_ORDER_USD` (default `1.00`), `KALSHI_MAX_TOTAL_OPEN_NOTIONAL_USD` (default `3.00`), `KALSHI_MAX_POSITION_ABS_CONTRACTS` (default `3`) |
+| Kill-switch | Sentinel file blocks **new** orders; `cancel` / `cancel-all` still allowed |
+| Rate limit | Create/cancel use the WRITE token bucket |
+| Idempotency | UUID `client_order_id`; on timeout/409 look up by `client_order_id` before any retry (place never auto-retries) |
+| Logging | Structured JSONL for every order action; never logs secrets |
+
+## Demo vs production energy tickers
+
+**Demo REST does not list the unsuffixed prod energy tickers.** Probed
+`GET /margin/markets` on demo (2026-12-15 America/New_York, public, 321 markets):
+
+| Product | Production ticker | Demo ticker |
+|---|---|---|
+| WTI | `KXWTIFUTURE` | `KXWTIFUTURE1` |
+| Brent | `KXBRENTFUTURE` | `KXBRENTFUTURE1` |
+| Henry Hub | `KXHHGASFUTURE` | `KXHHGASFUTURE1` |
+| RBOB | `KXRBOBFUTURE` | `KXRBOBFUTURE1` |
+| Diesel | `KXDIESELFUTURE` | `KXDIESELFUTURE1` |
+
+`GET /margin/markets/KXWTIFUTURE` → **404** on demo; `…/KXWTIFUTURE1` → **200**.
+Demo also lists many equity/crypto `*PERP*` markets and `KXTTFFUTURE1`. Use the
+`*FUTURE1` names when exercising demo; keep `ENERGY_TICKERS` as the prod set.
 
 ## Contract size vs reporting size (important)
 
@@ -85,28 +116,62 @@ Prod WTI probe: `contract_size=0.010000`, `reporting_contract_size=100.000000`,
 |---|---|---|
 | API `contract_size` | 0.01 | 1 API contract = 0.01 barrel |
 | `reporting_contract_size` | 100 | CFTC/reporting “whole” contract = 100 barrels |
-| `minimum_quantity` | 1.00 | Smallest order = 1 API contract = 0.01 barrel |
+| `minimum_quantity` | 1.00 | Smallest order = 1 API contract = 0.01 barrel (~$0.77 at ~$77/bbl) |
 
-Product language “1 contract = 100 barrels” refers to the **reporting** contract.
-Sizing in this CLI always targets **API contracts** from the live market fields.
+## Endpoint shape assumptions (Phase 4)
 
-## Phase 3 modules
+Documented against [Kalshi margin REST](https://docs.kalshi.com/margin):
+
+| Action | Method / path | Notes |
+|---|---|---|
+| Create | `POST /margin/orders` | Body: `client_order_id`, `side` (`bid`\|`ask`), `count`, `price`, `time_in_force`, `self_trade_prevention_type`, `ticker`; 201 returns `order_id`, `fill_count`, `remaining_count`, … |
+| Cancel | `DELETE /margin/orders/{order_id}` | Optional `subaccount` query; 200 returns `order_id`, `reduced_by`, `client_order_id` |
+| Get one | `GET /margin/orders/{order_id}` | Response may wrap `{ "order": {…} }` — client unwraps |
+| List | `GET /margin/orders` | `{ "orders": […], "cursor" }`; query `ticker`, `limit`, `cursor`. Docs mark `status` as **deprecated**; we try `status=resting` then fall back to `remaining_count > 0` |
+| Fills | `GET /margin/fills` | `{ "fills": […], "cursor" }`; no ticker query in docs — client filters by `ticker` field |
+| Markets list | `GET /margin/markets` | Public list used to document demo tickers |
+
+## Safe live test plan (production, ~$9 margin cash)
+
+Unit tests are **mocked only** — they never hit the network or send orders.
+The following can only be verified live (session open, prod keys, behind gates):
+
+```bash
+export KALSHI_ENV=production
+# 1) Dry-run first (no --send)
+python cli.py place KXWTIFUTURE --side buy --quantity 1 --price 0.50
+
+# 2) One far-from-market 1-contract limit (~$0.50 notional; post-only default)
+#    Requires all three: --send, --confirm-prod, env allow
+export KALSHI_ALLOW_PROD_ORDERS=1
+python cli.py place KXWTIFUTURE --side buy --quantity 1 --price 0.50 \
+  --send --confirm-prod
+
+# 3) Confirm resting, then cancel
+python cli.py orders --ticker KXWTIFUTURE --resting
+python cli.py cancel ORDER_ID --send --confirm-prod
+
+# 4) Reconcile
+python cli.py reconcile --ticker KXWTIFUTURE
+
+# 5) Unset prod allow when done
+unset KALSHI_ALLOW_PROD_ORDERS
+```
+
+Choose a limit **well below** the bid so it rests (post-only). Do not use marketable
+prices with ~$9 cash. Prefer cancel immediately after confirming the order id.
+
+## Phase 3–4 modules
 
 | Module | Role |
 |---|---|
-| `margin/sizing.py` | Underlying / notional → API contracts; round down to quantum; reject below min |
-| `margin/pricing.py` | Tick rounding (bid↓ / ask↑); dollars per contract; no 1–99¢ clamp |
+| `margin/sizing.py` | Underlying / notional → API contracts |
+| `margin/pricing.py` | Tick rounding (bid↓ / ask↑) |
 | `margin/risk_checks.py` | Market open, margin-cash estimate, liquidation distance |
-| `margin/orders.py` | Dry-run `POST /margin/orders` payload builder (**no HTTP write**) |
-
-### Dry-run create-order assumptions
-
-From [Create Order](https://docs.kalshi.com/margin-rest/orders/create-order):
-
-- Path: `POST /trade-api/v2/margin/orders` (never called in Phase 3)
-- Required: `client_order_id`, `side` (`bid`\|`ask`), `count` (fp string), `price` (dollars/contract), `time_in_force`, `self_trade_prevention_type`
-- CLI `buy`/`sell` map to `bid`/`ask`
-- Defaults: `time_in_force=good_till_canceled`, `self_trade_prevention_type=taker_at_cross`
+| `margin/orders.py` | Dry-run create-order payload builder |
+| `margin/safety.py` | Send gates, caps, kill-switch |
+| `margin/trading.py` | Place / cancel / reconcile orchestration |
+| `margin/order_cli.py` | CLI subcommands for order lifecycle |
 
 ## Market-data recorder
 
@@ -158,10 +223,10 @@ for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["tra
 pytest -q
 ```
 
-All tests use mocked HTTP/WS — no network and no secrets required. Dry-run tests
-assert no `POST` / `/orders` traffic.
+All tests use mocked HTTP/WS — no network and no secrets required. Order tests
+assert dry-run never POSTs and create/cancel use the WRITE rate-limit bucket.
 
-## Energy universe (reference)
+## Energy universe (production reference)
 
 | Ticker | Product | Reporting contract | Smallest order (underlying) |
 |---|---|---|---|
