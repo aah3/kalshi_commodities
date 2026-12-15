@@ -17,10 +17,11 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 1 | Done | Read-only market facts (`/margin/enabled`, `/margin/markets/{ticker}`) |
 | 2 | Done | Order book, funding, margin balance/positions/risk, read-only WebSocket watch |
 | 3 | Done | Decimal sizing, tick rounding, pretrade risk checks, **dry-run** order builder |
+| data | Done | Read-only JSONL recorder (WS book/ticker, trades, funding, snapshots) |
 | 4+ | Not started | Live order submission, strategy |
 
 **Phase 3 never POSTs to `/margin/orders`.** The dry-run command only prints the
-payload that *would* be sent.
+payload that *would* be sent. The recorder never places orders.
 
 ## Setup
 
@@ -54,10 +55,19 @@ python cli.py size KXHHGASFUTURE --quantity 0.1      # 0.1 MMBtu → 1 API contr
 # Phase 3 — dry-run limit order (prints JSON; does NOT submit)
 python cli.py dry-run KXWTIFUTURE --side buy --quantity 10 --price 0.7700
 python cli.py dry-run KXWTIFUTURE --side sell --quantity 10 --price 0.77005
+
+# Market-data recorder (read-only; energy is on production)
+export KALSHI_ENV=production
+python cli.py record --duration 60
+python cli.py record --tickers KXWTIFUTURE KXBRENTFUTURE --duration 300
+python cli.py record --data-dir data/prod   # Ctrl+C to stop
+python cli.py backfill-funding --days 30
+python cli.py backfill-funding --tickers KXWTIFUTURE --days 14
 ```
 
 Unknown tickers are detected via `GET /margin/markets/{ticker}` **404**.
 All sizes and prices use `Decimal` (Henry Hub may have a negative underlying).
+Energy tickers resolve on **production** margin REST; demo may 404 them.
 
 ## Contract size vs reporting size (important)
 
@@ -97,6 +107,43 @@ From [Create Order](https://docs.kalshi.com/margin-rest/orders/create-order):
 - Required: `client_order_id`, `side` (`bid`\|`ask`), `count` (fp string), `price` (dollars/contract), `time_in_force`, `self_trade_prevention_type`
 - CLI `buy`/`sell` map to `bid`/`ask`
 - Defaults: `time_in_force=good_till_canceled`, `self_trade_prevention_type=taker_at_cross`
+
+## Market-data recorder
+
+Read-only persistence for later backtesting / paper trading. **No orders, no strategy.**
+
+| Piece | Role |
+|---|---|
+| `recording/recorder.py` | WS book/ticker (Phase 2 client + reconnect), trades poll, REST snapshots |
+| `recording/storage.py` | Append-only JSONL, daily rotation by **America/New_York** date |
+| `recording/reader.py` | Replay records in time order (`source_ts_ms` then `ts_ms`) |
+| `margin/market_data.py` | Historical funding, premium_index, trades, fee_tiers helpers |
+
+Default data dirs: `data/demo` / `data/prod` (`KALSHI_DATA_DIR` / `KALSHI_*_DATA_DIR`).
+`*.jsonl` is gitignored. Each record has `schema_version`, `record_type`, `ts_ms`,
+`ts_utc`, `ts_et`, optional `ticker` / `source_ts_ms`, and a `payload` with API
+numerics preserved as **strings**.
+
+Session: Sunday 6:00 p.m. ET – Friday 5:00 p.m. ET. Closed periods are logged and
+are **not** treated as errors. Clock skew uses the existing CredentialManager HTTP
+`Date` offset. Graceful shutdown on SIGINT/SIGTERM; disk usage is logged periodically.
+
+### Auth matrix (prod probes)
+
+| Endpoint | Auth |
+|---|---|
+| `GET /margin/markets/{ticker}`, orderbook, funding estimate/historical, premium_index, trades, risk_parameters | Public |
+| `GET /margin/fee_tiers` | **Auth required** (401 without keys) |
+| `GET /margin/funding_history` (account payments) | **Auth required** |
+| `fee_schedule` / `fees` | 404 (not found) |
+
+### Replay helper
+
+```python
+from recording import iter_records
+for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["trade", "ws_book"]):
+    print(rec["ts_ms"], rec["record_type"], rec["payload"])
+```
 
 ## Hosts
 
