@@ -113,6 +113,7 @@ def test_mean_reversion_fades_spike_momentum_follows():
     assert last is not None
     assert last.target_position == Decimal("10")
     assert "momentum" in last.reason
+    assert follow._entry_z == follow._zscore()
 
 
 def test_signal_flip_and_signal_exit():
@@ -135,6 +136,7 @@ def test_signal_flip_and_signal_exit():
     held = _feed(quiet, ["1"] * 20)
     assert all(i is None or "signal_exit" not in i.reason for i in held)
     assert quiet._side == -1
+    assert quiet._entry_z is not None
 
     armed = _strategy(signal_exit=True, **wide)
     _feed(armed, ["1"] * 10 + ["2"])
@@ -142,6 +144,7 @@ def test_signal_flip_and_signal_exit():
     exits = _feed(armed, ["1"] * 20)
     assert any(i is not None and i.target_position == 0 and "signal_exit" in i.reason for i in exits)
     assert armed._side == 0
+    assert armed._entry_z is None
 
 
 def test_take_profit_and_stop_loss_in_api_dollars():
@@ -615,6 +618,9 @@ def test_paper_runner_persists_entry_and_blocks_live_send():
     runner.strategy._tp_source = "vol"
     runner.strategy._sl_source = "flag"
     runner.strategy._entry_vol = Decimal("0.01")
+    runner.strategy._entry_z = Decimal("2.5")
+    runner.strategy._tp_pct = Decimal("3")
+    runner.strategy._sl_pct = Decimal("5")
     runner.strategy._history.append(0.77)
     saved = runner._capture_strategy_state()
     runner.strategy._side = 0
@@ -625,6 +631,9 @@ def test_paper_runner_persists_entry_and_blocks_live_send():
     runner.strategy._tp_source = None
     runner.strategy._sl_source = None
     runner.strategy._entry_vol = None
+    runner.strategy._entry_z = None
+    runner.strategy._tp_pct = None
+    runner.strategy._sl_pct = None
     runner.strategy._history.clear()
     runner._restore_strategy_state(saved)
     assert runner.strategy._side == 1
@@ -635,8 +644,133 @@ def test_paper_runner_persists_entry_and_blocks_live_send():
     assert runner.strategy._tp_source == "vol"
     assert runner.strategy._sl_source == "flag"
     assert runner.strategy._entry_vol == Decimal("0.01")
+    assert runner.strategy._entry_z == Decimal("2.5")
+    assert runner.strategy._tp_pct == Decimal("3")
+    assert runner.strategy._sl_pct == Decimal("5")
     assert list(runner.strategy._history) == [0.77]
     with pytest.raises(LiveOrderForbidden):
         runner.place_order()
     with pytest.raises(ValueError, match="funding_carry"):
         PaperStrategyRunner(strategy_name="buy_and_hold", credentials=object())  # type: ignore[arg-type]
+
+
+def test_status_prints_commodity_leg_from_saved_state(tmp_path, capsys):
+    """Status reads the runner state file. No network."""
+    import json
+
+    from research.account import SimAccount
+    from research.paper_runner import PaperStrategyRunner
+    from research.run_commands import cmd_status
+    from research.runner_state import LegSnapshot, RunnerState, commodity_status_view, save_runner_state
+
+    runner = PaperStrategyRunner(
+        strategy_name="commodity_zscore",
+        credentials=object(),  # type: ignore[arg-type]
+        ticker="KXBRENTFUTURE",
+        starting_cash="1000",
+        strategy_kwargs={"lookback": 10, "momentum": True, "take_profit_pct": "3", "stop_loss_pct": "5"},
+        state_dir=str(tmp_path),
+    )
+    strat = runner.strategy
+    for px in (Decimal("0.80"),) * 4 + (Decimal("0.90"),):
+        strat._history.append(px)
+    strat._side = 1
+    strat._entry_price = Decimal("0.90")
+    strat._entry_z = Decimal("2.5")
+    strat._active_take_profit = Decimal("0.027")
+    strat._active_stop_loss = Decimal("0.045")
+    strat._tp_pct = Decimal("3")
+    strat._sl_pct = Decimal("5")
+    acct = SimAccount(starting_cash=Decimal("1000"), ticker="KXBRENTFUTURE")
+    acct.cash = Decimal("991")
+    acct.position = Decimal("10")
+    acct.entry_price = Decimal("0.90")
+    acct.mark = Decimal("0.93")
+    runner._single_engine = type("Eng", (), {"account": acct})()
+    runner._persist()
+
+    state_file = json.loads((tmp_path / "state.json").read_text())
+    assert state_file["commodity"]["side"] == "long"
+    assert state_file["commodity"]["pnl_per_contract"] == "0.03"
+    assert state_file["commodity"]["account_pnl"] == "0.30"
+    assert state_file["strategy_state"]["entry_z"] == "2.5"
+    assert state_file["strategy_state"]["current_z"] == format(strat._zscore(), "f")
+
+    # status.json is the heartbeat copy. Drop it and read state.json alone.
+    (tmp_path / "status.json").unlink()
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    opened = capsys.readouterr().out
+    assert "strategy=commodity_zscore" in opened
+    assert "side=long" in opened
+    assert "cost_basis=0.90" in opened
+    assert "last_price=0.93" in opened
+    assert "pnl_per_contract=0.03" in opened
+    assert "account_pnl=0.30" in opened
+    assert "z_entry=2.5" in opened
+    assert f"z={state_file['commodity']['z']}" in opened
+    assert "take_profit=0.027 pct=3" in opened
+    assert "stop_loss=0.045 pct=5" in opened
+
+    acct.position = Decimal("0")
+    acct.entry_price = None
+    acct.cash = Decimal("999.95")
+    acct.mark = Decimal("0.81")
+    strat._clear_position_state()
+    runner._persist()
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    flat = capsys.readouterr().out
+    assert "side=flat" in flat
+    assert "cost_basis=\n" in flat
+    assert "last_price=0.81" in flat
+    assert "pnl_per_contract=\n" in flat
+    assert "account_pnl=-0.05" in flat
+    assert "z_entry=\n" in flat
+    assert "take_profit=\n" in flat
+    assert "stop_loss=\n" in flat
+    assert "pct=" not in flat
+    assert f"z={format(strat._zscore(), 'f')}" in flat
+
+    short = RunnerState(
+        strategy="commodity_zscore",
+        mode="paper",
+        tickers=("KXBRENTFUTURE",),
+        starting_cash=Decimal("1000"),
+        legs={
+            "KXBRENTFUTURE": LegSnapshot(
+                ticker="KXBRENTFUTURE",
+                cash=Decimal("1008"),
+                position=Decimal("-10"),
+                entry_price=Decimal("0.80"),
+                mark=Decimal("0.78"),
+                realized_pnl=Decimal("0"),
+                fees=Decimal("0"),
+                funding_paid=Decimal("0"),
+                funding_received=Decimal("0"),
+            )
+        },
+        strategy_state={
+            "entry_z": "-2.5",
+            "current_z": "-2.1",
+            "active_take_profit": "0.01",
+            "active_stop_loss": "0.005",
+        },
+    )
+    view = commodity_status_view(short)
+    assert view is not None
+    assert view["side"] == "short"
+    assert view["pnl_per_contract"] == "0.02"
+    assert view["account_pnl"] == "0.20"
+    assert view["take_profit_pct"] is None
+    save_runner_state(short, tmp_path)
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    short_out = capsys.readouterr().out
+    assert "side=short" in short_out
+    assert "cost_basis=0.80" in short_out
+    assert "last_price=0.78" in short_out
+    assert "pnl_per_contract=0.02" in short_out
+    assert "account_pnl=0.20" in short_out
+    assert "z_entry=-2.5" in short_out
+    assert "z=-2.1" in short_out
+    assert "take_profit=0.01\n" in short_out
+    assert "stop_loss=0.005\n" in short_out
+    assert "pct=" not in short_out

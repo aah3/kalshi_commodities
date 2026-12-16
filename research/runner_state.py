@@ -150,12 +150,73 @@ def state_paths(state_dir: str | Path) -> tuple[Path, Path]:
     return root / "state.json", root / "status.json"
 
 
+def _text(value: Any) -> str | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return str(value)
+
+
+def commodity_status_view(state: RunnerState) -> dict[str, Any] | None:
+    """Fields ``cli.py status`` prints for a commodity_zscore paper book.
+
+    Read from the saved legs and strategy_state. No market call.
+    Entry fields are null when the position is flat. Account P&L is
+    mark-to-market equity minus starting cash: cash + position * mark - start.
+    Per-contract P&L is mark - entry when long and entry - mark when short.
+    """
+    if state.strategy != "commodity_zscore":
+        return None
+    ticker = state.tickers[0] if state.tickers else ""
+    leg = state.legs.get(ticker)
+    if leg is None and len(state.legs) == 1:
+        ticker, leg = next(iter(state.legs.items()))
+    if leg is None:
+        return None
+    position = leg.position
+    if position > 0:
+        side = "long"
+    elif position < 0:
+        side = "short"
+    else:
+        side = "flat"
+    open_leg = position != 0
+    entry = leg.entry_price if open_leg else None
+    mark = leg.mark
+    pnl_per: Decimal | None = None
+    if open_leg and entry is not None and mark is not None:
+        pnl_per = (mark - entry) if position > 0 else (entry - mark)
+    if open_leg and mark is None:
+        account_pnl: Decimal | None = None
+    else:
+        mtm = mark if mark is not None else _ZERO
+        account_pnl = leg.cash + position * mtm - state.starting_cash
+    saved = state.strategy_state or {}
+    return {
+        "side": side,
+        "cost_basis": _dec(entry) if open_leg else None,
+        "last_price": _dec(mark),
+        "pnl_per_contract": _dec(pnl_per) if open_leg else None,
+        "account_pnl": _dec(account_pnl) if account_pnl is not None else None,
+        "z_entry": _text(saved.get("entry_z")) if open_leg else None,
+        "z": _text(saved.get("current_z")),
+        "take_profit": _text(saved.get("active_take_profit")) if open_leg else None,
+        "take_profit_pct": _text(saved.get("tp_pct")) if open_leg else None,
+        "stop_loss": _text(saved.get("active_stop_loss")) if open_leg else None,
+        "stop_loss_pct": _text(saved.get("sl_pct")) if open_leg else None,
+    }
+
+
 def save_runner_state(state: RunnerState, state_dir: str | Path) -> Path:
     root = Path(state_dir)
     root.mkdir(parents=True, exist_ok=True)
     state.updated_at = datetime.now(timezone.utc).isoformat()
     path, status_path = state_paths(root)
     payload = state.to_json()
+    view = commodity_status_view(state)
+    if view is not None:
+        payload["commodity"] = view
     path.write_text(json.dumps(payload, indent=2) + "\n")
     status = {
         "mode": state.mode,
@@ -168,6 +229,8 @@ def save_runner_state(state: RunnerState, state_dir: str | Path) -> Path:
         "updated_at": state.updated_at,
         "notes": state.notes[-5:],
     }
+    if view is not None:
+        status["commodity"] = view
     status_path.write_text(json.dumps(status, indent=2) + "\n")
     return path
 
@@ -190,15 +253,21 @@ def load_status(state_dir: str | Path) -> dict[str, Any] | None:
     state = load_runner_state(state_dir)
     if state is None:
         return None
-    return {
+    status = {
         "mode": state.mode,
         "strategy": state.strategy,
         "tickers": list(state.tickers),
         "positions": {t: format(leg.position, "f") for t, leg in state.legs.items()},
+        "cash": _dec(sum((leg.cash for leg in state.legs.values()), _ZERO)),
         "last_event_ts_ms": state.last_event_ts_ms,
         "session_action": state.session_action,
         "updated_at": state.updated_at,
+        "notes": list(state.notes[-5:]),
     }
+    view = commodity_status_view(state)
+    if view is not None:
+        status["commodity"] = view
+    return status
 
 
 def snapshot_account(acct: SimAccount) -> LegSnapshot:

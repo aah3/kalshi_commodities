@@ -638,7 +638,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Paper only: do not simulate a flatten on shutdown",
     )
 
-    status = sub.add_parser("status", help="Show runner mode, strategy, positions, last event")
+    status = sub.add_parser(
+        "status",
+        help="Show runner mode, strategy, positions, and commodity_zscore leg fields",
+    )
     status.add_argument("--state-dir", default=None)
 
     register_order_parsers(sub)

@@ -377,6 +377,7 @@ python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE \
 python cli.py run --strategy brent_wti_spread --mode paper \
   --base-notional 10 --hedge-ratio 1.0 --state-dir data/prod/runner
 python cli.py status --state-dir data/prod/runner
+# commodity_zscore status also prints side, cost basis, last price, per-contract P&L, account P&L versus starting cash, z at entry, current z, and locked take-profit and stop-loss (percent when set).
 ```
 
 ### Gated live mode (off by default)
