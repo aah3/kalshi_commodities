@@ -1,0 +1,1 @@
+{"schema_version":1,"record_type":"fee_tiers","ts_ms":1765395000000,"ts_utc":"2026-12-10T18:00:00Z","ts_et":"2026-12-10T13:00:00-05:00","ticker":null,"source_ts_ms":1765395000000,"payload":{"tiers":[{"tier":0,"taker_fee_rate":"0.000080","maker_fee_rate":"0.000040"}]}}

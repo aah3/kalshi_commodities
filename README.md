@@ -72,11 +72,12 @@ python cli.py record --duration 60
 python cli.py record --tickers KXWTIFUTURE KXBRENTFUTURE --duration 300
 python cli.py backfill-funding --days 30
 
-# Phase 5 — research backtest / paper (NEVER sends orders)
+# Phase 5 — research backtest / paper / validate (NEVER sends orders)
 python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
   --data-dir tests/fixtures/backtest_sparse
 python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
   --data-dir data/prod --start 2026-12-01 --end 2026-12-15
+python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
 ```
 
@@ -231,30 +232,53 @@ for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["tra
 | Piece | Role |
 |---|---|
 | `research/engine.py` | Event-driven JSONL replay via `recording.reader` |
-| `research/fill_model.py` | Conservative walk-the-book fills; fee/slippage parameters |
-| `research/account.py` | Simulated cash/position, MTM, funding accrual, crude margin/liq buffer |
-| `research/paper.py` | Live WS paper broker — dry-run audit only; **does not import** `margin.trading` |
+| `research/fees.py` | Fee schedule: recorded `fee_tiers` → REST → SCM tier-0 defaults; source documented |
+| `research/fill_model.py` | Walk-the-book fills; maker vs taker from aggressiveness |
+| `research/funding.py` | Funding accrual with $0.0001 truncation; mark≤0 → payment 0 |
+| `research/margin_model.py` | IM / liq buffer from `risk_parameters` + Phase 3 `liquidation_distance` |
+| `research/account.py` | Simulated cash/position, MTM, funding, margin gates |
+| `research/metrics.py` | Max DD (on account), optional Sharpe from equity curve |
+| `research/validate.py` | `validate-research` harness (carry vs baselines, sparse/weekend) |
+| `research/paper.py` | Live WS paper broker — **never** imports `margin.trading`; `place_order`/`send` forbidden |
 | `research/strategies/funding_carry.py` | WTI/Brent funding carry + Friday flatten overlay |
 | `research/strategies/baselines.py` | `flat` and `buy_and_hold` for comparison |
 
 **Hard rule:** strategy / paper code returns target positions and simulates fills.
-It must not POST orders. Paper builds Phase 3 dry-run payloads for logging only.
+It must not POST orders. Paper builds Phase 3 dry-run payloads for logging only and
+installs runtime guards that raise if `create_order` / `cancel_order` are touched.
 
-### Assumptions & limits
+### Assumptions & remaining limits
 
-- Fee tiers are parameters (default taker **0.0080%** of notional from published Energy SCM tier-0); override with `--taker-fee`.
-- Fills are aggressive (cross the book). Missing depth → mid ± `default_half_spread`.
-- Funding cash delta = `-position × rate × mark` (positive rate → longs pay).
-- Margin/liq checks are simplified (configurable `im_rate`); not a full exchange risk engine.
-- Recorded history may be short — engine tolerates sparse tapes; use
-  `tests/fixtures/backtest_sparse` or `backfill-funding` for history.
+- **Fees:** priority CLI override → recorded `fee_tiers` JSONL → authenticated REST →
+  Energy SCM tier-0 defaults (taker **0.0080%** / maker **0.0040%** of notional).
+  Account-effective tier is **VERIFY LIVE**. Walk-the-book fills are **taker** unless
+  `use_maker=True` (passive research mode).
+- **Funding:** `cash_delta = -position × trunc_0.0001(rate × mark)`; positive rate → longs pay.
+  Mark ≤ 0 (HH edge) forces payment 0. Remaining unknowns: estimate `mark_price` vs
+  payment funding mark; dollar-unit cap path vs rate path (`FUNDING_ASSUMPTIONS`).
+- **Margin/liq:** uses recorded `risk_parameters` + optional `leverage_estimate`;
+  Phase 3 `liquidation_distance` for buffer %. Still **not** a full SPAN engine;
+  two-leg offsets and exact IM vs `/margin/risk` are **VERIFY LIVE**
+  (`MARGIN_ASSUMPTIONS`). HH mark = 0 → liq % undefined; IM uses `|mark|`.
+- Fills: missing depth → mid ± `default_half_spread`.
+- Recorded history may be short — engine tolerates sparse/empty windows and weekend gaps;
+  use `tests/fixtures/backtest_sparse` or `backfill-funding` / `data/prod`.
 - Friday flatten (default 30 minutes before 17:00 ET) and session-closed flatten are overlays.
+- No new strategies in the harden pass; research never sends real orders.
 
-### Fixture backtest
+### Fixture backtest / validation
 
 ```bash
 python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
   --data-dir tests/fixtures/backtest_sparse --starting-cash 1000
+
+python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
+
+# With recorded prod data (after record / backfill-funding)
+python cli.py validate-research --data-dir data/prod
+
+# Optional read-only live risk cross-check (needs keys; never places orders)
+python cli.py validate-research --data-dir data/prod --live-risk-check
 ```
 
 ## Hosts
