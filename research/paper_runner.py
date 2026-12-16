@@ -1,5 +1,5 @@
 """
-Long-running paper runner for funding_carry and brent_wti_spread.
+Long-running paper runner for funding_carry, brent_wti_spread, and commodity_zscore.
 
 Simulated fills only. This module must never import ``margin.trading`` or call
 ``place_order`` / ``create_order``.
@@ -85,8 +85,11 @@ class PaperStrategyRunner:
     ) -> None:
         assert_paper_module_safe()
         assert_runner_module_safe()
-        if strategy_name not in ("funding_carry", "brent_wti_spread"):
-            raise ValueError(f"runner strategy must be funding_carry or brent_wti_spread, got {strategy_name}")
+        if strategy_name not in ("funding_carry", "brent_wti_spread", "commodity_zscore"):
+            raise ValueError(
+                "runner strategy must be funding_carry, brent_wti_spread, or commodity_zscore, "
+                f"got {strategy_name}"
+            )
         self.strategy_name = strategy_name
         self.creds = credentials
         self.ticker = ticker
@@ -464,6 +467,11 @@ class PaperStrategyRunner:
             out["last_estimate"] = format(est, "f") if est is not None else None
             out["entered_for_funding_time"] = getattr(s, "_entered_for_funding_time", None)
             out["post_funding_flat_pending"] = bool(getattr(s, "_post_funding_flat_pending", False))
+        if hasattr(s, "_entry_price"):
+            ep = getattr(s, "_entry_price")
+            out["entry_price"] = format(ep, "f") if isinstance(ep, Decimal) else None
+        if hasattr(s, "_block_reentry"):
+            out["block_reentry"] = bool(s._block_reentry)
         return out
 
     def _restore_strategy_state(self, data: dict[str, Any]) -> None:
@@ -482,6 +490,11 @@ class PaperStrategyRunner:
             s._last_estimate = Decimal(str(raw)) if raw not in (None, "") else None
             s._entered_for_funding_time = data.get("entered_for_funding_time")
             s._post_funding_flat_pending = bool(data.get("post_funding_flat_pending"))
+        if hasattr(s, "_entry_price") and "entry_price" in data:
+            raw_ep = data.get("entry_price")
+            s._entry_price = Decimal(str(raw_ep)) if raw_ep not in (None, "") else None
+        if hasattr(s, "_block_reentry") and "block_reentry" in data:
+            s._block_reentry = bool(data["block_reentry"])
 
     def _install_signals(self) -> None:
         try:

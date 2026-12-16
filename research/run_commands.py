@@ -14,7 +14,9 @@ from margin.safety import SafetyError
 from research.live_gates import LiveGateError, require_live_runner_gates
 from research.runner_state import load_status
 
-RUNNER_STRATEGIES = ("funding_carry", "brent_wti_spread")
+RUNNER_STRATEGIES = ("funding_carry", "brent_wti_spread", "commodity_zscore")
+# Research/paper only — the live runner must not place orders for this strategy.
+PAPER_ONLY_STRATEGIES = frozenset({"commodity_zscore"})
 
 
 def _load_creds() -> CredentialManager | int:
@@ -35,6 +37,8 @@ def _strategy_kwargs(
     z_enter: str | None,
     z_exit: str | None,
     momentum: bool,
+    take_profit: str | None = None,
+    stop_loss: str | None = None,
 ) -> dict:
     raw: dict = {"ticker": ticker}
     if target_contracts is not None:
@@ -49,16 +53,29 @@ def _strategy_kwargs(
         raw["z_enter"] = Decimal(z_enter)
     if z_exit is not None:
         raw["z_exit"] = Decimal(z_exit)
+    if take_profit is not None:
+        raw["take_profit"] = Decimal(take_profit)
+    if stop_loss is not None:
+        raw["stop_loss"] = Decimal(stop_loss)
     if momentum:
         raw["mode"] = "momentum"
         raw["momentum"] = True
     return raw
 
 
-def default_state_dir(state_dir: str | None) -> Path:
+def default_state_dir(
+    state_dir: str | None,
+    *,
+    strategy: str | None = None,
+    ticker: str | None = None,
+) -> Path:
     if state_dir:
         return Path(state_dir)
-    return Path(config.DATA_DIR) / "runner"
+    base = Path(config.DATA_DIR) / "runner"
+    if strategy == "commodity_zscore":
+        # Own directory so it does not resume another strategy's book.
+        return base / "commodity_zscore" / (ticker or "KXWTIFUTURE").upper()
+    return base
 
 
 async def cmd_run(
@@ -79,6 +96,8 @@ async def cmd_run(
     z_enter: str | None = None,
     z_exit: str | None = None,
     momentum: bool = False,
+    take_profit: str | None = None,
+    stop_loss: str | None = None,
 ) -> int:
     """
     Long-running strategy process.
@@ -96,8 +115,15 @@ async def cmd_run(
     if mode not in ("paper", "live"):
         print("error: --mode must be paper (default) or live", file=sys.stderr)
         return 2
+    if key in PAPER_ONLY_STRATEGIES and mode == "live":
+        print(
+            f"error: {key} is research/paper only and cannot send orders. "
+            "Use --mode paper.",
+            file=sys.stderr,
+        )
+        return 2
 
-    root = default_state_dir(state_dir)
+    root = default_state_dir(state_dir, strategy=key, ticker=ticker)
     kwargs = _strategy_kwargs(
         ticker=ticker,
         target_contracts=target_contracts,
@@ -107,6 +133,8 @@ async def cmd_run(
         z_enter=z_enter,
         z_exit=z_exit,
         momentum=momentum,
+        take_profit=take_profit,
+        stop_loss=stop_loss,
     )
 
     if mode == "live":
@@ -144,8 +172,9 @@ async def cmd_run(
             print(f"error: {exc}", file=sys.stderr)
             return 1
 
+    label = "KXBRENTFUTURE+KXWTIFUTURE" if key == "brent_wti_spread" else ticker
     print(
-        f"paper {key} on {ticker if key == 'funding_carry' else 'KXBRENTFUTURE+KXWTIFUTURE'} "
+        f"paper {key} on {label} "
         f"state={root} (SIMULATED fills only — never sends orders)",
         flush=True,
     )
