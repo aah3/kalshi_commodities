@@ -21,11 +21,12 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | data | Done | Read-only JSONL recorder (WS book/ticker, trades, funding, snapshots) |
 | 5 | Done | Research backtest + paper trading (strategies **cannot** send real orders) |
 | 6 | Done | Brent–WTI notional-neutral spread (research/paper only) |
-| 6+ | Not started | Live strategy automation (not in this phase) |
+| run | Done | Long-running paper runner; live mode only behind Phase 4 gates |
 
-**Default for writes is dry-run.** Live submission requires explicit `--send` (and
-extra prod gates — see Safety model). Phase 5 research paths never call
-`create_order` / `margin.trading`.
+**Default for writes is dry-run.** `run` defaults to **paper** (never sends).
+Live `run --mode live` needs `--confirm-prod` and `KALSHI_ALLOW_PROD_ORDERS=1`
+in addition to the Phase 4 notional caps and kill-switch. `--send` on `place`
+does not enable the runner. Paper / research paths never import `margin.trading`.
 
 ## Setup
 
@@ -81,6 +82,10 @@ python cli.py backtest --strategy brent_wti_spread --data-dir tests/fixtures/bac
 python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
 python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
+
+# Continuous paper runner (resumes from state; never sends)
+python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE
+python cli.py status
 ```
 
 Order commands live in `margin/order_cli.py`; recorder in `recording/`; research in
@@ -296,6 +301,52 @@ python cli.py backtest --strategy brent_wti_spread --data-dir data/prod --moment
 
 python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
 ```
+
+### Production paper runner
+
+Continuous process for `funding_carry` and `brent_wti_spread` only. It reconnects
+the margin WebSocket, flattens in the last 30 minutes before Friday 17:00 ET,
+idles when the session is closed (weekend), and writes `state.json` / `status.json`
+so a restart resumes paper positions and cash. SIGINT simulates a flatten unless
+`--no-flatten-on-exit`. The kill-switch blocks new paper exposure; flatten still
+runs. This path never imports `margin.trading`.
+
+```bash
+export KALSHI_ENV=production
+python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE \
+  --target-contracts 10 --state-dir data/prod/runner
+python cli.py run --strategy brent_wti_spread --mode paper \
+  --base-notional 10 --hedge-ratio 1.0 --state-dir data/prod/runner
+python cli.py status --state-dir data/prod/runner
+```
+
+### Gated live mode (off by default)
+
+`run --mode live` is refused unless **all** of these are present: `--mode live`,
+`--confirm-prod`, and `KALSHI_ALLOW_PROD_ORDERS=1`. Phase 4 then still applies the
+kill-switch and notional caps (defaults: $1 per order, $3 open notional, 3
+contracts). Live orders are post-only at the touch. Pass `--cancel-on-exit` so
+SIGINT cancels resting orders. `--send` on `place` does not turn the runner on.
+
+Tiny first live test (you must opt in). A far non-marketable limit uses one-shot
+`place`. The strategy runner works the strategy target and the caps refuse
+anything larger:
+
+```bash
+export KALSHI_ENV=production
+export KALSHI_ALLOW_PROD_ORDERS=1
+export KALSHI_MAX_NOTIONAL_PER_ORDER_USD=1
+export KALSHI_MAX_POSITION_ABS_CONTRACTS=1
+
+python cli.py place KXWTIFUTURE --side buy --quantity 1 --price 0.01 \
+  --send --confirm-prod
+
+python cli.py run --strategy funding_carry --mode live --ticker KXWTIFUTURE \
+  --confirm-prod --target-contracts 1 --cancel-on-exit
+```
+
+Unset `KALSHI_ALLOW_PROD_ORDERS` when finished. Two-leg live IM offsets are
+**unverified** — the runner does not assume margin credit between Brent and WTI.
 
 ### Fixture backtest / validation
 

@@ -1,0 +1,195 @@
+"""CLI for the long-running runner and status. Paper is the default and never sends."""
+
+from __future__ import annotations
+
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+import config
+from credentials.credential_manager import CredentialManager
+from credentials.env_credentials import CredentialError
+from margin.client import MarginNotFoundError
+from margin.safety import SafetyError
+from research.live_gates import LiveGateError, require_live_runner_gates
+from research.runner_state import load_status
+
+RUNNER_STRATEGIES = ("funding_carry", "brent_wti_spread")
+
+
+def _load_creds() -> CredentialManager | int:
+    try:
+        return CredentialManager()
+    except CredentialError as exc:
+        print(f"error: credentials unavailable: {exc}", file=sys.stderr)
+        return 2
+
+
+def _strategy_kwargs(
+    *,
+    ticker: str,
+    target_contracts: str | None,
+    hedge_ratio: str | None,
+    base_notional: str | None,
+    lookback: int | None,
+    z_enter: str | None,
+    z_exit: str | None,
+    momentum: bool,
+) -> dict:
+    raw: dict = {"ticker": ticker}
+    if target_contracts is not None:
+        raw["target_contracts"] = target_contracts
+    if hedge_ratio is not None:
+        raw["hedge_ratio"] = Decimal(hedge_ratio)
+    if base_notional is not None:
+        raw["base_notional_usd"] = Decimal(base_notional)
+    if lookback is not None:
+        raw["lookback"] = lookback
+    if z_enter is not None:
+        raw["z_enter"] = Decimal(z_enter)
+    if z_exit is not None:
+        raw["z_exit"] = Decimal(z_exit)
+    if momentum:
+        raw["mode"] = "momentum"
+        raw["momentum"] = True
+    return raw
+
+
+def default_state_dir(state_dir: str | None) -> Path:
+    if state_dir:
+        return Path(state_dir)
+    return Path(config.DATA_DIR) / "runner"
+
+
+async def cmd_run(
+    *,
+    strategy: str,
+    mode: str = "paper",
+    ticker: str = "KXWTIFUTURE",
+    starting_cash: str = "1000",
+    state_dir: str | None = None,
+    confirm_prod: bool = False,
+    cancel_on_exit: bool = False,
+    flatten_on_exit: bool = True,
+    heartbeat: float = 30.0,
+    target_contracts: str | None = None,
+    hedge_ratio: str | None = None,
+    base_notional: str | None = None,
+    lookback: int | None = None,
+    z_enter: str | None = None,
+    z_exit: str | None = None,
+    momentum: bool = False,
+) -> int:
+    """
+    Long-running strategy process.
+
+    ``mode=paper`` (default) simulates fills and never imports margin.trading.
+    ``mode=live`` is refused unless --confirm-prod and KALSHI_ALLOW_PROD_ORDERS=1.
+    """
+    key = strategy.strip().lower().replace("-", "_")
+    if key not in RUNNER_STRATEGIES:
+        print(
+            f"error: run supports only {', '.join(RUNNER_STRATEGIES)} (got {strategy!r})",
+            file=sys.stderr,
+        )
+        return 2
+    if mode not in ("paper", "live"):
+        print("error: --mode must be paper (default) or live", file=sys.stderr)
+        return 2
+
+    root = default_state_dir(state_dir)
+    kwargs = _strategy_kwargs(
+        ticker=ticker,
+        target_contracts=target_contracts,
+        hedge_ratio=hedge_ratio,
+        base_notional=base_notional,
+        lookback=lookback,
+        z_enter=z_enter,
+        z_exit=z_exit,
+        momentum=momentum,
+    )
+
+    if mode == "live":
+        try:
+            decision = require_live_runner_gates(mode="live", confirm_prod=confirm_prod)
+        except (LiveGateError, SafetyError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"LIVE {key} gate={decision.mode} env={config.ENV} "
+            f"(real orders; caps "
+            f"per_order={config.MAX_NOTIONAL_PER_ORDER_USD} "
+            f"open={config.MAX_TOTAL_OPEN_NOTIONAL_USD} "
+            f"pos={config.MAX_POSITION_ABS_CONTRACTS})",
+            flush=True,
+        )
+        creds = _load_creds()
+        if isinstance(creds, int):
+            return creds
+        # Import only after every gate has passed.
+        from research.live_runner import run_live
+
+        try:
+            return await run_live(
+                strategy_name=key,
+                credentials=creds,
+                confirm_prod=True,
+                ticker=ticker,
+                state_dir=str(root),
+                strategy_kwargs=kwargs,
+                heartbeat_seconds=heartbeat,
+                cancel_on_exit=cancel_on_exit,
+            )
+        except MarginNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+
+    print(
+        f"paper {key} on {ticker if key == 'funding_carry' else 'KXBRENTFUTURE+KXWTIFUTURE'} "
+        f"state={root} (SIMULATED fills only — never sends orders)",
+        flush=True,
+    )
+    creds = _load_creds()
+    if isinstance(creds, int):
+        return creds
+    from research.paper_runner import run_paper
+
+    try:
+        return await run_paper(
+            strategy_name=key,
+            credentials=creds,
+            ticker=ticker,
+            starting_cash=starting_cash,
+            state_dir=root,
+            strategy_kwargs=kwargs,
+            heartbeat_seconds=heartbeat,
+            flatten_on_exit=flatten_on_exit,
+        )
+    except MarginNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+def cmd_status(*, state_dir: str | None = None) -> int:
+    """Print last runner heartbeat snapshot (mode, strategy, positions, last event)."""
+    root = default_state_dir(state_dir)
+    status = load_status(root)
+    if status is None:
+        print(f"status: no runner state in {root}")
+        return 1
+    positions = status.get("positions") or {}
+    pos_txt = ", ".join(f"{t}={q}" for t, q in positions.items()) or "(flat)"
+    print(f"mode={status.get('mode')}")
+    print(f"strategy={status.get('strategy')}")
+    print(f"tickers={','.join(status.get('tickers') or [])}")
+    print(f"positions={pos_txt}")
+    print(f"cash={status.get('cash')}")
+    print(f"session={status.get('session_action')}")
+    print(f"last_event_ts_ms={status.get('last_event_ts_ms')}")
+    print(f"updated_at={status.get('updated_at')}")
+    notes = status.get("notes") or []
+    if notes:
+        print("notes:")
+        for n in notes:
+            print(f"  - {n}")
+    return 0
