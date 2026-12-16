@@ -93,6 +93,34 @@ def run_research_validation(
     except Exception as exc:  # noqa: BLE001
         failures.append(f"brent_wti_spread crashed: {exc}")
 
+    # Single-commodity price z-score (mean-reversion and momentum). Own ticker only.
+    for mode_kwargs, label in (
+        ({}, "commodity_zscore"),
+        ({"mode": "momentum", "take_profit": Decimal("0.02"), "stop_loss": Decimal("0.01")}, "commodity_zscore_momentum"),
+    ):
+        try:
+            zstrat = build_strategy(
+                "commodity_zscore",
+                ticker=ticker,
+                target_contracts=Decimal("5"),
+                lookback=5,
+                z_enter=Decimal("0.5"),
+                z_exit=Decimal("0.1"),
+                **mode_kwargs,
+            )
+            zreport = run_backtest_from_data_dir(
+                root,
+                strategy=zstrat,
+                ticker=ticker,
+                starting_cash=starting_cash,
+            )
+            reports.append(zreport)
+            checks.append(
+                f"{label}: ok trades={zreport.trade_count} equity={zreport.ending_equity}"
+            )
+        except Exception as exc:  # noqa: BLE001
+            failures.append(f"{label} crashed: {exc}")
+
     # Sparse / empty window must not crash.
     try:
         strat = build_strategy("flat")

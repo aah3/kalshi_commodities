@@ -7,11 +7,13 @@ from decimal import Decimal
 from research.strategies.base import Strategy, StrategyContext
 from research.strategies.baselines import BuyAndHoldStrategy, FlatStrategy
 from research.strategies.brent_wti_spread import BrentWtiSpreadConfig, BrentWtiSpreadStrategy
+from research.strategies.commodity_zscore import CommodityZScoreConfig, CommodityZScoreStrategy
 from research.strategies.funding_carry import FundingCarryConfig, FundingCarryStrategy
 
 STRATEGY_REGISTRY: dict[str, type] = {
     "funding_carry": FundingCarryStrategy,
     "brent_wti_spread": BrentWtiSpreadStrategy,
+    "commodity_zscore": CommodityZScoreStrategy,
     "flat": FlatStrategy,
     "buy_and_hold": BuyAndHoldStrategy,
 }
@@ -50,6 +52,19 @@ def build_strategy(name: str, **kwargs) -> Strategy | BrentWtiSpreadStrategy:
         if kwargs.get("momentum") or kwargs.get("mode") == "momentum":
             raw["mode"] = "momentum"
         return BrentWtiSpreadStrategy(BrentWtiSpreadConfig(**raw))
+    if key == "commodity_zscore":
+        from dataclasses import fields
+
+        allowed = {f.name for f in fields(CommodityZScoreConfig)}
+        raw = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
+        for dec_key in ("target_contracts", "z_enter", "z_exit", "take_profit", "stop_loss"):
+            if dec_key in raw and not isinstance(raw[dec_key], Decimal):
+                raw[dec_key] = Decimal(str(raw[dec_key]))
+        if "lookback" in raw and not isinstance(raw["lookback"], int):
+            raw["lookback"] = int(raw["lookback"])
+        if kwargs.get("momentum") or kwargs.get("mode") == "momentum":
+            raw["mode"] = "momentum"
+        return CommodityZScoreStrategy(CommodityZScoreConfig(**raw))
     if key == "buy_and_hold":
         qty = kwargs.get("quantity") or kwargs.get("target_quantity") or kwargs.get("target_contracts") or "10"
         return BuyAndHoldStrategy(target_quantity=qty)
@@ -63,6 +78,8 @@ __all__ = [
     "FlatStrategy",
     "BrentWtiSpreadConfig",
     "BrentWtiSpreadStrategy",
+    "CommodityZScoreConfig",
+    "CommodityZScoreStrategy",
     "FundingCarryConfig",
     "FundingCarryStrategy",
     "Strategy",

@@ -51,6 +51,33 @@ def _fill_cfg(
     return FillModelConfig(**kwargs)
 
 
+def _signal_kwargs_from_cli(
+    *,
+    lookback: int | None,
+    z_enter: str | None,
+    z_exit: str | None,
+    momentum: bool,
+    take_profit: str | None,
+    stop_loss: str | None,
+) -> dict:
+    """Shared z-score / TP / SL flags. Unknown keys are dropped per strategy."""
+    raw: dict = {}
+    if lookback is not None:
+        raw["lookback"] = lookback
+    if z_enter is not None:
+        raw["z_enter"] = Decimal(z_enter)
+    if z_exit is not None:
+        raw["z_exit"] = Decimal(z_exit)
+    if take_profit is not None:
+        raw["take_profit"] = Decimal(take_profit)
+    if stop_loss is not None:
+        raw["stop_loss"] = Decimal(stop_loss)
+    if momentum:
+        raw["mode"] = "momentum"
+        raw["momentum"] = True
+    return raw
+
+
 def _spread_kwargs_from_cli(
     *,
     hedge_ratio: str | None,
@@ -59,6 +86,8 @@ def _spread_kwargs_from_cli(
     z_enter: str | None,
     z_exit: str | None,
     momentum: bool,
+    take_profit: str | None = None,
+    stop_loss: str | None = None,
 ) -> dict:
     raw: dict = {}
     if hedge_ratio is not None:
@@ -71,6 +100,10 @@ def _spread_kwargs_from_cli(
         raw["z_enter"] = Decimal(z_enter)
     if z_exit is not None:
         raw["z_exit"] = Decimal(z_exit)
+    if take_profit is not None:
+        raw["take_profit"] = Decimal(take_profit)
+    if stop_loss is not None:
+        raw["stop_loss"] = Decimal(stop_loss)
     if momentum:
         raw["mode"] = "momentum"
     return raw
@@ -94,6 +127,8 @@ async def cmd_backtest(
     z_enter: str | None = None,
     z_exit: str | None = None,
     momentum: bool = False,
+    take_profit: str | None = None,
+    stop_loss: str | None = None,
 ) -> int:
     """
     Replay recorded JSONL through a research strategy.
@@ -144,6 +179,16 @@ async def cmd_backtest(
     if target_contracts is not None:
         strat_kwargs["target_contracts"] = Decimal(target_contracts)
         strat_kwargs["quantity"] = target_contracts
+    strat_kwargs.update(
+        _signal_kwargs_from_cli(
+            lookback=lookback,
+            z_enter=z_enter,
+            z_exit=z_exit,
+            momentum=momentum,
+            take_profit=take_profit,
+            stop_loss=stop_loss,
+        )
+    )
 
     names = [strategy]
     if compare_baselines and strategy not in ("flat", "buy_and_hold"):
@@ -234,6 +279,8 @@ async def cmd_paper(
     z_enter: str | None = None,
     z_exit: str | None = None,
     momentum: bool = False,
+    take_profit: str | None = None,
+    stop_loss: str | None = None,
 ) -> int:
     """
     Paper-trade a strategy against live WS. Simulated fills only — no create_order.
@@ -254,6 +301,8 @@ async def cmd_paper(
             z_enter=z_enter,
             z_exit=z_exit,
             momentum=momentum,
+            take_profit=take_profit,
+            stop_loss=stop_loss,
         )
         if target_contracts is not None and "base_notional_usd" not in strat_kwargs:
             strat_kwargs["target_contracts"] = target_contracts
@@ -297,6 +346,16 @@ async def cmd_paper(
     if target_contracts is not None:
         strat_kwargs["target_contracts"] = Decimal(target_contracts)
         strat_kwargs["quantity"] = target_contracts
+    strat_kwargs.update(
+        _signal_kwargs_from_cli(
+            lookback=lookback,
+            z_enter=z_enter,
+            z_exit=z_exit,
+            momentum=momentum,
+            take_profit=take_profit,
+            stop_loss=stop_loss,
+        )
+    )
     try:
         strat = build_strategy(strategy, **strat_kwargs)
     except ValueError as exc:

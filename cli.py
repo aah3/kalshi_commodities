@@ -415,7 +415,7 @@ def build_parser() -> argparse.ArgumentParser:
     backtest.add_argument(
         "--strategy",
         default="funding_carry",
-        help="funding_carry|brent_wti_spread|flat|buy_and_hold",
+        help="funding_carry|brent_wti_spread|commodity_zscore|flat|buy_and_hold",
     )
     backtest.add_argument("--ticker", default="KXWTIFUTURE")
     backtest.add_argument("--data-dir", default=None, help="Recorder/fixture data dir")
@@ -432,13 +432,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     backtest.add_argument("--hedge-ratio", default=None, help="Brent/WTI notional hedge ratio (default 1.0)")
     backtest.add_argument("--base-notional", default=None, help="Brent-leg USD notional for spread sizing")
-    backtest.add_argument("--lookback", type=int, default=None, help="Spread z-score lookback")
-    backtest.add_argument("--z-enter", default=None, help="Spread |z| entry threshold")
-    backtest.add_argument("--z-exit", default=None, help="Spread |z| exit threshold")
+    backtest.add_argument("--lookback", type=int, default=None, help="Z-score lookback (spread or commodity_zscore)")
+    backtest.add_argument("--z-enter", default=None, help="|z| entry threshold")
+    backtest.add_argument("--z-exit", default=None, help="|z| exit threshold")
     backtest.add_argument(
         "--momentum",
         action="store_true",
-        help="brent_wti_spread: follow z-score instead of mean-reversion fade",
+        help="brent_wti_spread or commodity_zscore: follow z instead of mean-reversion fade",
+    )
+    backtest.add_argument(
+        "--take-profit",
+        default=None,
+        help="commodity_zscore: take-profit in dollars per API contract (Kalshi price units)",
+    )
+    backtest.add_argument(
+        "--stop-loss",
+        default=None,
+        help="commodity_zscore: stop-loss in dollars per API contract (Kalshi price units)",
     )
 
     paper = sub.add_parser(
@@ -459,6 +469,16 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument("--z-enter", default=None)
     paper.add_argument("--z-exit", default=None)
     paper.add_argument("--momentum", action="store_true")
+    paper.add_argument(
+        "--take-profit",
+        default=None,
+        help="commodity_zscore: dollars per API contract (e.g. 0.01 = $0.01)",
+    )
+    paper.add_argument(
+        "--stop-loss",
+        default=None,
+        help="commodity_zscore: dollars per API contract (e.g. 0.005 = $0.005)",
+    )
 
     validate = sub.add_parser(
         "validate-research",
@@ -479,9 +499,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = sub.add_parser(
         "run",
-        help="Long-running funding_carry or brent_wti_spread (default paper; live is gated)",
+        help="Long-running strategy (default paper; live is gated; commodity_zscore is paper-only)",
     )
-    run.add_argument("--strategy", required=True, choices=("funding_carry", "brent_wti_spread"))
+    run.add_argument(
+        "--strategy",
+        required=True,
+        choices=("funding_carry", "brent_wti_spread", "commodity_zscore"),
+    )
     run.add_argument(
         "--mode",
         default="paper",
@@ -490,7 +514,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--ticker", default="KXWTIFUTURE", help="funding_carry ticker")
     run.add_argument("--starting-cash", default="1000")
-    run.add_argument("--state-dir", default=None, help="Paper/live state dir (default: DATA_DIR/runner)")
+    run.add_argument(
+        "--state-dir",
+        default=None,
+        help="State dir (default: DATA_DIR/runner, or DATA_DIR/runner/commodity_zscore/<TICKER>)",
+    )
     run.add_argument("--heartbeat", type=float, default=30.0, help="Heartbeat log interval seconds")
     run.add_argument("--target-contracts", default=None)
     run.add_argument("--hedge-ratio", default=None)
@@ -499,6 +527,16 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--z-enter", default=None)
     run.add_argument("--z-exit", default=None)
     run.add_argument("--momentum", action="store_true")
+    run.add_argument(
+        "--take-profit",
+        default=None,
+        help="commodity_zscore: dollars per API contract",
+    )
+    run.add_argument(
+        "--stop-loss",
+        default=None,
+        help="commodity_zscore: dollars per API contract",
+    )
     run.add_argument(
         "--confirm-prod",
         action="store_true",
@@ -597,6 +635,8 @@ def main(argv: list[str] | None = None) -> int:
                 z_enter=args.z_enter,
                 z_exit=args.z_exit,
                 momentum=args.momentum,
+                take_profit=args.take_profit,
+                stop_loss=args.stop_loss,
             )
         )
     if args.command == "paper":
@@ -617,6 +657,8 @@ def main(argv: list[str] | None = None) -> int:
                     z_enter=args.z_enter,
                     z_exit=args.z_exit,
                     momentum=args.momentum,
+                    take_profit=args.take_profit,
+                    stop_loss=args.stop_loss,
                 )
             )
         except KeyboardInterrupt:
@@ -650,6 +692,8 @@ def main(argv: list[str] | None = None) -> int:
                     z_enter=args.z_enter,
                     z_exit=args.z_exit,
                     momentum=args.momentum,
+                    take_profit=args.take_profit,
+                    stop_loss=args.stop_loss,
                 )
             )
         except KeyboardInterrupt:

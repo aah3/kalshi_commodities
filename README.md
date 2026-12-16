@@ -82,6 +82,9 @@ python cli.py backtest --strategy brent_wti_spread --data-dir tests/fixtures/bac
 python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
 python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
+# Brent momentum on its own price. TP/SL are dollars per API contract.
+python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
+  --take-profit 0.01 --stop-loss 0.005
 
 # Continuous paper runner (resumes from state; never sends)
 python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE
@@ -249,6 +252,7 @@ for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["tra
 | `research/paper.py` | Live WS paper broker — **never** imports `margin.trading`; `place_order`/`send` forbidden |
 | `research/strategies/funding_carry.py` | WTI/Brent funding carry + Friday flatten overlay |
 | `research/strategies/brent_wti_spread.py` | Brent–WTI notional-neutral spread (mean-reversion / momentum) |
+| `research/strategies/commodity_zscore.py` | Single-commodity own-price z-score (mean-reversion / momentum, paper only) |
 | `research/multi_engine.py` | Multi-ticker JSONL replay; per-leg fills + portfolio P&L |
 | `research/hedge.py` | Notional-neutral sizing via Phase 3 `margin.sizing` |
 | `research/portfolio.py` | Shared-cash multi-leg sim account + spread risk gates |
@@ -302,10 +306,38 @@ python cli.py backtest --strategy brent_wti_spread --data-dir data/prod --moment
 python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
 ```
 
+### Single-commodity momentum / mean-reversion
+
+`commodity_zscore` trades one energy contract's own API price (not the Brent–WTI
+pair). Tickers: `KXWTIFUTURE`, `KXBRENTFUTURE`, `KXHHGASFUTURE`, `KXRBOBFUTURE`,
+`KXDIESELFUTURE`. Any other name is rejected before the network call. A listed
+name the host does not offer still fails on the existing
+`GET /margin/markets/{ticker}` 404 (demo does not list these contracts).
+
+Default mode is **mean-reversion** (fade the price z-score). `--momentum` follows
+it. Exits: signal flip, `|z|` back inside `--z-exit`, and the Friday 17:00 ET
+flatten (30 minutes). `--take-profit` and `--stop-loss` are optional and are
+**dollars per API contract**, the same units as the Kalshi price (WTI near
+$77/bbl is about `0.77` on the API, so `0.01` is one cent of API price, not
+$0.01/bbl). Omit them and the strategy exits only on the signal or Friday flatten.
+
+Research and paper only. `run --mode live` refuses this strategy and never
+imports `margin.trading`. Paper state defaults to
+`DATA_DIR/runner/commodity_zscore/<TICKER>`.
+
+```bash
+python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
+  --take-profit 0.01 --stop-loss 0.005
+
+python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTURE \
+  --momentum --take-profit 0.01 --stop-loss 0.005
+```
+
 ### Production paper runner
 
-Continuous process for `funding_carry` and `brent_wti_spread` only. It reconnects
-the margin WebSocket, flattens in the last 30 minutes before Friday 17:00 ET,
+Continuous process for `funding_carry`, `brent_wti_spread`, and paper-only
+`commodity_zscore`. It reconnects the margin WebSocket, flattens in the last
+30 minutes before Friday 17:00 ET,
 idles when the session is closed (weekend), and writes `state.json` / `status.json`
 so a restart resumes paper positions and cash. SIGINT simulates a flatten unless
 `--no-flatten-on-exit`. The kill-switch blocks new paper exposure; flatten still
