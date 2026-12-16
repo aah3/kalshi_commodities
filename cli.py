@@ -434,7 +434,11 @@ def build_parser() -> argparse.ArgumentParser:
     backtest.add_argument("--base-notional", default=None, help="Brent-leg USD notional for spread sizing")
     backtest.add_argument("--lookback", type=int, default=None, help="Z-score lookback (spread or commodity_zscore)")
     backtest.add_argument("--z-enter", default=None, help="|z| entry threshold")
-    backtest.add_argument("--z-exit", default=None, help="|z| exit threshold")
+    backtest.add_argument(
+        "--z-exit",
+        default=None,
+        help="commodity_zscore |z| exit level when --signal-exit is set. brent_wti_spread does not flatten on |z|",
+    )
     backtest.add_argument(
         "--momentum",
         action="store_true",
@@ -443,22 +447,22 @@ def build_parser() -> argparse.ArgumentParser:
     backtest.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract. Wins over --take-profit-pct",
+        help="Dollars of PnL. commodity_zscore: per API contract. brent_wti_spread: spread book. Wins over --take-profit-pct",
     )
     backtest.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract. Wins over --stop-loss-pct",
+        help="Dollars of PnL. commodity_zscore: per API contract. brent_wti_spread: spread book. Wins over --stop-loss-pct",
     )
     backtest.add_argument(
         "--take-profit-pct",
         default=None,
-        help="commodity_zscore: percent of entry mark (3 means 3%%). Dollar flag wins if both set",
+        help="Percent (3 means 3%%). commodity_zscore: of entry mark. brent_wti_spread: of spread notional, default 3. Dollar flag wins",
     )
     backtest.add_argument(
         "--stop-loss-pct",
         default=None,
-        help="commodity_zscore: percent of entry mark (5 means 5%%). Dollar flag wins if both set",
+        help="Percent (5 means 5%%). commodity_zscore: of entry mark. brent_wti_spread: of spread notional, default 5. Dollar flag wins",
     )
     backtest.add_argument(
         "--vol-lookback",
@@ -503,22 +507,22 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract. Wins over --take-profit-pct",
+        help="Dollars of PnL. commodity_zscore: per API contract. brent_wti_spread: spread book. Wins over --take-profit-pct",
     )
     paper.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract. Wins over --stop-loss-pct",
+        help="Dollars of PnL. commodity_zscore: per API contract. brent_wti_spread: spread book. Wins over --stop-loss-pct",
     )
     paper.add_argument(
         "--take-profit-pct",
         default=None,
-        help="percent of entry mark (3 means 3%%). Dollar flag wins if both set",
+        help="Percent (3 means 3%%). commodity_zscore: of entry mark. brent_wti_spread: of spread notional, default 3. Dollar flag wins",
     )
     paper.add_argument(
         "--stop-loss-pct",
         default=None,
-        help="percent of entry mark (5 means 5%%). Dollar flag wins if both set",
+        help="Percent (5 means 5%%). commodity_zscore: of entry mark. brent_wti_spread: of spread notional, default 5. Dollar flag wins",
     )
     paper.add_argument(
         "--vol-lookback",
@@ -588,22 +592,22 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract. Wins over --take-profit-pct",
+        help="Dollars of PnL. commodity_zscore: per API contract. brent_wti_spread: spread book. Wins over --take-profit-pct",
     )
     run.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract. Wins over --stop-loss-pct",
+        help="Dollars of PnL. commodity_zscore: per API contract. brent_wti_spread: spread book. Wins over --stop-loss-pct",
     )
     run.add_argument(
         "--take-profit-pct",
         default=None,
-        help="percent of entry mark (3 means 3%%). Dollar flag wins if both set",
+        help="Percent (3 means 3%%). commodity_zscore: of entry mark. brent_wti_spread: of spread notional, default 3. Dollar flag wins",
     )
     run.add_argument(
         "--stop-loss-pct",
         default=None,
-        help="percent of entry mark (5 means 5%%). Dollar flag wins if both set",
+        help="Percent (5 means 5%%). commodity_zscore: of entry mark. brent_wti_spread: of spread notional, default 5. Dollar flag wins",
     )
     run.add_argument(
         "--vol-lookback",
@@ -640,7 +644,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     status = sub.add_parser(
         "status",
-        help="Show runner mode, strategy, positions, and commodity_zscore leg fields",
+        help="Show runner mode, strategy, positions, and open-leg fields",
     )
     status.add_argument("--state-dir", default=None)
 

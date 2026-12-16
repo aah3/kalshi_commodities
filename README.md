@@ -81,7 +81,8 @@ python cli.py backtest --strategy brent_wti_spread --data-dir tests/fixtures/bac
   --base-notional 10 --hedge-ratio 1.0
 python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
-python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
+python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10 \
+  --take-profit-pct 3 --stop-loss-pct 5
 # Brent momentum. Stop 5% and take-profit 3% of the entry mark.
 python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
   --stop-loss-pct 5 --take-profit-pct 3
@@ -284,10 +285,24 @@ Multi-leg paper is kill-switch aware (flattens both legs when the sentinel is ac
 
 ### Phase 6 — Brent / WTI spread
 
-Notional-neutral two-leg book (`KXBRENTFUTURE` vs `KXWTIFUTURE`):
+Notional-neutral two-leg book (`KXBRENTFUTURE` vs `KXWTIFUTURE`). At most one
+spread is open. Both legs are sent together, and the next entry waits until
+the book is flat.
 
-- Signal: z-score of underlying $/bbl spread `U_brent − U_wti` (or ratio with
-  `--` / `use_ratio`); default **mean-reversion** fade; `--momentum` follows z.
+- Signal: z-score of the **1-minute** underlying $/bbl spread `U_brent − U_wti`
+  (or ratio with `use_ratio`). Lookback is in minute bars (default 20). Ticks
+  inside the current minute only replace that bar's close.
+- Default **mean-reversion** fades when `|z| >= z_enter` (default 2): short the
+  rich leg, long the cheap leg. `--momentum` uses the same threshold and the
+  opposite side.
+- `|z|` falling under 0.5 does **not** exit. The position is held for a
+  take-profit (default **3%** of entry spread notional), a stop-loss (default
+  **5%**), or the Friday flatten. Spread notional is
+  `|Q_brent × mark_brent| + |Q_wti × mark_wti|` at entry. Unrealized spread
+  PnL is the sum of both legs' `qty × (mark − entry)`.
+- `--take-profit-pct` / `--stop-loss-pct` override those percents (`3` means
+  3%). `--take-profit` / `--stop-loss` are dollars of spread PnL and win when
+  both are set. No re-entry on the same 1-minute bar that just entered or exited.
 - Sizing: Phase 3 `size_from_notional`; `Q_wti` matched so
   `|Q_b × mark_b| ≈ |Q_w × mark_w| × hedge_ratio` (default **hedge_ratio=1.0**).
 - Friday flatten / weekend session-closed overlay applies to **both** legs.
@@ -295,15 +310,22 @@ Notional-neutral two-leg book (`KXBRENTFUTURE` vs `KXWTIFUTURE`):
   min liq buffer; **gross IM summed per-leg** — two-leg exchange offsets are
   **UNVERIFIED LIVE** (`assume_im_offsets=False`).
 - Missing one-leg marks: no new entries; notes recorded; engine does not crash.
+- `cli.py status` prints side, entry spread, entry z, current z, unrealized
+  spread PnL, and the locked take-profit and stop-loss.
 
 ```bash
+python cli.py run --strategy brent_wti_spread --mode paper \
+  --base-notional 10 --hedge-ratio 1.0 \
+  --take-profit-pct 3 --stop-loss-pct 5
+
+python cli.py run --strategy brent_wti_spread --mode paper \
+  --base-notional 10 --hedge-ratio 1.0 --momentum \
+  --take-profit-pct 3 --stop-loss-pct 5
+
 python cli.py backtest --strategy brent_wti_spread \
   --data-dir tests/fixtures/backtest_sparse \
-  --base-notional 10 --hedge-ratio 1.0 --lookback 20 --z-enter 2 --z-exit 0.5
-
-python cli.py backtest --strategy brent_wti_spread --data-dir data/prod --momentum
-
-python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
+  --base-notional 10 --hedge-ratio 1.0 --lookback 20 --z-enter 2 \
+  --take-profit-pct 3 --stop-loss-pct 5
 ```
 
 ### Single-commodity momentum / mean-reversion
@@ -375,7 +397,13 @@ export KALSHI_ENV=production
 python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE \
   --target-contracts 10 --state-dir data/prod/runner
 python cli.py run --strategy brent_wti_spread --mode paper \
-  --base-notional 10 --hedge-ratio 1.0 --state-dir data/prod/runner
+  --base-notional 10 --hedge-ratio 1.0 \
+  --take-profit-pct 3 --stop-loss-pct 5 \
+  --state-dir data/prod/runner
+python cli.py run --strategy brent_wti_spread --mode paper --momentum \
+  --base-notional 10 --hedge-ratio 1.0 \
+  --take-profit-pct 3 --stop-loss-pct 5 \
+  --state-dir data/prod/runner-brent-momentum
 python cli.py status --state-dir data/prod/runner
 # commodity_zscore status also prints side, cost basis, last price, per-contract P&L, account P&L versus starting cash, z at entry, current z, and locked take-profit and stop-loss (percent when set).
 ```

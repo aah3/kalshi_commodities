@@ -242,3 +242,453 @@ def test_cli_parser_brent_wti_flags():
     assert args.strategy == "brent_wti_spread"
     assert args.hedge_ratio == "1.0"
     assert args.momentum is True
+    reversion = parser.parse_args(
+        [
+            "run",
+            "--strategy",
+            "brent_wti_spread",
+            "--mode",
+            "paper",
+            "--base-notional",
+            "10",
+            "--hedge-ratio",
+            "1.0",
+            "--take-profit-pct",
+            "3",
+            "--stop-loss-pct",
+            "5",
+        ]
+    )
+    assert reversion.momentum is False
+    assert reversion.take_profit_pct == "3"
+    assert reversion.stop_loss_pct == "5"
+    follow = parser.parse_args(
+        [
+            "run",
+            "--strategy",
+            "brent_wti_spread",
+            "--mode",
+            "paper",
+            "--momentum",
+            "--take-profit",
+            "1.5",
+            "--stop-loss",
+            "2",
+            "--take-profit-pct",
+            "3",
+            "--stop-loss-pct",
+            "5",
+        ]
+    )
+    assert follow.momentum is True
+    assert follow.take_profit == "1.5"
+    assert follow.stop_loss == "2"
+
+
+# --- minute bars, one spread, percent exits ---------------------------------
+
+BAR_MS = 60_000
+TS0 = 1_700_000_040_000  # exact 1-minute boundary
+_BRENT = "KXBRENTFUTURE"
+_WTI = "KXWTIFUTURE"
+
+
+def _spread_ctx(
+    strat: BrentWtiSpreadStrategy,
+    mb: Decimal,
+    mw: Decimal,
+    ts: int,
+    *,
+    positions: dict[str, Decimal] | None = None,
+    halt: dict | None = None,
+    session_open: bool = True,
+) -> PortfolioStrategyContext:
+    pos = positions if positions is not None else {_BRENT: Decimal("0"), _WTI: Decimal("0")}
+    return PortfolioStrategyContext(
+        cash=Decimal("1000"),
+        equity=Decimal("1000"),
+        positions=pos,
+        marks={_BRENT: mb, _WTI: mw},
+        best_bids={},
+        best_asks={},
+        session_open=session_open,
+        ts_ms=ts,
+        tickers=strat.tickers,
+        funding_rates={},
+        halt_sources=halt or {},
+        mid_brent=mb,
+        mid_wti=mw,
+    )
+
+
+def _book(strat: BrentWtiSpreadStrategy, mb: str, mw: str, ts: int, **kw):
+    ev = MarketEvent("ws_book", ts, _BRENT, {})
+    return strat.on_portfolio_event(ev, _spread_ctx(strat, Decimal(mb), Decimal(mw), ts, **kw))
+
+
+def _feed_spread(
+    strat: BrentWtiSpreadStrategy,
+    points: list[tuple[str, str]],
+    *,
+    start: int = TS0,
+    step: int = BAR_MS,
+    positions: dict[str, Decimal] | None = None,
+) -> tuple[list, int]:
+    out = []
+    ts = start
+    for i, (mb, mw) in enumerate(points):
+        ts = start + i * step
+        out.append(_book(strat, mb, mw, ts, positions=positions))
+    return out, ts
+
+
+def _spike_path() -> list[tuple[str, str]]:
+    # Nine calm minutes then one rich Brent print. On minute bars, z = 3.
+    return [("0.78", "0.77")] * 9 + [("0.90", "0.77")]
+
+
+def _strategy(**kwargs) -> BrentWtiSpreadStrategy:
+    raw = dict(friday_flatten=False, base_notional_usd=Decimal("10"), lookback=20, z_enter=Decimal("2"))
+    raw.update(kwargs)
+    return BrentWtiSpreadStrategy(BrentWtiSpreadConfig(**raw))
+
+
+def _open_book(strat: BrentWtiSpreadStrategy) -> dict[str, Decimal]:
+    return {_BRENT: strat._qty_brent or Decimal("0"), _WTI: strat._qty_wti or Decimal("0")}
+
+
+def test_z_uses_minute_bars_not_raw_ticks():
+    points = _spike_path()
+    ticks = _strategy()
+    tick_intents, _ = _feed_spread(ticks, points, step=1_000)
+    assert ticks._side == 0
+    assert tick_intents[-1] is None
+    assert len(ticks._history) == 1
+
+    bars = _strategy()
+    intents, entered_ts = _feed_spread(bars, points, step=BAR_MS)
+    assert len(bars._history) == 10
+    assert bars._side == -1
+    assert intents[-1] is not None
+    assert intents[-1].targets[_BRENT] < 0
+    assert intents[-1].targets[_WTI] > 0
+    # One tick later, inside the same second, must not also flatten.
+    wiggle = _book(bars, "0.9001", "0.77", entered_ts + 200, positions=_open_book(bars))
+    assert bars._side == -1
+    assert wiggle is None or "spread_exit" not in wiggle.reason
+    assert bars._zscore() is not None and abs(bars._zscore()) > Decimal("0.5")
+
+
+def test_no_exit_when_z_inside_band():
+    """|z| < 0.5 does not flatten while spread PnL is inside the take-profit and stop."""
+    strat = _strategy(take_profit=Decimal("1000"), stop_loss=Decimal("1000"))
+    _feed_spread(strat, _spike_path())
+    assert strat._side == -1
+    level = float(strat._entry_spread)
+    strat._history.clear()
+    for _ in range(12):
+        strat._history.append(level)
+    strat._bar_bucket = TS0
+    quiet_ts = TS0 + 12 * BAR_MS
+    intent = _book(strat, "0.90", "0.77", quiet_ts, positions=_open_book(strat))
+    z = strat._zscore()
+    assert z is not None and abs(z) < Decimal("0.5")
+    assert strat._unrealized_spread_pnl == Decimal("0")
+    assert strat._side == -1
+    assert intent is None
+    assert "spread_exit" not in (intent.reason if intent else "")
+
+
+def test_exit_on_take_profit_and_stop_loss():
+    tp = _strategy()
+    _feed_spread(tp, _spike_path())
+    assert tp._side == -1
+    assert tp._tp_source == "pct"
+    assert tp._sl_source == "pct"
+    assert tp._tp_pct == Decimal("3")
+    assert tp._sl_pct == Decimal("5")
+    assert tp._spread_notional is not None
+    assert tp._active_take_profit == (Decimal("3") / Decimal("100")) * tp._spread_notional
+    assert tp._active_stop_loss == (Decimal("5") / Decimal("100")) * tp._spread_notional
+    entry_b = tp._entry_mark_brent
+    assert entry_b is not None and tp._qty_brent is not None
+    # Short Brent profits when Brent's mark falls.
+    rich_drop = entry_b - (tp._active_take_profit / abs(tp._qty_brent)) - Decimal("0.01")
+    hit = _book(tp, str(rich_drop), "0.77", TS0 + 10 * BAR_MS, positions=_open_book(tp))
+    assert hit is not None
+    assert hit.targets[_BRENT] == 0
+    assert hit.targets[_WTI] == 0
+    assert "take_profit" in hit.reason
+    assert "spread_exit" not in hit.reason
+    assert tp._side == 0
+
+    sl = _strategy()
+    _feed_spread(sl, _spike_path())
+    assert sl._side == -1 and sl._entry_mark_brent is not None and sl._qty_brent is not None
+    rich_up = sl._entry_mark_brent + (sl._active_stop_loss / abs(sl._qty_brent)) + Decimal("0.01")
+    stopped = _book(sl, str(rich_up), "0.77", TS0 + 10 * BAR_MS, positions=_open_book(sl))
+    assert stopped is not None
+    assert "stop_loss" in stopped.reason
+    assert stopped.targets[_BRENT] == 0
+    assert sl._side == 0
+
+
+def test_no_second_entry_while_position_open():
+    strat = _strategy(take_profit=Decimal("1000"), stop_loss=Decimal("1000"))
+    _feed_spread(strat, _spike_path())
+    assert strat._side == -1
+    # Same minute, replace the spike with a cheap print so z flips through -2.
+    # Wide dollar exits keep this inside the band.
+    cheap_ts = TS0 + 9 * BAR_MS + 500
+    intent = _book(strat, "0.67", "0.77", cheap_ts, positions=_open_book(strat))
+    z = strat._zscore()
+    assert z is not None and z <= Decimal("-2")
+    assert strat._side == -1
+    assert intent is None
+
+    # Book already open, strategy flat: do not open another spread.
+    blocked = _strategy()
+    for _ in range(9):
+        blocked._history.append(1.0)
+    blocked._bar_bucket = TS0 - BAR_MS
+    opened = {_BRENT: Decimal("-11"), _WTI: Decimal("12")}
+    again = _book(blocked, "0.90", "0.77", TS0, positions=opened)
+    assert again is None
+    assert blocked._side == 0
+
+
+def test_no_reentry_on_the_same_minute_bar():
+    strat = _strategy()
+    _feed_spread(strat, _spike_path())
+    assert strat._side == -1 and strat._entry_mark_brent is not None and strat._qty_brent is not None
+    entry_bucket = TS0 + 9 * BAR_MS
+    drop = strat._entry_mark_brent - (strat._active_take_profit / abs(strat._qty_brent)) - Decimal("0.01")
+    flat = _book(strat, str(drop), "0.77", entry_bucket + 1_000, positions=_open_book(strat))
+    assert flat is not None and "take_profit" in flat.reason
+    assert strat._side == 0
+    # Price snaps back to the entry extreme in that same minute. Do not re-enter.
+    replay = _book(strat, "0.90", "0.77", entry_bucket + 2_000)
+    assert replay is None
+    assert strat._side == 0
+    assert abs(strat._zscore()) >= Decimal("2")
+    # The next minute is a new bar and may enter.
+    nxt = _book(strat, "0.90", "0.77", entry_bucket + BAR_MS)
+    assert nxt is not None
+    assert strat._side == -1
+    assert nxt.targets[_BRENT] < 0
+    assert nxt.targets[_WTI] > 0
+
+
+def test_momentum_side_is_opposite_of_reversion():
+    fade = _strategy(mode="mean_reversion")
+    follow = _strategy(mode="momentum")
+    fade_intents, _ = _feed_spread(fade, _spike_path())
+    follow_intents, _ = _feed_spread(follow, _spike_path())
+    assert fade_intents[-1] is not None and follow_intents[-1] is not None
+    assert fade._side == -1
+    assert follow._side == 1
+    assert fade_intents[-1].targets[_BRENT] < 0
+    assert fade_intents[-1].targets[_WTI] > 0
+    assert follow_intents[-1].targets[_BRENT] > 0
+    assert follow_intents[-1].targets[_WTI] < 0
+    assert "mean_reversion" in fade_intents[-1].reason
+    assert "momentum" in follow_intents[-1].reason
+    built = build_strategy("brent_wti_spread", momentum=True, take_profit_pct="3", stop_loss_pct="5")
+    assert built.config.mode == "momentum"
+    assert built.config.take_profit_pct == Decimal("3")
+    assert built.config.stop_loss_pct == Decimal("5")
+
+
+def test_dollar_exit_wins_over_percent():
+    strat = _strategy(
+        take_profit=Decimal("1.25"),
+        stop_loss=Decimal("2.5"),
+        take_profit_pct=Decimal("3"),
+        stop_loss_pct=Decimal("5"),
+    )
+    _feed_spread(strat, _spike_path())
+    assert strat._side == -1
+    assert strat._active_take_profit == Decimal("1.25")
+    assert strat._active_stop_loss == Decimal("2.5")
+    assert strat._tp_source == "dollar"
+    assert strat._sl_source == "dollar"
+    assert strat._tp_pct is None
+    assert strat._dollar_overrides_percent is True
+
+
+def test_friday_flatten_clears_spread_side():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    ts = int(datetime(2026, 12, 11, 16, 45, tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)
+    strat = BrentWtiSpreadStrategy(BrentWtiSpreadConfig(friday_flatten=True))
+    strat._side = -1
+    strat._entry_z = Decimal("2.5")
+    strat._qty_brent = Decimal("-11")
+    strat._qty_wti = Decimal("12")
+    intent = _book(
+        strat,
+        "0.90",
+        "0.77",
+        ts,
+        positions={_BRENT: Decimal("-11"), _WTI: Decimal("12")},
+    )
+    assert intent is not None
+    assert "friday_flatten" in intent.reason
+    assert all(v == 0 for v in intent.targets.values())
+    assert strat._side == 0
+    assert strat._entry_z is None
+
+
+def test_halt_flattens_spread():
+    strat = _strategy()
+    strat._side = 1
+    strat._entry_z = Decimal("2")
+    intent = _book(strat, "0.80", "0.77", TS0, halt={_BRENT: ["maintenance"]})
+    assert intent is not None
+    assert "halt_sources" in intent.reason
+    assert strat._side == 0
+
+
+def test_spread_pct_flags_must_be_positive():
+    with pytest.raises(ValueError, match="take_profit"):
+        BrentWtiSpreadConfig(take_profit=Decimal("0"))
+    with pytest.raises(ValueError, match="stop_loss_pct"):
+        BrentWtiSpreadConfig(stop_loss_pct=Decimal("0"))
+
+
+def test_backtest_cli_accepts_spread_percent_exits():
+    from research.commands import cmd_backtest
+
+    code = asyncio.run(
+        cmd_backtest(
+            strategy="brent_wti_spread",
+            ticker="KXWTIFUTURE",
+            data_dir=str(FIXTURE),
+            starting_cash="1000",
+            base_notional="10",
+            lookback=5,
+            z_enter="0.5",
+            compare_baselines=False,
+            take_profit_pct="3",
+            stop_loss_pct="5",
+            momentum=True,
+        )
+    )
+    assert code == 0
+
+
+def test_paper_runner_persists_spread_hold(tmp_path, capsys):
+    """Status shows the open spread: side, entry z, z, entry spread, pnl, tp/sl."""
+    import json
+    from types import SimpleNamespace
+
+    from research.paper_runner import PaperStrategyRunner
+    from research.portfolio import PortfolioAccount
+    from research.run_commands import cmd_status
+
+    runner = PaperStrategyRunner(
+        strategy_name="brent_wti_spread",
+        credentials=object(),  # type: ignore[arg-type]
+        starting_cash="1000",
+        strategy_kwargs={"lookback": 5, "take_profit_pct": "3", "stop_loss_pct": "5"},
+        state_dir=str(tmp_path),
+    )
+    strat = runner.strategy
+    for px in (1.0, 1.0, 1.0, 1.0, 13.0):
+        strat._history.append(px)
+    strat._side = -1
+    strat._entry_z = Decimal("3")
+    strat._entry_spread = Decimal("13")
+    strat._unrealized_spread_pnl = Decimal("0.12")
+    strat._spread_notional = Decimal("19.14")
+    strat._qty_brent = Decimal("-11")
+    strat._qty_wti = Decimal("12")
+    strat._entry_mark_brent = Decimal("0.90")
+    strat._entry_mark_wti = Decimal("0.77")
+    strat._active_take_profit = Decimal("0.5742")
+    strat._active_stop_loss = Decimal("0.957")
+    strat._tp_source = "pct"
+    strat._sl_source = "pct"
+    strat._tp_pct = Decimal("3")
+    strat._sl_pct = Decimal("5")
+    strat._bar_bucket = TS0
+    strat._blocked_bucket = TS0
+    saved = runner._capture_strategy_state()
+    strat._side = 0
+    strat._entry_z = None
+    strat._entry_spread = None
+    strat._unrealized_spread_pnl = None
+    strat._qty_brent = None
+    strat._qty_wti = None
+    strat._entry_mark_brent = None
+    strat._entry_mark_wti = None
+    strat._active_take_profit = None
+    strat._active_stop_loss = None
+    strat._tp_pct = None
+    strat._sl_pct = None
+    strat._bar_bucket = None
+    strat._blocked_bucket = None
+    strat._history.clear()
+    runner._restore_strategy_state(saved)
+    assert runner.strategy._side == -1
+    assert runner.strategy._entry_z == Decimal("3")
+    assert runner.strategy._entry_spread == Decimal("13")
+    assert runner.strategy._unrealized_spread_pnl == Decimal("0.12")
+    assert runner.strategy._qty_brent == Decimal("-11")
+    assert runner.strategy._qty_wti == Decimal("12")
+    assert runner.strategy._entry_mark_brent == Decimal("0.90")
+    assert runner.strategy._active_take_profit == Decimal("0.5742")
+    assert runner.strategy._tp_pct == Decimal("3")
+    assert runner.strategy._sl_pct == Decimal("5")
+    assert runner.strategy._blocked_bucket == TS0
+    assert list(runner.strategy._history) == [1.0, 1.0, 1.0, 1.0, 13.0]
+
+    port = PortfolioAccount(starting_cash=Decimal("1000"), tickers=(_BRENT, _WTI))
+    port.legs[_BRENT].position = Decimal("-11")
+    port.legs[_BRENT].entry_price = Decimal("0.90")
+    port.legs[_BRENT].mark = Decimal("0.88")
+    port.legs[_WTI].position = Decimal("12")
+    port.legs[_WTI].entry_price = Decimal("0.77")
+    port.legs[_WTI].mark = Decimal("0.77")
+    runner._multi_engine = SimpleNamespace(portfolio=port)
+    runner._persist()
+
+    state_file = json.loads((tmp_path / "state.json").read_text())
+    assert state_file["spread"]["side"] == "short_brent_long_wti"
+    assert state_file["spread"]["entry_spread"] == "13"
+    assert state_file["spread"]["z_entry"] == "3"
+    assert state_file["spread"]["unrealized_spread_pnl"] == "0.12"
+    assert state_file["spread"]["take_profit"] == "0.5742"
+    assert state_file["spread"]["take_profit_pct"] == "3"
+    assert state_file["strategy_state"]["entry_z"] == "3"
+    assert state_file["strategy_state"]["current_z"] == format(strat._zscore(), "f")
+
+    (tmp_path / "status.json").unlink()
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    opened = capsys.readouterr().out
+    assert "strategy=brent_wti_spread" in opened
+    assert "side=short_brent_long_wti" in opened
+    assert "entry_spread=13" in opened
+    assert "z_entry=3" in opened
+    assert f"z={state_file['spread']['z']}" in opened
+    assert "unrealized_spread_pnl=0.12" in opened
+    assert "take_profit=0.5742 pct=3" in opened
+    assert "stop_loss=0.957 pct=5" in opened
+
+    port.legs[_BRENT].position = Decimal("0")
+    port.legs[_BRENT].entry_price = None
+    port.legs[_WTI].position = Decimal("0")
+    port.legs[_WTI].entry_price = None
+    strat._clear_position_state()
+    runner._persist()
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    flat = capsys.readouterr().out
+    assert "side=flat" in flat
+    assert "entry_spread=\n" in flat
+    assert "z_entry=\n" in flat
+    assert "unrealized_spread_pnl=\n" in flat
+    assert "take_profit=\n" in flat
+    assert "stop_loss=\n" in flat
+    assert "pct=" not in flat
+    assert f"z={format(strat._zscore(), 'f')}" in flat
