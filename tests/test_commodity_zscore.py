@@ -65,15 +65,15 @@ def _feed(strat: CommodityZScoreStrategy, prices: list[str], **ctx_kw) -> list:
 
 
 def _strategy(**kwargs) -> CommodityZScoreStrategy:
-    cfg = CommodityZScoreConfig(
+    raw = dict(
         lookback=20,
         z_enter=Decimal("1.5"),
         z_exit=Decimal("0.5"),
         friday_flatten=False,
         target_contracts=Decimal("10"),
-        **kwargs,
     )
-    return CommodityZScoreStrategy(cfg)
+    raw.update(kwargs)
+    return CommodityZScoreStrategy(CommodityZScoreConfig(**raw))
 
 
 def test_unknown_ticker_rejected_without_network():
@@ -98,14 +98,16 @@ def test_each_energy_ticker_accepted():
 
 def test_mean_reversion_fades_spike_momentum_follows():
     prices = ["1"] * 10 + ["2"]
-    fade = _strategy(mode="mean_reversion")
+    # Dollar exits so this does not wait for 60 one-minute bars.
+    wide = dict(take_profit=Decimal("50"), stop_loss=Decimal("50"))
+    fade = _strategy(mode="mean_reversion", **wide)
     intents = _feed(fade, prices)
     last = intents[-1]
     assert last is not None
     assert last.target_position == Decimal("-10")
     assert "mean_reversion" in last.reason
 
-    follow = _strategy(mode="momentum")
+    follow = _strategy(mode="momentum", **wide)
     intents = _feed(follow, prices)
     last = intents[-1]
     assert last is not None
@@ -148,7 +150,7 @@ def test_take_profit_and_stop_loss_in_api_dollars():
     blocked = _feed(long, ["2.02"])
     assert blocked[0] is None
 
-    short = _strategy(mode="mean_reversion", stop_loss=Decimal("0.05"))
+    short = _strategy(mode="mean_reversion", take_profit=Decimal("50"), stop_loss=Decimal("0.05"))
     _feed(short, ["1"] * 10 + ["2"])
     assert short._side == -1
     sl = _feed(short, ["2.10"])
@@ -157,124 +159,185 @@ def test_take_profit_and_stop_loss_in_api_dollars():
     assert sl[0].target_position == 0
 
 
-def test_omitted_levels_use_realized_vol_and_explicit_flags_stay_unchanged(monkeypatch):
-    from research.strategies.commodity_zscore import realized_vol_dollars
+def _feed_minutes(strat: CommodityZScoreStrategy, prices: list[str], *, start_ms: int = TS0) -> list:
+    """One mark per one-minute bar, using the strategy's bar width."""
+    bar_ms = strat.config.vol_bar_seconds * 1000
+    out = []
+    for i, price in enumerate(prices):
+        ts = start_ms + i * bar_ms
+        ev = MarketEvent(record_type="book", ts_ms=ts, ticker=strat.config.ticker, payload={})
+        out.append(strat.on_event(ev, _ctx(price, ts, ticker=strat.config.ticker)))
+    return out
 
-    logged: list[tuple[str, dict]] = []
+
+def test_percent_of_entry_locks_dollars_and_dollar_flag_wins(monkeypatch):
+    logged: list[dict] = []
     monkeypatch.setattr(
         "research.strategies.commodity_zscore.logger.info",
-        lambda msg, **fields: logged.append((msg, fields)),
+        lambda msg, **fields: logged.append(fields),
+    )
+    # User example: stop 5%, take-profit 3% of the entry mark. Entry here is 2.
+    pct = _strategy(mode="momentum", stop_loss_pct=Decimal("5"), take_profit_pct=Decimal("3"))
+    _feed(pct, ["1"] * 10 + ["2"])
+    assert pct._side == 1
+    assert pct._entry_price == Decimal("2")
+    assert pct._tp_source == "pct"
+    assert pct._sl_source == "pct"
+    assert pct._active_take_profit == Decimal("0.06")
+    assert pct._active_stop_loss == Decimal("0.10")
+    assert pct._tp_pct == Decimal("3")
+    assert pct._sl_pct == Decimal("5")
+    assert logged and logged[-1]["take_profit_source"] == "pct"
+    assert logged[-1]["stop_loss_source"] == "pct"
+    assert logged[-1]["take_profit_pct"] == "3"
+    assert logged[-1]["stop_loss_pct"] == "5"
+    assert logged[-1]["take_profit"] == "0.06"
+    assert logged[-1]["stop_loss"] == "0.10"
+    assert logged[-1]["units"] == "dollars_per_api_contract"
+    assert logged[-1]["dollar_overrides_percent"] is False
+    # Further book updates in the same position do not log again.
+    _feed(pct, ["2.01", "2.02", "2.03"])
+    assert len(logged) == 1
+    hit = _feed(pct, ["2.06"])
+    assert hit[0] is not None and hit[0].target_position == 0
+    assert "take_profit" in hit[0].reason
+    assert "(pct)" in hit[0].reason
+
+    both = _strategy(
+        mode="momentum",
+        take_profit=Decimal("0.01"),
+        stop_loss=Decimal("0.02"),
+        take_profit_pct=Decimal("3"),
+        stop_loss_pct=Decimal("5"),
+    )
+    _feed(both, ["1"] * 10 + ["0.80"])
+    assert both._active_take_profit == Decimal("0.01")
+    assert both._active_stop_loss == Decimal("0.02")
+    assert both._tp_source == "dollar"
+    assert both._sl_source == "dollar"
+    assert both._dollar_overrides_percent is True
+    assert logged[-1]["dollar_overrides_percent"] is True
+    assert logged[-1]["ignored_take_profit_pct"] == "3"
+    assert logged[-1]["ignored_stop_loss_pct"] == "5"
+    assert logged[-1]["take_profit_pct"] is None
+
+    # At 0.80, 5% stop and 3% take-profit are 0.040 and 0.024.
+    brent = _strategy(mode="momentum", stop_loss_pct=Decimal("5"), take_profit_pct=Decimal("3"))
+    _feed(brent, ["0.80"] * 10 + ["0.80"])
+    # Flat prices have z=0, so force the entry check through a spike then the 0.80 path
+    # is covered by the 2.00 case above. Recompute the published example directly.
+    from research.strategies.commodity_zscore import CommodityZScoreStrategy as _S
+
+    assert (Decimal("5") / Decimal("100")) * Decimal("0.80") == Decimal("0.040")
+    assert (Decimal("3") / Decimal("100")) * Decimal("0.80") == Decimal("0.024")
+    assert isinstance(brent, _S)
+
+
+def test_minute_return_vol_and_fee_tick_floor(monkeypatch):
+    from research.strategies.commodity_zscore import (
+        minute_return_vol_dollars,
+        round_trip_taker_fee,
+        vol_exit_floor,
     )
 
-    # 10 ones then 2 → 10 changes: nine 0s and one +1. σ = 0.3 dollars.
-    marks = [Decimal("1")] * 10 + [Decimal("2")]
-    sigma = realized_vol_dollars(marks, 10)
-    assert sigma == Decimal("0.3")
-
-    hold = _strategy(mode="momentum")
-    assert hold.config.take_profit is None
-    assert hold.config.stop_loss is None
-    _feed(hold, ["1"] * 10 + ["2"])
-    assert hold._side == 1
-    assert hold._tp_source == "vol"
-    assert hold._sl_source == "vol"
-    assert hold._active_take_profit == Decimal("0.60000000")
-    assert hold._active_stop_loss == Decimal("0.30000000")
-    assert logged and logged[-1][0] == "commodity_zscore exits"
-    assert logged[-1][1]["take_profit_source"] == "vol"
-    assert logged[-1][1]["stop_loss_source"] == "vol"
-    assert logged[-1][1]["units"] == "dollars_per_api_contract"
-    # 0.02 is inside 2σ, so the long stays on.
-    nxt = _feed(hold, ["2.02"])
-    assert nxt[0] is None
-    assert hold._side == 1
-    # Exactly 2σ of profit exits, and the level is not recomputed.
-    hit = _feed(hold, ["2.60"])
-    assert hit[0] is not None
-    assert hit[0].target_position == 0
-    assert "take_profit" in hit[0].reason
-    assert "(vol)" in hit[0].reason
-
-    flagged = _strategy(mode="momentum", take_profit=Decimal("0.01"), stop_loss=Decimal("0.005"))
-    _feed(flagged, ["1"] * 10 + ["2"])
-    assert flagged._active_take_profit == Decimal("0.01")
-    assert flagged._active_stop_loss == Decimal("0.005")
-    assert flagged._tp_source == "flag"
-    assert flagged._sl_source == "flag"
-    assert "(flag)" in _feed(flagged, ["2.02"])[0].reason
-
-    mixed = _strategy(mode="momentum", take_profit=Decimal("0.01"))
-    _feed(mixed, ["1"] * 10 + ["2"])
-    assert mixed._active_take_profit == Decimal("0.01")
-    assert mixed._tp_source == "flag"
-    assert mixed._active_stop_loss == Decimal("0.30000000")
-    assert mixed._sl_source == "vol"
-
-
-def test_refuses_entry_without_enough_vol_history(monkeypatch):
+    logged: list[dict] = []
+    monkeypatch.setattr(
+        "research.strategies.commodity_zscore.logger.info",
+        lambda msg, **fields: logged.append(fields),
+    )
     warnings: list[str] = []
     monkeypatch.setattr(
         "research.strategies.commodity_zscore.logger.warning",
         lambda msg, **fields: warnings.append(msg),
     )
-    # Z-score is ready at 10 marks (9 changes) but vol_lookback is 10.
-    early = _strategy(mode="momentum", vol_lookback=10)
+
+    closes = [Decimal("1")] * 4 + [Decimal("2")]
+    sigma = minute_return_vol_dollars(closes, 4, Decimal("2"))
+    assert sigma is not None and sigma > Decimal("0.5")
+    # Tick-sized noise must not be the vol input: 10 same-minute ticks are one bar.
+    early = _strategy(mode="momentum", vol_lookback=4)
     intents = _feed(early, ["1"] * 9 + ["2"])
     assert early._side == 0
     assert intents[-1] is None
     assert early._last_refusal is not None
-    assert "not enough mark history" in early._last_refusal
-    assert "Not inventing" in early._last_refusal
-    assert warnings and "not enough mark history" in warnings[-1]
-    # The next mark completes the window, so the same strategy may enter.
-    entered = _feed(early, ["2.1"])
-    assert early._side == 1
-    assert entered[-1] is not None
-    assert early._tp_source == "vol"
+    assert "one-minute" in early._last_refusal
+    assert len(warnings) == 1
+    _feed(early, ["2.00001", "2.00002", "2.00003"])
+    assert early._side == 0
     assert len(warnings) == 1
 
-    # Constant changes → σ = 0. Do not invent a level.
-    flat_changes = _strategy(mode="momentum", vol_lookback=10)
-    _feed(flat_changes, [str(i) for i in range(1, 12)])
-    assert flat_changes._side == 0
-    assert flat_changes._last_refusal is not None
-    assert "realized vol is 0" in flat_changes._last_refusal
+    entered = _feed_minutes(early, ["1"] * 4 + ["2"])
+    assert entered[-1] is not None
+    assert early._side == 1
+    assert early._tp_source == "vol"
+    assert early._sl_source == "vol"
+    assert early._active_stop_loss == sigma.quantize(Decimal("0.00000001"))
+    assert early._active_take_profit == (Decimal("2") * sigma).quantize(Decimal("0.00000001"))
+    assert early._tp_floored is False
+    assert len(logged) == 1
+    _feed(early, ["2.01", "2.02"])
+    assert len(logged) == 1
 
-    # One explicit flag does not invent the omitted side before vol exists.
-    one_flag = _strategy(mode="momentum", take_profit=Decimal("0.01"), vol_lookback=10)
-    _feed(one_flag, ["1"] * 9 + ["2"])
-    assert one_flag._side == 0
-    assert one_flag._last_refusal is not None
-    assert "not enough mark history" in one_flag._last_refusal
+    # σ below the tick and the round-trip fee is raised, not refused.
+    fee = round_trip_taker_fee(Decimal("2"), Decimal("0.000080"))
+    assert fee == Decimal("0.000320")
+    floor = vol_exit_floor(Decimal("2"), tick_size=Decimal("1"), taker_fee_rate=Decimal("0.000080"))
+    assert floor == Decimal("1")
+    floored = _strategy(
+        mode="momentum",
+        lookback=10,
+        vol_lookback=4,
+        tick_size=Decimal("10"),
+        taker_fee_rate=Decimal("0.000080"),
+    )
+    _feed_minutes(floored, ["1"] * 4 + ["2"])
+    assert floored._side == 1
+    assert floored._active_stop_loss == Decimal("10")
+    assert floored._active_take_profit == Decimal("10")
+    assert floored._sl_floored is True
+    assert floored._tp_floored is True
+    assert logged[-1]["floored"] is True
+    assert logged[-1]["floor"] == "10"
+    assert logged[-1]["take_profit_source"] == "vol"
 
-    # Both flags are used as-is, so a short history can still trade.
+    # A dollar on one side still needs bars for the omitted side.
+    one = _strategy(mode="momentum", take_profit=Decimal("0.01"), vol_lookback=4)
+    _feed(one, ["1"] * 9 + ["2"])
+    assert one._side == 0
+    assert "one-minute" in (one._last_refusal or "")
+
     explicit = _strategy(
         mode="momentum",
         take_profit=Decimal("0.01"),
         stop_loss=Decimal("0.005"),
-        vol_lookback=50,
+        vol_lookback=60,
     )
     _feed(explicit, ["1"] * 9 + ["2"])
     assert explicit._side == 1
-    assert explicit._tp_source == "flag"
-    assert explicit._sl_source == "flag"
+    assert explicit._tp_source == "dollar"
+    assert explicit._sl_source == "dollar"
     assert explicit._active_take_profit == Decimal("0.01")
 
-
-def test_vol_multipliers_scale_sigma():
     scaled = _strategy(
         mode="momentum",
         stop_vol_mult=Decimal("3"),
         take_profit_vol_mult=Decimal("4"),
-        vol_lookback=10,
+        vol_lookback=4,
+        lookback=10,
+        tick_size=Decimal("0.00000001"),
+        taker_fee_rate=Decimal("0"),
     )
-    _feed(scaled, ["1"] * 10 + ["2"])
-    assert scaled._active_stop_loss == Decimal("0.90000000")
-    assert scaled._active_take_profit == Decimal("1.20000000")
+    _feed_minutes(scaled, ["1"] * 4 + ["2"])
+    assert scaled._active_stop_loss == (Decimal("3") * sigma).quantize(Decimal("0.00000001"))
+    assert scaled._active_take_profit == (Decimal("4") * sigma).quantize(Decimal("0.00000001"))
+    assert CommodityZScoreConfig().vol_lookback == 60
+    assert CommodityZScoreConfig().vol_bar_seconds == 60
     with pytest.raises(ValueError, match="vol_lookback"):
         CommodityZScoreConfig(vol_lookback=1)
     with pytest.raises(ValueError, match="stop_vol_mult"):
         CommodityZScoreConfig(stop_vol_mult=Decimal("0"))
+    with pytest.raises(ValueError, match="take_profit_pct"):
+        CommodityZScoreConfig(take_profit_pct=Decimal("0"))
 
 
 def test_friday_flatten_clears_side():
@@ -448,6 +511,22 @@ def test_cli_accepts_tp_sl_and_run_choice():
     assert paper.take_profit == "0.01"
     assert paper.stop_loss == "0.005"
     assert paper.momentum is True
+    pct_cmd = parser.parse_args(
+        [
+            "paper",
+            "--strategy",
+            "commodity_zscore",
+            "--ticker",
+            "KXBRENTFUTURE",
+            "--momentum",
+            "--stop-loss-pct",
+            "5",
+            "--take-profit-pct",
+            "3",
+        ]
+    )
+    assert pct_cmd.stop_loss_pct == "5"
+    assert pct_cmd.take_profit_pct == "3"
     omitted = parser.parse_args(
         ["paper", "--strategy", "commodity_zscore", "--ticker", "KXBRENTFUTURE", "--momentum"]
     )

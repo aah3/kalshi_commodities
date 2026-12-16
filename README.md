@@ -82,11 +82,9 @@ python cli.py backtest --strategy brent_wti_spread --data-dir tests/fixtures/bac
 python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
 python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
-# Brent momentum. Explicit levels are dollars per API contract, used unchanged.
+# Brent momentum. Stop 5% and take-profit 3% of the entry mark.
 python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
-  --take-profit 0.01 --stop-loss 0.005
-# Same trade with omitted levels: stop = 1× recent vol, take-profit = 2× recent vol.
-python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum
+  --stop-loss-pct 5 --take-profit-pct 3
 
 # Continuous paper runner (resumes from state; never sends)
 python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE
@@ -320,44 +318,47 @@ Default mode is **mean-reversion** (fade the price z-score). `--momentum` follow
 it. Exits: take-profit, stop-loss, signal flip, `|z|` back inside `--z-exit`,
 and the Friday 17:00 ET flatten (30 minutes).
 
-`--take-profit` and `--stop-loss` are **dollars per API contract**, the same
-units as the Kalshi price (WTI near $77/bbl is about `0.77` on the API, so
-`0.01` is $0.01 of API price, not a percent and not $0.01/bbl). A value you
-pass is used unchanged. If you omit one, that level is set at entry from the
-recent realized volatility of the contract's own mark (bid/ask mid when the
-mark is missing):
+Exit distances lock at entry in **dollars per API contract** (the Kalshi price:
+WTI near $77/bbl is about `0.77`, so `0.01` is $0.01 of API price). Each side
+uses the first rule that applies:
+
+1. `--take-profit` / `--stop-loss` dollars, unchanged. If you also pass the
+   percent flag, the dollar value wins and that is logged once.
+2. `--take-profit-pct` / `--stop-loss-pct`, percent of the entry mark.
+   `3` means 3% and `5` means 5%: `dollars = (pct / 100) × entry mark`.
+3. Otherwise, realized vol of **one-minute mark returns** (not the last 10
+   tick changes). `C_t` is the last mark in each minute:
 
 ```
-Δ_i = P_i − P_{i−1}
-σ   = population stdev of the last --vol-lookback changes (default 10; divide by N)
-stop        = --stop-vol-mult × σ         # default 1 × σ
-take-profit = --take-profit-vol-mult × σ  # default 2 × σ
+r_t = (C_t − C_{t−1}) / C_{t−1}
+σ_r = population stdev of the last --vol-lookback returns (default 60; divide by N)
+σ   = σ_r × |entry mark|          # dollars per API contract
+stop        = --stop-vol-mult × σ         # default 1
+take-profit = --take-profit-vol-mult × σ  # default 2
 ```
 
-σ is dollars per API contract, not a percent return. Levels lock at entry.
-If there are fewer than `--vol-lookback` changes, or σ is 0, the strategy
-does not open or flip and logs that it is refusing rather than inventing a
-level. An open position keeps the levels it already locked. Signal exit and
-Friday flatten still run. Pass both flags to trade before vol is known.
+If a vol level is smaller than one tick (`0.0001` unless a snapshot says
+otherwise) or a round-trip taker fee (`2 × taker fee rate × |entry mark|`,
+default rate 0.008%), it is raised to `max(tick, round-trip fee)` and the
+floor is logged. The strategy refuses to open only when a vol side does not
+yet have enough one-minute bars. Levels are logged once at entry (source
+`pct`, `dollar`, or `vol`; the percent if that source was used; the dollar
+level; units), not on every book update.
 
 Research and paper only. `run --mode live` refuses this strategy and never
 imports `margin.trading`. Paper state defaults to
 `DATA_DIR/runner/commodity_zscore/<TICKER>`.
 
 ```bash
-# Explicit dollars per API contract (unchanged; not scaled by vol).
 python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
-  --take-profit 0.01 --stop-loss 0.005
-
-# Omitted levels: stop = 1 × σ, take-profit = 2 × σ, vol lookback 10.
-python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum
+  --stop-loss-pct 5 --take-profit-pct 3
 
 python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTURE \
-  --momentum --take-profit 0.01 --stop-loss 0.005
-
-python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTURE \
-  --momentum --vol-lookback 10 --stop-vol-mult 1 --take-profit-vol-mult 2
+  --momentum --stop-loss-pct 5 --take-profit-pct 3
 ```
+
+At an entry mark of `0.80`, that is a `$0.040` stop and a `$0.024` take-profit
+per API contract. Dollar flags replace those percents when you pass both.
 
 ### Production paper runner
 

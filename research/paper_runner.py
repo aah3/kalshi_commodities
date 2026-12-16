@@ -121,6 +121,7 @@ class PaperStrategyRunner:
         raw = dict(self.strategy_kwargs)
         if not self.multi:
             raw.setdefault("ticker", self.ticker)
+            raw.setdefault("taker_fee_rate", self.fill_cfg.taker_fee_rate)
         return raw
 
     def request_stop(self) -> None:

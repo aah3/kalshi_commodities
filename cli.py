@@ -443,18 +443,28 @@ def build_parser() -> argparse.ArgumentParser:
     backtest.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract. If omitted, 2x recent realized vol",
+        help="commodity_zscore: dollars per API contract. Wins over --take-profit-pct",
     )
     backtest.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract. If omitted, 1x recent realized vol",
+        help="commodity_zscore: dollars per API contract. Wins over --stop-loss-pct",
+    )
+    backtest.add_argument(
+        "--take-profit-pct",
+        default=None,
+        help="commodity_zscore: percent of entry mark (3 means 3%%). Dollar flag wins if both set",
+    )
+    backtest.add_argument(
+        "--stop-loss-pct",
+        default=None,
+        help="commodity_zscore: percent of entry mark (5 means 5%%). Dollar flag wins if both set",
     )
     backtest.add_argument(
         "--vol-lookback",
         type=int,
         default=None,
-        help="commodity_zscore: mark-change window for realized vol (default 10)",
+        help="commodity_zscore: one-minute return bars when neither dollar nor percent is set (default 60)",
     )
     backtest.add_argument(
         "--stop-vol-mult",
@@ -488,14 +498,29 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract. If omitted, 2x recent realized vol",
+        help="commodity_zscore: dollars per API contract. Wins over --take-profit-pct",
     )
     paper.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract. If omitted, 1x recent realized vol",
+        help="commodity_zscore: dollars per API contract. Wins over --stop-loss-pct",
     )
-    paper.add_argument("--vol-lookback", type=int, default=None, help="Realized-vol mark changes (default 10)")
+    paper.add_argument(
+        "--take-profit-pct",
+        default=None,
+        help="percent of entry mark (3 means 3%%). Dollar flag wins if both set",
+    )
+    paper.add_argument(
+        "--stop-loss-pct",
+        default=None,
+        help="percent of entry mark (5 means 5%%). Dollar flag wins if both set",
+    )
+    paper.add_argument(
+        "--vol-lookback",
+        type=int,
+        default=None,
+        help="one-minute return bars when neither dollar nor percent is set (default 60)",
+    )
     paper.add_argument("--stop-vol-mult", default=None, help="Stop multiplier on realized vol (default 1)")
     paper.add_argument(
         "--take-profit-vol-mult",
@@ -553,14 +578,29 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract. If omitted, 2x recent realized vol",
+        help="commodity_zscore: dollars per API contract. Wins over --take-profit-pct",
     )
     run.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract. If omitted, 1x recent realized vol",
+        help="commodity_zscore: dollars per API contract. Wins over --stop-loss-pct",
     )
-    run.add_argument("--vol-lookback", type=int, default=None, help="Realized-vol mark changes (default 10)")
+    run.add_argument(
+        "--take-profit-pct",
+        default=None,
+        help="percent of entry mark (3 means 3%%). Dollar flag wins if both set",
+    )
+    run.add_argument(
+        "--stop-loss-pct",
+        default=None,
+        help="percent of entry mark (5 means 5%%). Dollar flag wins if both set",
+    )
+    run.add_argument(
+        "--vol-lookback",
+        type=int,
+        default=None,
+        help="one-minute return bars when neither dollar nor percent is set (default 60)",
+    )
     run.add_argument("--stop-vol-mult", default=None, help="Stop multiplier on realized vol (default 1)")
     run.add_argument(
         "--take-profit-vol-mult",
@@ -670,6 +710,8 @@ def main(argv: list[str] | None = None) -> int:
                 vol_lookback=args.vol_lookback,
                 stop_vol_mult=args.stop_vol_mult,
                 take_profit_vol_mult=args.take_profit_vol_mult,
+                take_profit_pct=args.take_profit_pct,
+                stop_loss_pct=args.stop_loss_pct,
             )
         )
     if args.command == "paper":
@@ -695,6 +737,8 @@ def main(argv: list[str] | None = None) -> int:
                     vol_lookback=args.vol_lookback,
                     stop_vol_mult=args.stop_vol_mult,
                     take_profit_vol_mult=args.take_profit_vol_mult,
+                    take_profit_pct=args.take_profit_pct,
+                    stop_loss_pct=args.stop_loss_pct,
                 )
             )
         except KeyboardInterrupt:
@@ -733,6 +777,8 @@ def main(argv: list[str] | None = None) -> int:
                     vol_lookback=args.vol_lookback,
                     stop_vol_mult=args.stop_vol_mult,
                     take_profit_vol_mult=args.take_profit_vol_mult,
+                    take_profit_pct=args.take_profit_pct,
+                    stop_loss_pct=args.stop_loss_pct,
                 )
             )
         except KeyboardInterrupt:

@@ -63,12 +63,16 @@ def build_strategy(name: str, **kwargs) -> Strategy | BrentWtiSpreadStrategy:
             "z_exit",
             "take_profit",
             "stop_loss",
+            "take_profit_pct",
+            "stop_loss_pct",
             "stop_vol_mult",
             "take_profit_vol_mult",
+            "tick_size",
+            "taker_fee_rate",
         ):
             if dec_key in raw and not isinstance(raw[dec_key], Decimal):
                 raw[dec_key] = Decimal(str(raw[dec_key]))
-        for int_key in ("lookback", "vol_lookback"):
+        for int_key in ("lookback", "vol_lookback", "vol_bar_seconds"):
             if int_key in raw and not isinstance(raw[int_key], int):
                 raw[int_key] = int(raw[int_key])
         if kwargs.get("momentum") or kwargs.get("mode") == "momentum":
