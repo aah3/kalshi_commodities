@@ -226,6 +226,7 @@ class CommodityZScoreStrategy:
         self._minute_closes: Deque[tuple[int, Decimal]] = deque(maxlen=self.config.vol_lookback + 1)
         self._side: int = 0  # +1 long, -1 short, 0 flat
         self._entry_price: Decimal | None = None
+        self._entry_z: Decimal | None = None
         # After TP/SL, wait until |z| falls back inside z_exit before re-entering.
         self._block_reentry: bool = False
         self._active_take_profit: Decimal | None = None
@@ -539,6 +540,7 @@ class CommodityZScoreStrategy:
         )
         self._side = desired
         self._entry_price = mark
+        self._entry_z = z
         self._block_reentry = False
         self._lock_levels(resolved)
         qty = abs(cfg.target_contracts) * Decimal(desired)
@@ -558,6 +560,7 @@ class CommodityZScoreStrategy:
     def _clear_position_state(self) -> None:
         self._side = 0
         self._entry_price = None
+        self._entry_z = None
         self._active_take_profit = None
         self._active_stop_loss = None
         self._tp_source = None

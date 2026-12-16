@@ -471,6 +471,17 @@ class PaperStrategyRunner:
         if hasattr(s, "_entry_price"):
             ep = getattr(s, "_entry_price")
             out["entry_price"] = format(ep, "f") if isinstance(ep, Decimal) else None
+        if hasattr(s, "_entry_z"):
+            ez = getattr(s, "_entry_z")
+            out["entry_z"] = format(ez, "f") if isinstance(ez, Decimal) else None
+        if hasattr(s, "_zscore"):
+            current = s._zscore()
+            out["current_z"] = format(current, "f") if isinstance(current, Decimal) else None
+        if hasattr(s, "_tp_pct"):
+            tp_pct = getattr(s, "_tp_pct")
+            sl_pct = getattr(s, "_sl_pct", None)
+            out["tp_pct"] = format(tp_pct, "f") if isinstance(tp_pct, Decimal) else None
+            out["sl_pct"] = format(sl_pct, "f") if isinstance(sl_pct, Decimal) else None
         if hasattr(s, "_block_reentry"):
             out["block_reentry"] = bool(s._block_reentry)
         if hasattr(s, "_active_take_profit"):
@@ -503,6 +514,14 @@ class PaperStrategyRunner:
         if hasattr(s, "_entry_price") and "entry_price" in data:
             raw_ep = data.get("entry_price")
             s._entry_price = Decimal(str(raw_ep)) if raw_ep not in (None, "") else None
+        if hasattr(s, "_entry_z") and "entry_z" in data:
+            raw_ez = data.get("entry_z")
+            s._entry_z = Decimal(str(raw_ez)) if raw_ez not in (None, "") else None
+        if hasattr(s, "_tp_pct") and ("tp_pct" in data or "sl_pct" in data):
+            raw_tp_pct = data.get("tp_pct")
+            raw_sl_pct = data.get("sl_pct")
+            s._tp_pct = Decimal(str(raw_tp_pct)) if raw_tp_pct not in (None, "") else None
+            s._sl_pct = Decimal(str(raw_sl_pct)) if raw_sl_pct not in (None, "") else None
         if hasattr(s, "_block_reentry") and "block_reentry" in data:
             s._block_reentry = bool(data["block_reentry"])
         if hasattr(s, "_active_take_profit") and "active_take_profit" in data:

@@ -229,6 +229,32 @@ async def cmd_run(
         return 1
 
 
+def _print_commodity_status(block: dict) -> None:
+    """Print the commodity leg saved in the runner state. Blank means unset."""
+
+    def cell(key: str) -> str:
+        value = block.get(key)
+        if value is None:
+            return ""
+        return str(value)
+
+    print(f"side={cell('side')}")
+    print(f"cost_basis={cell('cost_basis')}")
+    print(f"last_price={cell('last_price')}")
+    print(f"pnl_per_contract={cell('pnl_per_contract')}")
+    print(f"account_pnl={cell('account_pnl')}")
+    print(f"z_entry={cell('z_entry')}")
+    print(f"z={cell('z')}")
+    take_profit = f"take_profit={cell('take_profit')}"
+    if block.get("take_profit_pct") not in (None, ""):
+        take_profit += f" pct={block['take_profit_pct']}"
+    print(take_profit)
+    stop_loss = f"stop_loss={cell('stop_loss')}"
+    if block.get("stop_loss_pct") not in (None, ""):
+        stop_loss += f" pct={block['stop_loss_pct']}"
+    print(stop_loss)
+
+
 def cmd_status(*, state_dir: str | None = None) -> int:
     """Print last runner heartbeat snapshot (mode, strategy, positions, last event)."""
     root = default_state_dir(state_dir)
@@ -243,6 +269,9 @@ def cmd_status(*, state_dir: str | None = None) -> int:
     print(f"tickers={','.join(status.get('tickers') or [])}")
     print(f"positions={pos_txt}")
     print(f"cash={status.get('cash')}")
+    commodity = status.get("commodity")
+    if isinstance(commodity, dict):
+        _print_commodity_status(commodity)
     print(f"session={status.get('session_action')}")
     print(f"last_event_ts_ms={status.get('last_event_ts_ms')}")
     print(f"updated_at={status.get('updated_at')}")

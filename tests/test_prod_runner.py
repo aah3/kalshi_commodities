@@ -173,6 +173,7 @@ def test_restart_resumes_paper_position(tmp_path):
     assert again is not None and again.strategy_state["side"] == -1
     assert status["strategy"] == "funding_carry"
     assert status["positions"]["KXWTIFUTURE"] == "4"
+    assert "commodity" not in status
     assert status["last_event_ts_ms"] == 1_700_000_000_000
 
 
