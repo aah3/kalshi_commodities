@@ -310,8 +310,10 @@ the book is flat.
   min liq buffer; **gross IM summed per-leg** — two-leg exchange offsets are
   **UNVERIFIED LIVE** (`assume_im_offsets=False`).
 - Missing one-leg marks: no new entries; notes recorded; engine does not crash.
-- `cli.py status` prints side, entry spread, entry z, current z, unrealized
-  spread PnL, and the locked take-profit and stop-loss.
+- `cli.py status` prints side, each leg's cost basis (entry fill) and last
+  price (mark), entry spread, entry z, current z, unrealized spread PnL, and
+  the locked take-profit and stop-loss. Cost basis is blank when that leg is
+  flat; the last price still prints.
 
 ```bash
 python cli.py run --strategy brent_wti_spread --mode paper \

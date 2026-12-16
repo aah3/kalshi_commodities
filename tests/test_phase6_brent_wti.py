@@ -578,8 +578,18 @@ def test_backtest_cli_accepts_spread_percent_exits():
     assert code == 0
 
 
+def _assert_open_leg_prices(text: str) -> None:
+    brent_cost = text.index(f"{_BRENT} cost_basis=0.905")
+    brent_last = text.index(f"{_BRENT} last_price=0.88")
+    wti_cost = text.index(f"{_WTI} cost_basis=0.765")
+    wti_last = text.index(f"{_WTI} last_price=0.77")
+    side_at = text.index("side=short_brent_long_wti")
+    entry_at = text.index("entry_spread=")
+    assert side_at < brent_cost < brent_last < wti_cost < wti_last < entry_at
+
+
 def test_paper_runner_persists_spread_hold(tmp_path, capsys):
-    """Status shows the open spread: side, entry z, z, entry spread, pnl, tp/sl."""
+    """Status shows the open spread: side, leg prices, entry z, z, entry spread, pnl, tp/sl."""
     import json
     from types import SimpleNamespace
 
@@ -646,10 +656,10 @@ def test_paper_runner_persists_spread_hold(tmp_path, capsys):
 
     port = PortfolioAccount(starting_cash=Decimal("1000"), tickers=(_BRENT, _WTI))
     port.legs[_BRENT].position = Decimal("-11")
-    port.legs[_BRENT].entry_price = Decimal("0.90")
+    port.legs[_BRENT].entry_price = Decimal("0.905")
     port.legs[_BRENT].mark = Decimal("0.88")
     port.legs[_WTI].position = Decimal("12")
-    port.legs[_WTI].entry_price = Decimal("0.77")
+    port.legs[_WTI].entry_price = Decimal("0.765")
     port.legs[_WTI].mark = Decimal("0.77")
     runner._multi_engine = SimpleNamespace(portfolio=port)
     runner._persist()
@@ -661,14 +671,25 @@ def test_paper_runner_persists_spread_hold(tmp_path, capsys):
     assert state_file["spread"]["unrealized_spread_pnl"] == "0.12"
     assert state_file["spread"]["take_profit"] == "0.5742"
     assert state_file["spread"]["take_profit_pct"] == "3"
+    assert state_file["spread"]["legs"][_BRENT]["cost_basis"] == "0.905"
+    assert state_file["spread"]["legs"][_BRENT]["last_price"] == "0.88"
+    assert state_file["spread"]["legs"][_WTI]["cost_basis"] == "0.765"
+    assert state_file["spread"]["legs"][_WTI]["last_price"] == "0.77"
     assert state_file["strategy_state"]["entry_z"] == "3"
     assert state_file["strategy_state"]["current_z"] == format(strat._zscore(), "f")
+    status_file = json.loads((tmp_path / "status.json").read_text())
+    assert status_file["spread"]["legs"] == state_file["spread"]["legs"]
+
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    heartbeat = capsys.readouterr().out
+    _assert_open_leg_prices(heartbeat)
 
     (tmp_path / "status.json").unlink()
     assert cmd_status(state_dir=str(tmp_path)) == 0
     opened = capsys.readouterr().out
     assert "strategy=brent_wti_spread" in opened
     assert "side=short_brent_long_wti" in opened
+    _assert_open_leg_prices(opened)
     assert "entry_spread=13" in opened
     assert "z_entry=3" in opened
     assert f"z={state_file['spread']['z']}" in opened
@@ -685,6 +706,10 @@ def test_paper_runner_persists_spread_hold(tmp_path, capsys):
     assert cmd_status(state_dir=str(tmp_path)) == 0
     flat = capsys.readouterr().out
     assert "side=flat" in flat
+    assert f"{_BRENT} cost_basis=\n" in flat
+    assert f"{_BRENT} last_price=0.88" in flat
+    assert f"{_WTI} cost_basis=\n" in flat
+    assert f"{_WTI} last_price=0.77" in flat
     assert "entry_spread=\n" in flat
     assert "z_entry=\n" in flat
     assert "unrealized_spread_pnl=\n" in flat
@@ -692,3 +717,68 @@ def test_paper_runner_persists_spread_hold(tmp_path, capsys):
     assert "stop_loss=\n" in flat
     assert "pct=" not in flat
     assert f"z={format(strat._zscore(), 'f')}" in flat
+
+
+def test_status_prints_each_spread_leg_from_saved_state(tmp_path, capsys):
+    """Cost basis is the fill. Last price is the mark. Blank when that value was not saved."""
+    from research.run_commands import cmd_status
+    from research.runner_state import LegSnapshot, RunnerState, save_runner_state, spread_status_view
+
+    def leg(ticker: str, pos: str, entry: str | None, mark: str | None) -> LegSnapshot:
+        return LegSnapshot(
+            ticker=ticker,
+            cash=Decimal("500"),
+            position=Decimal(pos),
+            entry_price=Decimal(entry) if entry is not None else None,
+            mark=Decimal(mark) if mark is not None else None,
+            realized_pnl=Decimal("0"),
+            fees=Decimal("0"),
+            funding_paid=Decimal("0"),
+            funding_received=Decimal("0"),
+        )
+
+    state = RunnerState(
+        strategy="brent_wti_spread",
+        mode="paper",
+        tickers=(_BRENT, _WTI),
+        starting_cash=Decimal("1000"),
+        legs={
+            _BRENT: leg(_BRENT, "11", None, "0.94"),
+            _WTI: leg(_WTI, "-12", "0.76", None),
+        },
+        strategy_state={
+            "entry_spread": "18",
+            "entry_z": "2.2",
+            "current_z": "1.4",
+            "unrealized_spread_pnl": "0.33",
+            "active_take_profit": "0.50",
+            "active_stop_loss": "0.80",
+            "tp_pct": "3",
+            "sl_pct": "5",
+        },
+    )
+    view = spread_status_view(state)
+    assert view is not None
+    assert view["side"] == "long_brent_short_wti"
+    assert view["entry_spread"] == "18"
+    assert view["unrealized_spread_pnl"] == "0.33"
+    assert view["legs"][_BRENT] == {"cost_basis": None, "last_price": "0.94"}
+    assert view["legs"][_WTI] == {"cost_basis": "0.76", "last_price": None}
+    assert list(view["legs"]) == [_BRENT, _WTI]
+
+    save_runner_state(state, tmp_path)
+    (tmp_path / "state.json").unlink()
+    assert cmd_status(state_dir=str(tmp_path)) == 0
+    opened = capsys.readouterr().out
+    assert "strategy=brent_wti_spread" in opened
+    assert "side=long_brent_short_wti" in opened
+    assert f"{_BRENT} cost_basis=\n" in opened
+    assert f"{_BRENT} last_price=0.94" in opened
+    assert f"{_WTI} cost_basis=0.76" in opened
+    assert f"{_WTI} last_price=\n" in opened
+    assert "entry_spread=18" in opened
+    assert "z_entry=2.2" in opened
+    assert "z=1.4" in opened
+    assert "unrealized_spread_pnl=0.33" in opened
+    assert "take_profit=0.50 pct=3" in opened
+    assert "stop_loss=0.80 pct=5" in opened
