@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Sequence
 
 from margin.decimal_util import to_decimal
-from research.types import FillModelConfig
+from research.types import Aggressiveness, FillModelConfig
 
 _ZERO = Decimal("0")
 _BPS = Decimal("10000")
@@ -28,7 +28,6 @@ def _levels_from_book_payload(payload: dict) -> tuple[list[tuple[Decimal, Decima
             p, q = to_decimal(row[0]), to_decimal(row[1])
             if p is not None and q is not None and q > 0:
                 asks.append((p, q))
-    # Ensure best-first.
     bids.sort(key=lambda x: x[0], reverse=True)
     asks.sort(key=lambda x: x[0])
     return bids, asks
@@ -51,6 +50,18 @@ def mid_from_book(payload: dict | None, *, fallback: Decimal | None = None) -> D
     return fallback
 
 
+def resolve_aggressiveness(cfg: FillModelConfig, *, prefer_maker: bool = False) -> Aggressiveness:
+    """
+    Walk-the-book / mid-cross fills are always taker.
+    Maker only when cfg.use_maker or strategy prefer_maker *and* we are not crossing.
+    """
+    if cfg.use_maker or prefer_maker:
+        # Passive-crossing path still charges taker unless explicitly maker-only mode.
+        if cfg.use_maker:
+            return "maker"
+    return "taker"
+
+
 def walk_book(
     *,
     side: str,
@@ -59,23 +70,33 @@ def walk_book(
     asks: Sequence[tuple[Decimal, Decimal]],
     mid: Decimal | None,
     cfg: FillModelConfig,
-) -> tuple[Decimal, Decimal, Decimal] | None:
+    prefer_maker: bool = False,
+) -> tuple[Decimal, Decimal, Decimal, Aggressiveness] | None:
     """
-    Aggressive (taker) fill against recorded depth.
+    Fill against recorded depth.
 
-    Returns ``(avg_price, filled_qty, fee)`` or None if nothing fillable.
-    ``side`` is ``buy`` (lift asks) or ``sell`` (hit bids).
+    Returns ``(avg_price, filled_qty, fee, aggressiveness)`` or None.
+    Crossing the book → taker fees. ``cfg.use_maker`` forces maker fee rate
+    (for passive-fill research scenarios only).
     """
     qty = abs(quantity)
     if qty <= _ZERO:
         return None
 
     levels = list(asks if side == "buy" else bids)
+    # Crossing recorded depth is inherently aggressive → taker, unless use_maker override.
+    crossing = bool(levels) or mid is not None
+    aggressiveness: Aggressiveness = "maker" if cfg.use_maker else "taker"
+    if prefer_maker and cfg.use_maker:
+        aggressiveness = "maker"
+    elif crossing and not cfg.use_maker:
+        aggressiveness = "taker"
+
+    fee_rate = cfg.maker_fee_rate if aggressiveness == "maker" else cfg.taker_fee_rate
     filled = _ZERO
-    cost = _ZERO  # sum(price * qty)
+    cost = _ZERO
 
     if not levels:
-        # Sparse-data fallback: cross mid ± half-spread.
         if mid is None:
             return None
         px = mid + cfg.default_half_spread if side == "buy" else mid - cfg.default_half_spread
@@ -84,10 +105,13 @@ def walk_book(
             px = px * (Decimal("1") + slip)
         else:
             px = px * (Decimal("1") - slip)
-        fee_rate = cfg.maker_fee_rate if cfg.use_maker else cfg.taker_fee_rate
+        # Mid±spread cross is taker unless maker override.
+        if not cfg.use_maker:
+            aggressiveness = "taker"
+            fee_rate = cfg.taker_fee_rate
         notional = qty * abs(px)
         fee = notional * fee_rate
-        return px, qty, fee
+        return px, qty, fee, aggressiveness
 
     remaining = qty
     for price, size in levels:
@@ -106,9 +130,8 @@ def walk_book(
     if slip > 0:
         avg = avg * (Decimal("1") + slip) if side == "buy" else avg * (Decimal("1") - slip)
 
-    fee_rate = cfg.maker_fee_rate if cfg.use_maker else cfg.taker_fee_rate
     fee = (filled * abs(avg)) * fee_rate
-    return avg, filled, fee
+    return avg, filled, fee, aggressiveness
 
 
 def simulate_fill_to_target(
@@ -121,12 +144,12 @@ def simulate_fill_to_target(
     ts_ms: int,
     ticker: str,
     reason: str,
-) -> list[tuple[Decimal, Decimal, Decimal, str]]:
+    prefer_maker: bool = False,
+) -> list[tuple[str, Decimal, Decimal, Decimal, Aggressiveness]]:
     """
-    Produce zero or one aggressive rebalance fill toward target.
+    Produce zero or one rebalance fill toward target.
 
-    Returns list of (side_buy_or_sell, qty, avg_price, fee) tuples.
-    Partial fills allowed when depth is thin (conservative).
+    Returns list of (side, qty, avg_price, fee, aggressiveness).
     """
     delta = target_position - current_position
     if delta == _ZERO:
@@ -143,8 +166,9 @@ def simulate_fill_to_target(
         asks=asks,
         mid=mid,
         cfg=cfg,
+        prefer_maker=prefer_maker,
     )
     if result is None:
         return []
-    avg, filled, fee = result
-    return [(side, filled, avg, fee)]
+    avg, filled, fee, aggr = result
+    return [(side, filled, avg, fee, aggr)]

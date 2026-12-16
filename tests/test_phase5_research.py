@@ -33,10 +33,11 @@ def test_walk_book_crosses_asks():
         cfg=cfg,
     )
     assert result is not None
-    avg, filled, fee = result
+    avg, filled, fee, aggr = result
     assert filled == Decimal("15")
     assert avg > Decimal("0.78")
     assert fee > 0
+    assert aggr == "taker"
 
 
 def test_walk_book_sparse_fallback_mid():
@@ -50,9 +51,10 @@ def test_walk_book_sparse_fallback_mid():
         cfg=cfg,
     )
     assert result is not None
-    avg, filled, _fee = result
+    avg, filled, _fee, aggr = result
     assert filled == Decimal("5")
     assert avg < Decimal("0.77")
+    assert aggr == "taker"
 
 
 def test_sim_account_mtm_and_funding():

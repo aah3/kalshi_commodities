@@ -18,6 +18,8 @@ def format_backtest_report(report: BacktestReport) -> str:
         f"fees={fmt_decimal(report.fees)}  trade_count={report.trade_count}",
         f"max_drawdown={fmt_decimal(report.max_drawdown)}",
         f"min_liquidation_buffer_pct={fmt_decimal(report.min_liquidation_buffer_pct)}",
+        f"sharpe={fmt_decimal(report.sharpe)}",
+        f"fee_source={report.fee_source}  risk_source={report.risk_source}",
     ]
     if report.notes:
         lines.append("notes:")
@@ -28,7 +30,7 @@ def format_backtest_report(report: BacktestReport) -> str:
         for f in report.fills[:20]:
             lines.append(
                 f"  {f.ts_ms} {f.side} qty={fmt_decimal(f.quantity)} @ {fmt_decimal(f.price)} "
-                f"fee={fmt_decimal(f.fee)} ({f.reason})"
+                f"fee={fmt_decimal(f.fee)} [{f.aggressiveness}] ({f.reason})"
             )
         if len(report.fills) > 20:
             lines.append(f"  … {len(report.fills) - 20} more")
@@ -39,12 +41,16 @@ def compare_reports(reports: list[BacktestReport]) -> str:
     """Side-by-side summary for strategy vs baselines."""
     if not reports:
         return "(no reports)"
-    header = f"{'strategy':<16} {'equity':>12} {'funding_net':>12} {'fees':>10} {'trades':>7} {'maxDD':>10}"
+    header = (
+        f"{'strategy':<16} {'equity':>12} {'funding_net':>12} {'fees':>10} "
+        f"{'trades':>7} {'maxDD':>10} {'minLiq%':>10} {'sharpe':>8}"
+    )
     rows = [header, "-" * len(header)]
     for r in reports:
         rows.append(
             f"{r.strategy:<16} {fmt_decimal(r.ending_equity):>12} "
             f"{fmt_decimal(r.funding_net):>12} {fmt_decimal(r.fees):>10} "
-            f"{r.trade_count:>7} {fmt_decimal(r.max_drawdown):>10}"
+            f"{r.trade_count:>7} {fmt_decimal(r.max_drawdown):>10} "
+            f"{fmt_decimal(r.min_liquidation_buffer_pct):>10} {fmt_decimal(r.sharpe):>8}"
         )
     return "\n".join(rows)

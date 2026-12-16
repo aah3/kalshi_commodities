@@ -37,13 +37,43 @@ from research.types import (
     StrategyIntent,
 )
 
-# Hard guard: refuse to import live trading module.
-def _assert_no_live_trading_import() -> None:
-    import sys
+class LiveOrderForbidden(RuntimeError):
+    """Raised if the paper path attempts any live order send."""
 
-    if "margin.trading" in sys.modules:
-        # Allowed if something else imported it in-process; we still must not call it.
-        pass
+
+def _forbid_live_order(*_args: Any, **_kwargs: Any) -> Any:
+    raise LiveOrderForbidden(
+        "paper broker cannot call place_order / create_order / send — simulated fills only"
+    )
+
+
+def install_paper_send_guards(client: MarginClient | None = None) -> None:
+    """
+    Runtime guard: any accidental create/cancel on a client used by paper must fail.
+
+    Also asserts this module never imported ``margin.trading`` as a dependency of the
+    paper fill path (import for typing elsewhere in-process is tolerated).
+    """
+    if client is not None:
+        client.create_order = _forbid_live_order  # type: ignore[method-assign]
+        client.cancel_order = _forbid_live_order  # type: ignore[method-assign]
+
+
+def assert_paper_module_safe() -> None:
+    """Static-ish check used by tests: paper.py source must not import margin.trading."""
+    import ast
+    from pathlib import Path
+
+    src = Path(__file__).resolve()
+    tree = ast.parse(src.read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "margin.trading" or alias.name.startswith("margin.trading."):
+                    raise LiveOrderForbidden("paper.py must not import margin.trading")
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if node.module == "margin.trading" or node.module.startswith("margin.trading."):
+                raise LiveOrderForbidden("paper.py must not import margin.trading")
 
 
 class PaperBroker:
@@ -61,13 +91,20 @@ class PaperBroker:
         fill_cfg: FillModelConfig | None = None,
         store: JsonlStore | None = None,
     ) -> None:
-        _assert_no_live_trading_import()
+        assert_paper_module_safe()
         self.account = account
         self.facts = facts
         self.fill_cfg = fill_cfg or FillModelConfig()
         self.store = store
         self._book_payload: dict[str, Any] | None = None
         self._mid: Decimal | None = facts.reference_price
+
+    def place_order(self, *args: Any, **kwargs: Any) -> None:
+        """Explicitly unavailable — paper never sends."""
+        _forbid_live_order(*args, **kwargs)
+
+    def send(self, *args: Any, **kwargs: Any) -> None:
+        _forbid_live_order(*args, **kwargs)
 
     def update_book(self, book: OrderBook) -> None:
         bids = [[str(l.price), str(l.quantity)] for l in book.bid_levels(25)]
@@ -102,8 +139,9 @@ class PaperBroker:
             ts_ms=now_ms,
             ticker=self.facts.ticker,
             reason=intent.reason,
+            prefer_maker=intent.prefer_maker,
         )
-        for side, qty, px, fee in legs:
+        for side, qty, px, fee, aggr in legs:
             # Audit: build dry-run payload (never submit).
             try:
                 dry = build_limit_order_dry_run(
@@ -114,7 +152,9 @@ class PaperBroker:
                 )
                 assert_no_submit(dry)
                 if dry.would_submit:
-                    raise RuntimeError("paper broker refused: dry-run marked submit")
+                    raise LiveOrderForbidden("paper broker refused: dry-run marked submit")
+            except LiveOrderForbidden:
+                raise
             except Exception as exc:
                 logger.warning("paper dry-run build skipped", error=str(exc))
                 dry = None
@@ -126,9 +166,11 @@ class PaperBroker:
                 quantity=qty,
                 price=px,
                 fee=fee,
-                notional=qty * px,
+                notional=qty * abs(px),
                 reason=intent.reason,
                 is_paper=True,
+                aggressiveness=aggr,
+                fee_source=self.fill_cfg.fee_source,
             )
             self.account.apply_fill(fill)
             fills.append(fill)
@@ -141,6 +183,8 @@ class PaperBroker:
                             "quantity": str(qty),
                             "price": str(px),
                             "fee": str(fee),
+                            "aggressiveness": aggr,
+                            "fee_source": self.fill_cfg.fee_source,
                             "reason": intent.reason,
                             "position_after": str(self.account.position),
                             "dry_run_payload": dry.payload if dry else None,
@@ -187,6 +231,7 @@ class PaperTrader:
 
     async def run(self) -> BacktestReport:
         async with MarginClient(credentials=self.creds) as client:
+            install_paper_send_guards(client)
             try:
                 facts = await client.ensure_known_ticker(self.ticker)
             except MarginNotFoundError:
@@ -259,6 +304,8 @@ class PaperTrader:
                 self.store.close()
 
         assert self.account is not None
+        from research.metrics import sharpe_from_equity_curve
+
         return BacktestReport(
             strategy=getattr(self.strategy, "name", "paper"),
             ticker=self.ticker,
@@ -276,9 +323,12 @@ class PaperTrader:
             trade_count=len(self.account.fills),
             max_drawdown=self.account.max_drawdown,
             min_liquidation_buffer_pct=self.account.min_liq_buffer_pct,
+            sharpe=sharpe_from_equity_curve(self.account.equity_curve),
+            fee_source=self.fill_cfg.fee_source,
+            risk_source="paper_live_book",
             fills=list(self.account.fills),
             funding_events=list(self.account.funding_events),
-            notes=["paper session"],
+            notes=["paper session — simulated fills only; never create_order"],
             equity_curve=list(self.account.equity_curve),
         )
 

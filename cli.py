@@ -2,7 +2,7 @@
 cli.py — Kalshi margin futures CLI (Phase 0–5).
 
 Order lifecycle: ``margin.order_cli``. Recorder: ``recording.commands``.
-Research backtest/paper: ``research.commands`` (never sends real orders).
+Research backtest/paper/validate: ``research.commands`` (never sends real orders).
 Default for writes is dry-run; see ``place --send``.
 """
 
@@ -38,7 +38,7 @@ from margin.sizing import SizingError, size_from_notional, size_from_underlying
 from margin.ws import MarginWebSocket
 from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_order_parsers
 from recording.commands import cmd_backfill_funding, cmd_record
-from research.commands import cmd_backtest, cmd_paper
+from research.commands import cmd_backtest, cmd_paper, cmd_validate_research
 
 
 def _load_creds() -> CredentialManager | int:
@@ -439,6 +439,23 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument("--taker-fee", default=None)
     paper.add_argument("--slippage-bps", default=None)
 
+    validate = sub.add_parser(
+        "validate-research",
+        help="Harden check: run funding_carry vs baselines on recorded/fixture data (no orders)",
+    )
+    validate.add_argument(
+        "--data-dir",
+        default=None,
+        help="Recorder dir (default config.DATA_DIR, else tests/fixtures/backtest_sparse)",
+    )
+    validate.add_argument("--ticker", default="KXWTIFUTURE")
+    validate.add_argument("--starting-cash", default="1000")
+    validate.add_argument(
+        "--live-risk-check",
+        action="store_true",
+        help="Optional read-only cross-check vs GET /margin/risk + positions (needs keys)",
+    )
+
     register_order_parsers(sub)
     return parser
 
@@ -530,6 +547,15 @@ def main(argv: list[str] | None = None) -> int:
             )
         except KeyboardInterrupt:
             return 0
+    if args.command == "validate-research":
+        return asyncio.run(
+            cmd_validate_research(
+                data_dir=args.data_dir,
+                ticker=args.ticker,
+                starting_cash=args.starting_cash,
+                live_risk_check=args.live_risk_check,
+            )
+        )
     parser.error(f"unknown command: {args.command}")
     return 2
 

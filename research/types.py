@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 RecordType = str
 Side = Literal["buy", "sell", "flat"]
+Aggressiveness = Literal["taker", "maker"]
 
 
 @dataclass(frozen=True)
@@ -29,19 +30,24 @@ class StrategyIntent:
     target_position: Decimal
     reason: str
     reduce_only: bool = False
+    # Prefer maker (passive) when True — paper/backtest may still simulate taker
+    # fills unless fill model is set to maker.
+    prefer_maker: bool = False
 
 
 @dataclass
 class Fill:
     ts_ms: int
     ticker: str
-    side: str  # bid=buy, ask=sell from taker perspective: "buy"|"sell"
+    side: str  # "buy"|"sell"
     quantity: Decimal
     price: Decimal
     fee: Decimal
     notional: Decimal
     reason: str
     is_paper: bool = False
+    aggressiveness: Aggressiveness = "taker"
+    fee_source: str = "scm_default"
 
 
 @dataclass
@@ -52,6 +58,8 @@ class FundingPayment:
     funding_rate: Decimal
     mark_price: Decimal
     payment: Decimal  # cash delta (negative = paid)
+    truncated_per_contract: Decimal | None = None
+    note: str | None = None
 
 
 @dataclass
@@ -74,13 +82,16 @@ class BacktestReport:
     ending_equity: Decimal
     realized_pnl: Decimal
     unrealized_pnl: Decimal
-    funding_paid: Decimal  # absolute cash paid (positive number)
+    funding_paid: Decimal
     funding_received: Decimal
     funding_net: Decimal
     fees: Decimal
     trade_count: int
     max_drawdown: Decimal
     min_liquidation_buffer_pct: Decimal | None
+    sharpe: Decimal | None = None
+    fee_source: str | None = None
+    risk_source: str | None = None
     fills: list[Fill] = field(default_factory=list)
     funding_events: list[FundingPayment] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -89,20 +100,24 @@ class BacktestReport:
 
 @dataclass(frozen=True)
 class FillModelConfig:
-    """Conservative fill assumptions (fee tiers unknown → parameters)."""
+    """Fill assumptions; fee rates usually come from FeeSchedule resolution."""
 
-    taker_fee_rate: Decimal = Decimal("0.000080")  # 0.0080% of notional (tier-0 Energy SCM)
+    taker_fee_rate: Decimal = Decimal("0.000080")
     maker_fee_rate: Decimal = Decimal("0.000040")
-    extra_slippage_bps: Decimal = Decimal("0")  # added on top of walk-the-book
-    default_half_spread: Decimal = Decimal("0.0001")  # when book missing
-    use_maker: bool = False  # research default: conservative taker fills
+    extra_slippage_bps: Decimal = Decimal("0")
+    default_half_spread: Decimal = Decimal("0.0001")
+    # Default research path crosses the book → taker. Set use_maker True only when
+    # simulating passive fills (not walk-the-book).
+    use_maker: bool = False
+    fee_source: str = "scm_default"
 
 
 @dataclass(frozen=True)
 class RiskConfig:
     initial_margin_multiplier: Decimal = Decimal("1.3")
     queue_margin_ratio_threshold: Decimal = Decimal("0.91")
-    # Operate at this fraction of maintenance capacity (doc suggests ≤0.5–0.6).
+    liquidation_margin_ratio_threshold: Decimal = Decimal("1")
     max_margin_usage: Decimal = Decimal("0.50")
-    min_liquidation_buffer_pct: Decimal = Decimal("5")  # % of mark
-    im_rate: Decimal = Decimal("0.2")  # approx IM as fraction of notional (~1/5 leverage)
+    min_liquidation_buffer_pct: Decimal = Decimal("5")
+    im_rate: Decimal = Decimal("0.2")
+    leverage_estimate: Decimal | None = None

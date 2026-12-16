@@ -6,15 +6,20 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from margin.decimal_util import to_decimal
+from research.funding import accrue_funding
+from research.margin_model import (
+    estimate_initial_margin,
+    estimate_liquidation_price,
+    liquidation_buffer_pct,
+)
 from research.types import EquityPoint, Fill, FundingPayment, RiskConfig
 
 _ZERO = Decimal("0")
-_HUNDRED = Decimal("100")
 
 
 @dataclass
 class SimAccount:
-    """Cash + single-ticker position with MTM, funding, and crude margin checks."""
+    """Cash + single-ticker position with MTM, funding, and Kalshi-aligned margin checks."""
 
     starting_cash: Decimal
     ticker: str
@@ -24,6 +29,7 @@ class SimAccount:
     entry_price: Decimal | None = None
     mark: Decimal | None = None
     liquidation_mark: Decimal | None = None
+    leverage_estimate: Decimal | None = None
     realized_pnl: Decimal = field(default_factory=lambda: _ZERO)
     fees_paid: Decimal = field(default_factory=lambda: _ZERO)
     funding_paid: Decimal = field(default_factory=lambda: _ZERO)
@@ -39,6 +45,8 @@ class SimAccount:
     def __post_init__(self) -> None:
         self.cash = Decimal(self.starting_cash)
         self.peak_equity = self.cash
+        if self.risk.leverage_estimate is not None:
+            self.leverage_estimate = self.risk.leverage_estimate
 
     @property
     def unrealized_pnl(self) -> Decimal:
@@ -78,7 +86,6 @@ class SimAccount:
         else:
             self.cash += qty * px
 
-        # Realize PnL on the closed portion.
         if prev != _ZERO and self.entry_price is not None:
             closing = (prev > 0 and signed < 0) or (prev < 0 and signed > 0)
             if closing:
@@ -111,14 +118,21 @@ class SimAccount:
         funding_rate: Decimal,
         mark_price: Decimal,
     ) -> FundingPayment | None:
-        """cash_delta = -position × rate × mark (positive rate → longs pay)."""
-        if self.position == _ZERO:
+        """Accrue funding via research.funding (truncation + mark≤0 handling)."""
+        accrual = accrue_funding(
+            position=self.position,
+            funding_rate=funding_rate,
+            mark_price=mark_price,
+        )
+        if accrual.skipped_reason == "flat":
             return None
-        payment = -(self.position * funding_rate * mark_price)
+        if accrual.skipped_reason:
+            self.notes.append(f"funding skipped: {accrual.skipped_reason}")
+        payment = accrual.cash_delta
         self.cash += payment
         if payment < 0:
             self.funding_paid += abs(payment)
-        else:
+        elif payment > 0:
             self.funding_received += payment
         ev = FundingPayment(
             ts_ms=ts_ms,
@@ -127,6 +141,8 @@ class SimAccount:
             funding_rate=funding_rate,
             mark_price=mark_price,
             payment=payment,
+            truncated_per_contract=accrual.truncated_per_contract,
+            note=accrual.skipped_reason,
         )
         self.funding_events.append(ev)
         self._update_drawdown()
@@ -136,12 +152,42 @@ class SimAccount:
         m = mark if mark is not None else self.mark
         if m is None:
             return True, "mark unknown — margin check skipped"
-        notional = abs(target) * abs(m)
-        im = notional * self.risk.im_rate * self.risk.initial_margin_multiplier
-        allowed = self.equity * self.risk.max_margin_usage
+        # abs(mark) so HH ≤ 0 still sizes IM on magnitude.
+        risk = self.risk
+        if self.leverage_estimate is not None and risk.leverage_estimate is None:
+            from research.types import RiskConfig as RC
+
+            risk = RC(
+                initial_margin_multiplier=risk.initial_margin_multiplier,
+                queue_margin_ratio_threshold=risk.queue_margin_ratio_threshold,
+                liquidation_margin_ratio_threshold=risk.liquidation_margin_ratio_threshold,
+                max_margin_usage=risk.max_margin_usage,
+                min_liquidation_buffer_pct=risk.min_liquidation_buffer_pct,
+                im_rate=risk.im_rate,
+                leverage_estimate=self.leverage_estimate,
+            )
+        im, basis = estimate_initial_margin(contracts=target, mark=m, risk=risk)
+        allowed = self.equity * risk.max_margin_usage
         if im > allowed and target != _ZERO:
-            return False, f"IM {im} exceeds {self.risk.max_margin_usage}× equity ({allowed})"
-        return True, "ok"
+            return False, f"IM {im} via {basis} exceeds {risk.max_margin_usage}× equity ({allowed})"
+        # Also require liq buffer if we already have a position moving away from flat.
+        if self.position != _ZERO and m != _ZERO:
+            liq = estimate_liquidation_price(
+                position=target if target != _ZERO else self.position,
+                mark=m,
+                entry=self.entry_price,
+                risk=risk,
+                exchange_liq=self.liquidation_mark,
+            )
+            pct, ok, detail = liquidation_buffer_pct(
+                position=target if target != _ZERO else self.position,
+                mark=m,
+                liquidation_price=liq,
+                min_distance_pct=risk.min_liquidation_buffer_pct,
+            )
+            if target != _ZERO and pct is not None and not ok:
+                return False, f"liq buffer {detail}"
+        return True, f"ok ({basis})"
 
     def record_equity(self, ts_ms: int) -> None:
         self.equity_curve.append(
@@ -164,13 +210,25 @@ class SimAccount:
             self.max_drawdown = dd
 
     def _update_liq_buffer(self) -> None:
-        if self.position == _ZERO or self.mark is None or self.mark == _ZERO:
+        if self.position == _ZERO or self.mark is None:
             return
-        liq = self.liquidation_mark
-        if liq is None:
-            dist = abs(self.mark) * self.risk.im_rate
-            liq = self.mark - dist if self.position > 0 else self.mark + dist
-        pct = (abs(self.mark - liq) / abs(self.mark)) * _HUNDRED
+        liq = estimate_liquidation_price(
+            position=self.position,
+            mark=self.mark,
+            entry=self.entry_price,
+            risk=self.risk,
+            exchange_liq=self.liquidation_mark,
+        )
+        pct, _ok, detail = liquidation_buffer_pct(
+            position=self.position,
+            mark=self.mark,
+            liquidation_price=liq,
+            min_distance_pct=self.risk.min_liquidation_buffer_pct,
+        )
+        if pct is None:
+            if "mark_zero" in detail and "mark_zero" not in " ".join(self.notes):
+                self.notes.append(detail)
+            return
         if self.min_liq_buffer_pct is None or pct < self.min_liq_buffer_pct:
             self.min_liq_buffer_pct = pct
 
