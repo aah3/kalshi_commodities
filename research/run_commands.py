@@ -258,13 +258,19 @@ def _print_commodity_status(block: dict) -> None:
 def _print_spread_status(block: dict) -> None:
     """Print the Brent–WTI hold saved in the runner state. Blank means unset."""
 
-    def cell(key: str) -> str:
-        value = block.get(key)
+    def cell(key: str, src: dict | None = None) -> str:
+        value = (block if src is None else src).get(key)
         if value is None:
             return ""
         return str(value)
 
     print(f"side={cell('side')}")
+    legs = block.get("legs")
+    if isinstance(legs, dict):
+        for ticker, leg in legs.items():
+            src = leg if isinstance(leg, dict) else {}
+            print(f"{ticker} cost_basis={cell('cost_basis', src)}")
+            print(f"{ticker} last_price={cell('last_price', src)}")
     print(f"entry_spread={cell('entry_spread')}")
     print(f"z_entry={cell('z_entry')}")
     print(f"z={cell('z')}")

@@ -208,12 +208,30 @@ def commodity_status_view(state: RunnerState) -> dict[str, Any] | None:
     }
 
 
+def _leg_quote(leg: LegSnapshot | None) -> dict[str, str | None]:
+    """Entry fill and last mark for one saved leg.
+
+    Cost basis is the fill price and is null when that leg is flat or has no
+    snapshot. Last price is the saved mark, including when the leg is flat.
+    """
+    if leg is None:
+        return {"cost_basis": None, "last_price": None}
+    open_leg = leg.position != _ZERO
+    entry = leg.entry_price if open_leg else None
+    return {
+        "cost_basis": _dec(entry) if open_leg else None,
+        "last_price": _dec(leg.mark),
+    }
+
+
 def spread_status_view(state: RunnerState) -> dict[str, Any] | None:
     """Fields ``cli.py status`` prints for a brent_wti_spread paper book.
 
-    Side comes from the two leg positions. Entry spread, entry z, current z,
+    Side comes from the two leg positions. Each leg's cost basis is that
+    leg's entry fill and is null when the leg is flat. Each leg's last price
+    is its saved mark, including when flat. Entry spread, entry z, current z,
     unrealized spread PnL, and locked take-profit / stop-loss come from the
-    saved strategy state. Entry fields are null when the book is flat.
+    saved strategy state. Those entry fields are null when the book is flat.
     Unrealized spread PnL is the strategy's mark-to-entry dollar PnL of both
     legs (the figure compared with the percent exits). If that was not saved,
     it is the sum of each leg's position × (mark − entry).
@@ -258,6 +276,10 @@ def spread_status_view(state: RunnerState) -> dict[str, Any] | None:
                 unreal = _dec(pnl)
     return {
         "side": side,
+        "legs": {
+            brent: _leg_quote(leg_b),
+            wti: _leg_quote(leg_w),
+        },
         "entry_spread": _text(saved.get("entry_spread")) if open_book else None,
         "z_entry": _text(saved.get("entry_z")) if open_book else None,
         "z": _text(saved.get("current_z")),
