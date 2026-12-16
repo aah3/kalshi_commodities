@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal
+from typing import Any
 
 from recording.session import is_energy_session_open, to_et
 from research.strategies.base import StrategyContext
-from research.types import StrategyIntent
+from research.types import MultiLegIntent, StrategyIntent
 
 _ZERO = Decimal("0")
 
@@ -54,6 +55,45 @@ def apply_friday_flatten(
             reason=f"friday_flatten ({mins:.1f}m to close)",
             reduce_only=True,
         )
+    return intent
+
+
+def apply_friday_flatten_multileg(
+    intent: MultiLegIntent | None,
+    ctx: Any,
+    *,
+    flatten_minutes_before_close: float = 30.0,
+    enabled: bool = True,
+) -> MultiLegIntent | None:
+    """
+    Force both legs flat before Friday close / when session closed.
+
+    ``ctx`` must expose ``session_open``, ``ts_ms``, ``positions`` (dict), and tickers
+    via ``positions`` keys or ``tickers``.
+    """
+    if not enabled:
+        return intent
+
+    tickers = tuple(getattr(ctx, "tickers", ()) or tuple(getattr(ctx, "positions", {}).keys()))
+    positions = getattr(ctx, "positions", {}) or {}
+    any_open = any(positions.get(t, _ZERO) != _ZERO for t in tickers)
+    intent_nonzero = bool(intent and any(v != _ZERO for v in intent.targets.values()))
+
+    def _flat(reason: str) -> MultiLegIntent:
+        return MultiLegIntent(
+            targets={t: _ZERO for t in tickers},
+            reason=reason,
+            reduce_only=True,
+        )
+
+    if not getattr(ctx, "session_open", True):
+        if any_open or intent_nonzero:
+            return _flat("session_closed_flatten")
+        return intent
+
+    mins = minutes_to_friday_close(getattr(ctx, "ts_ms", 0) or 0)
+    if mins is not None and 0 <= mins <= flatten_minutes_before_close:
+        return _flat(f"friday_flatten ({mins:.1f}m to close)")
     return intent
 
 

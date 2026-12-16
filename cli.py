@@ -411,7 +411,11 @@ def build_parser() -> argparse.ArgumentParser:
         "backtest",
         help="Replay recorded JSONL through a research strategy (no live orders)",
     )
-    backtest.add_argument("--strategy", default="funding_carry", help="funding_carry|flat|buy_and_hold")
+    backtest.add_argument(
+        "--strategy",
+        default="funding_carry",
+        help="funding_carry|brent_wti_spread|flat|buy_and_hold",
+    )
     backtest.add_argument("--ticker", default="KXWTIFUTURE")
     backtest.add_argument("--data-dir", default=None, help="Recorder/fixture data dir")
     backtest.add_argument("--start", default=None, help="ISO date/time or unix seconds")
@@ -424,6 +428,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-baselines",
         action="store_true",
         help="Do not also run flat / buy_and_hold comparison",
+    )
+    backtest.add_argument("--hedge-ratio", default=None, help="Brent/WTI notional hedge ratio (default 1.0)")
+    backtest.add_argument("--base-notional", default=None, help="Brent-leg USD notional for spread sizing")
+    backtest.add_argument("--lookback", type=int, default=None, help="Spread z-score lookback")
+    backtest.add_argument("--z-enter", default=None, help="Spread |z| entry threshold")
+    backtest.add_argument("--z-exit", default=None, help="Spread |z| exit threshold")
+    backtest.add_argument(
+        "--momentum",
+        action="store_true",
+        help="brent_wti_spread: follow z-score instead of mean-reversion fade",
     )
 
     paper = sub.add_parser(
@@ -438,6 +452,12 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument("--target-contracts", default=None)
     paper.add_argument("--taker-fee", default=None)
     paper.add_argument("--slippage-bps", default=None)
+    paper.add_argument("--hedge-ratio", default=None)
+    paper.add_argument("--base-notional", default=None)
+    paper.add_argument("--lookback", type=int, default=None)
+    paper.add_argument("--z-enter", default=None)
+    paper.add_argument("--z-exit", default=None)
+    paper.add_argument("--momentum", action="store_true")
 
     validate = sub.add_parser(
         "validate-research",
@@ -529,6 +549,12 @@ def main(argv: list[str] | None = None) -> int:
                 compare_baselines=not args.no_baselines,
                 taker_fee=args.taker_fee,
                 slippage_bps=args.slippage_bps,
+                hedge_ratio=args.hedge_ratio,
+                base_notional=args.base_notional,
+                lookback=args.lookback,
+                z_enter=args.z_enter,
+                z_exit=args.z_exit,
+                momentum=args.momentum,
             )
         )
     if args.command == "paper":
@@ -543,6 +569,12 @@ def main(argv: list[str] | None = None) -> int:
                     target_contracts=args.target_contracts,
                     taker_fee=args.taker_fee,
                     slippage_bps=args.slippage_bps,
+                    hedge_ratio=args.hedge_ratio,
+                    base_notional=args.base_notional,
+                    lookback=args.lookback,
+                    z_enter=args.z_enter,
+                    z_exit=args.z_exit,
+                    momentum=args.momentum,
                 )
             )
         except KeyboardInterrupt:

@@ -35,6 +35,24 @@ class StrategyIntent:
     prefer_maker: bool = False
 
 
+@dataclass(frozen=True)
+class MultiLegIntent:
+    """Desired per-ticker targets for multi-leg research strategies (never live orders)."""
+
+    targets: dict[str, Decimal]  # ticker → signed API contracts
+    reason: str
+    reduce_only: bool = False
+    prefer_maker: bool = False
+
+    def for_ticker(self, ticker: str) -> StrategyIntent:
+        return StrategyIntent(
+            target_position=self.targets.get(ticker, Decimal("0")),
+            reason=self.reason,
+            reduce_only=self.reduce_only,
+            prefer_maker=self.prefer_maker,
+        )
+
+
 @dataclass
 class Fill:
     ts_ms: int
@@ -72,6 +90,21 @@ class EquityPoint:
 
 
 @dataclass
+class LegReport:
+    """Per-leg summary inside a multi-ticker portfolio backtest."""
+
+    ticker: str
+    position: Decimal
+    realized_pnl: Decimal
+    unrealized_pnl: Decimal
+    funding_net: Decimal
+    fees: Decimal
+    trade_count: int
+    min_liquidation_buffer_pct: Decimal | None
+    mark: Decimal | None = None
+
+
+@dataclass
 class BacktestReport:
     strategy: str
     ticker: str
@@ -96,6 +129,9 @@ class BacktestReport:
     funding_events: list[FundingPayment] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     equity_curve: list[EquityPoint] = field(default_factory=list)
+    # Multi-leg portfolio extras (single-ticker reports leave these empty).
+    tickers: tuple[str, ...] = ()
+    leg_reports: list[LegReport] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -121,3 +157,16 @@ class RiskConfig:
     min_liquidation_buffer_pct: Decimal = Decimal("5")
     im_rate: Decimal = Decimal("0.2")
     leverage_estimate: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class SpreadRiskConfig:
+    """Portfolio risk gates for two-leg research (IM offsets unverified live)."""
+
+    max_notional_per_leg: Decimal = Decimal("50")
+    max_notional_total: Decimal = Decimal("100")
+    max_leg_imbalance_notional: Decimal = Decimal("10")
+    min_liquidation_buffer_pct: Decimal = Decimal("5")
+    max_margin_usage: Decimal = Decimal("0.50")
+    # Documented: research sums per-leg IM; does NOT assume exchange two-leg offsets.
+    assume_im_offsets: bool = False

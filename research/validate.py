@@ -13,7 +13,9 @@ from pathlib import Path
 
 from research.engine import run_backtest_from_data_dir
 from research.funding import FUNDING_ASSUMPTIONS
+from research.hedge import SPREAD_ASSUMPTIONS
 from research.margin_model import MARGIN_ASSUMPTIONS
+from research.multi_engine import run_multi_backtest_from_data_dir
 from research.reports import compare_reports, format_backtest_report
 from research.strategies import build_strategy
 from research.strategies.overlays import session_open_at_ms
@@ -68,6 +70,29 @@ def run_research_validation(
         except Exception as exc:  # noqa: BLE001 — validation must catch engine crashes
             failures.append(f"{name} crashed: {exc}")
 
+    # Brent–WTI multi-leg (requires both tickers in data dir / fixture).
+    try:
+        spread = build_strategy(
+            "brent_wti_spread",
+            base_notional_usd=Decimal("10"),
+            hedge_ratio=Decimal("1.0"),
+            lookback=5,
+            z_enter=Decimal("0.5"),
+            z_exit=Decimal("0.1"),
+        )
+        spread_report = run_multi_backtest_from_data_dir(
+            root,
+            strategy=spread,  # type: ignore[arg-type]
+            starting_cash=starting_cash,
+        )
+        reports.append(spread_report)
+        checks.append(
+            f"brent_wti_spread: ok trades={spread_report.trade_count} "
+            f"equity={spread_report.ending_equity} legs={len(spread_report.leg_reports)}"
+        )
+    except Exception as exc:  # noqa: BLE001
+        failures.append(f"brent_wti_spread crashed: {exc}")
+
     # Sparse / empty window must not crash.
     try:
         strat = build_strategy("flat")
@@ -101,6 +126,8 @@ def run_research_validation(
     checks.extend(f"  - {a}" for a in FUNDING_ASSUMPTIONS)
     checks.append("margin assumptions:")
     checks.extend(f"  - {a}" for a in MARGIN_ASSUMPTIONS)
+    checks.append("spread assumptions:")
+    checks.extend(f"  - {a}" for a in SPREAD_ASSUMPTIONS)
 
     return ValidationResult(
         ok=not failures,
