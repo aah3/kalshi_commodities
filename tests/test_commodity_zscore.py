@@ -128,12 +128,20 @@ def test_signal_flip_and_signal_exit():
     assert "signal_flip" in flip[0].reason
 
     quiet = _strategy(**wide)
+    assert quiet.config.signal_exit is False
     _feed(quiet, ["1"] * 10 + ["2"])
     assert quiet._side == -1
-    # Age the spike out of the window so |z| falls inside z_exit.
-    exits = _feed(quiet, ["1"] * 20)
+    # Age the spike out of the window so |z| falls inside z_exit. Default does not flatten.
+    held = _feed(quiet, ["1"] * 20)
+    assert all(i is None or "signal_exit" not in i.reason for i in held)
+    assert quiet._side == -1
+
+    armed = _strategy(signal_exit=True, **wide)
+    _feed(armed, ["1"] * 10 + ["2"])
+    assert armed._side == -1
+    exits = _feed(armed, ["1"] * 20)
     assert any(i is not None and i.target_position == 0 and "signal_exit" in i.reason for i in exits)
-    assert quiet._side == 0
+    assert armed._side == 0
 
 
 def test_take_profit_and_stop_loss_in_api_dollars():
@@ -533,6 +541,19 @@ def test_cli_accepts_tp_sl_and_run_choice():
     assert omitted.take_profit is None
     assert omitted.stop_loss is None
     assert omitted.vol_lookback is None
+    assert omitted.signal_exit is False
+    armed = parser.parse_args(
+        [
+            "paper",
+            "--strategy",
+            "commodity_zscore",
+            "--ticker",
+            "KXBRENTFUTURE",
+            "--momentum",
+            "--signal-exit",
+        ]
+    )
+    assert armed.signal_exit is True
     run_vol = parser.parse_args(
         [
             "run",

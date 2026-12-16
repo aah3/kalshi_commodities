@@ -25,6 +25,11 @@ If a vol level is smaller than one tick or a round-trip taker fee, it is
 raised to max(tick, 2 * taker_fee_rate * |entry_mark|) and that floor is
 logged. The strategy refuses to open only when a vol side needs more
 one-minute bars than it has. It does not log on every book update.
+
+While a position is open, ``|z| < z_exit`` can flatten with reason
+``signal_exit``. That path stays in the code and is off unless
+``signal_exit`` is set (``--signal-exit``). Take-profit, stop-loss, halt,
+and the Friday flatten still close the position.
 """
 
 from __future__ import annotations
@@ -166,6 +171,8 @@ class CommodityZScoreConfig:
     lookback: int = 20
     z_enter: Decimal = Decimal("2")
     z_exit: Decimal = Decimal("0.5")
+    # |z| < z_exit flatten. Kept in the code; off unless --signal-exit.
+    signal_exit: bool = False
     # Dollars per API contract. Wins over the percent flags when both are set.
     take_profit: Decimal | None = None
     stop_loss: Decimal | None = None
@@ -543,7 +550,8 @@ class CommodityZScoreStrategy:
             if cfg.mode == "momentum":
                 return 1 if z > 0 else -1
             return -1 if z > 0 else 1
-        if self._side != 0 and abs(z) < cfg.z_exit:
+        # signal_exit stays in this function. Default off: hold through |z| < z_exit.
+        if cfg.signal_exit and self._side != 0 and abs(z) < cfg.z_exit:
             return 0
         return self._side
 
