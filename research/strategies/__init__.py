@@ -57,11 +57,20 @@ def build_strategy(name: str, **kwargs) -> Strategy | BrentWtiSpreadStrategy:
 
         allowed = {f.name for f in fields(CommodityZScoreConfig)}
         raw = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
-        for dec_key in ("target_contracts", "z_enter", "z_exit", "take_profit", "stop_loss"):
+        for dec_key in (
+            "target_contracts",
+            "z_enter",
+            "z_exit",
+            "take_profit",
+            "stop_loss",
+            "stop_vol_mult",
+            "take_profit_vol_mult",
+        ):
             if dec_key in raw and not isinstance(raw[dec_key], Decimal):
                 raw[dec_key] = Decimal(str(raw[dec_key]))
-        if "lookback" in raw and not isinstance(raw["lookback"], int):
-            raw["lookback"] = int(raw["lookback"])
+        for int_key in ("lookback", "vol_lookback"):
+            if int_key in raw and not isinstance(raw[int_key], int):
+                raw[int_key] = int(raw[int_key])
         if kwargs.get("momentum") or kwargs.get("mode") == "momentum":
             raw["mode"] = "momentum"
         return CommodityZScoreStrategy(CommodityZScoreConfig(**raw))

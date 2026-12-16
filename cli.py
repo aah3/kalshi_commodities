@@ -443,12 +443,28 @@ def build_parser() -> argparse.ArgumentParser:
     backtest.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: take-profit in dollars per API contract (Kalshi price units)",
+        help="commodity_zscore: dollars per API contract. If omitted, 2x recent realized vol",
     )
     backtest.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: stop-loss in dollars per API contract (Kalshi price units)",
+        help="commodity_zscore: dollars per API contract. If omitted, 1x recent realized vol",
+    )
+    backtest.add_argument(
+        "--vol-lookback",
+        type=int,
+        default=None,
+        help="commodity_zscore: mark-change window for realized vol (default 10)",
+    )
+    backtest.add_argument(
+        "--stop-vol-mult",
+        default=None,
+        help="commodity_zscore: stop = this × vol, dollars per API contract (default 1)",
+    )
+    backtest.add_argument(
+        "--take-profit-vol-mult",
+        default=None,
+        help="commodity_zscore: take-profit = this × vol, dollars per API contract (default 2)",
     )
 
     paper = sub.add_parser(
@@ -472,12 +488,19 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract (e.g. 0.01 = $0.01)",
+        help="commodity_zscore: dollars per API contract. If omitted, 2x recent realized vol",
     )
     paper.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract (e.g. 0.005 = $0.005)",
+        help="commodity_zscore: dollars per API contract. If omitted, 1x recent realized vol",
+    )
+    paper.add_argument("--vol-lookback", type=int, default=None, help="Realized-vol mark changes (default 10)")
+    paper.add_argument("--stop-vol-mult", default=None, help="Stop multiplier on realized vol (default 1)")
+    paper.add_argument(
+        "--take-profit-vol-mult",
+        default=None,
+        help="Take-profit multiplier on realized vol (default 2)",
     )
 
     validate = sub.add_parser(
@@ -530,12 +553,19 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--take-profit",
         default=None,
-        help="commodity_zscore: dollars per API contract",
+        help="commodity_zscore: dollars per API contract. If omitted, 2x recent realized vol",
     )
     run.add_argument(
         "--stop-loss",
         default=None,
-        help="commodity_zscore: dollars per API contract",
+        help="commodity_zscore: dollars per API contract. If omitted, 1x recent realized vol",
+    )
+    run.add_argument("--vol-lookback", type=int, default=None, help="Realized-vol mark changes (default 10)")
+    run.add_argument("--stop-vol-mult", default=None, help="Stop multiplier on realized vol (default 1)")
+    run.add_argument(
+        "--take-profit-vol-mult",
+        default=None,
+        help="Take-profit multiplier on realized vol (default 2)",
     )
     run.add_argument(
         "--confirm-prod",
@@ -637,6 +667,9 @@ def main(argv: list[str] | None = None) -> int:
                 momentum=args.momentum,
                 take_profit=args.take_profit,
                 stop_loss=args.stop_loss,
+                vol_lookback=args.vol_lookback,
+                stop_vol_mult=args.stop_vol_mult,
+                take_profit_vol_mult=args.take_profit_vol_mult,
             )
         )
     if args.command == "paper":
@@ -659,6 +692,9 @@ def main(argv: list[str] | None = None) -> int:
                     momentum=args.momentum,
                     take_profit=args.take_profit,
                     stop_loss=args.stop_loss,
+                    vol_lookback=args.vol_lookback,
+                    stop_vol_mult=args.stop_vol_mult,
+                    take_profit_vol_mult=args.take_profit_vol_mult,
                 )
             )
         except KeyboardInterrupt:
@@ -694,6 +730,9 @@ def main(argv: list[str] | None = None) -> int:
                     momentum=args.momentum,
                     take_profit=args.take_profit,
                     stop_loss=args.stop_loss,
+                    vol_lookback=args.vol_lookback,
+                    stop_vol_mult=args.stop_vol_mult,
+                    take_profit_vol_mult=args.take_profit_vol_mult,
                 )
             )
         except KeyboardInterrupt:

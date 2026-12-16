@@ -82,9 +82,11 @@ python cli.py backtest --strategy brent_wti_spread --data-dir tests/fixtures/bac
 python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
 python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
-# Brent momentum on its own price. TP/SL are dollars per API contract.
+# Brent momentum. Explicit levels are dollars per API contract, used unchanged.
 python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
   --take-profit 0.01 --stop-loss 0.005
+# Same trade with omitted levels: stop = 1× recent vol, take-profit = 2× recent vol.
+python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum
 
 # Continuous paper runner (resumes from state; never sends)
 python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE
@@ -315,22 +317,46 @@ name the host does not offer still fails on the existing
 `GET /margin/markets/{ticker}` 404 (demo does not list these contracts).
 
 Default mode is **mean-reversion** (fade the price z-score). `--momentum` follows
-it. Exits: signal flip, `|z|` back inside `--z-exit`, and the Friday 17:00 ET
-flatten (30 minutes). `--take-profit` and `--stop-loss` are optional and are
-**dollars per API contract**, the same units as the Kalshi price (WTI near
-$77/bbl is about `0.77` on the API, so `0.01` is one cent of API price, not
-$0.01/bbl). Omit them and the strategy exits only on the signal or Friday flatten.
+it. Exits: take-profit, stop-loss, signal flip, `|z|` back inside `--z-exit`,
+and the Friday 17:00 ET flatten (30 minutes).
+
+`--take-profit` and `--stop-loss` are **dollars per API contract**, the same
+units as the Kalshi price (WTI near $77/bbl is about `0.77` on the API, so
+`0.01` is $0.01 of API price, not a percent and not $0.01/bbl). A value you
+pass is used unchanged. If you omit one, that level is set at entry from the
+recent realized volatility of the contract's own mark (bid/ask mid when the
+mark is missing):
+
+```
+Δ_i = P_i − P_{i−1}
+σ   = population stdev of the last --vol-lookback changes (default 10; divide by N)
+stop        = --stop-vol-mult × σ         # default 1 × σ
+take-profit = --take-profit-vol-mult × σ  # default 2 × σ
+```
+
+σ is dollars per API contract, not a percent return. Levels lock at entry.
+If there are fewer than `--vol-lookback` changes, or σ is 0, the strategy
+does not open or flip and logs that it is refusing rather than inventing a
+level. An open position keeps the levels it already locked. Signal exit and
+Friday flatten still run. Pass both flags to trade before vol is known.
 
 Research and paper only. `run --mode live` refuses this strategy and never
 imports `margin.trading`. Paper state defaults to
 `DATA_DIR/runner/commodity_zscore/<TICKER>`.
 
 ```bash
+# Explicit dollars per API contract (unchanged; not scaled by vol).
 python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
   --take-profit 0.01 --stop-loss 0.005
 
+# Omitted levels: stop = 1 × σ, take-profit = 2 × σ, vol lookback 10.
+python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum
+
 python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTURE \
   --momentum --take-profit 0.01 --stop-loss 0.005
+
+python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTURE \
+  --momentum --vol-lookback 10 --stop-vol-mult 1 --take-profit-vol-mult 2
 ```
 
 ### Production paper runner
