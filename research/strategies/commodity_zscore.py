@@ -4,6 +4,17 @@ Single-commodity price z-score strategy (research / paper only).
 One ticker at a time — not the Brent–WTI pair. Mean-reversion fades the
 contract's own API price; momentum follows it. Never sends orders.
 
+Signal is the z-score of that API price on **1-minute marks** (last mark in
+each 60s bucket), not every tick. ``lookback`` is that many minute bars
+(default 20). A tick inside the current minute only replaces that bar's close.
+
+While a position is open, hold it. A sign change in z does not flip the side,
+and z does not flatten the position (``signal_exit`` / ``--signal-exit`` is
+accepted and ignored). Exits are take-profit, stop-loss, halt, and the Friday
+flatten. The next entry waits until this strategy is flat and the book has no
+position, and it does not re-enter on the same 1-minute bar that just entered
+or exited.
+
 Exit distances are dollars per API contract (the Kalshi price), locked at
 entry. Priority for each side:
 
@@ -25,11 +36,6 @@ If a vol level is smaller than one tick or a round-trip taker fee, it is
 raised to max(tick, 2 * taker_fee_rate * |entry_mark|) and that floor is
 logged. The strategy refuses to open only when a vol side needs more
 one-minute bars than it has. It does not log on every book update.
-
-While a position is open, ``|z| < z_exit`` can flatten with reason
-``signal_exit``. That path stays in the code and is off unless
-``signal_exit`` is set (``--signal-exit``). Take-profit, stop-loss, halt,
-and the Friday flatten still close the position.
 """
 
 from __future__ import annotations
@@ -60,6 +66,7 @@ ALLOWED_TICKERS = config.ENERGY_TICKERS
 
 # Energy contracts quote at 0.0001 (see recorded market snapshots).
 DEFAULT_TICK_SIZE = Decimal("0.0001")
+_BAR_MS = 60_000
 DEFAULT_VOL_LOOKBACK = 60
 DEFAULT_VOL_BAR_SECONDS = 60
 DEFAULT_STOP_VOL_MULT = Decimal("1")
@@ -170,8 +177,9 @@ class CommodityZScoreConfig:
     mode: Mode = "mean_reversion"
     lookback: int = 20
     z_enter: Decimal = Decimal("2")
+    # Accepted for CLI compatibility. Does not flatten or gate the next entry.
     z_exit: Decimal = Decimal("0.5")
-    # |z| < z_exit flatten. Kept in the code; off unless --signal-exit.
+    # Accepted for CLI compatibility. An open position is not flattened on z.
     signal_exit: bool = False
     # Dollars per API contract. Wins over the percent flags when both are set.
     take_profit: Decimal | None = None
@@ -224,11 +232,11 @@ class CommodityZScoreStrategy:
         self.config = config or CommodityZScoreConfig()
         self._history: Deque[Decimal | float] = deque(maxlen=max(5, self.config.lookback))
         self._minute_closes: Deque[tuple[int, Decimal]] = deque(maxlen=self.config.vol_lookback + 1)
+        self._bar_bucket: int | None = None
+        self._blocked_bucket: int | None = None
         self._side: int = 0  # +1 long, -1 short, 0 flat
         self._entry_price: Decimal | None = None
         self._entry_z: Decimal | None = None
-        # After TP/SL, wait until |z| falls back inside z_exit before re-entering.
-        self._block_reentry: bool = False
         self._active_take_profit: Decimal | None = None
         self._active_stop_loss: Decimal | None = None
         self._tp_source: ExitSource | None = None
@@ -252,6 +260,7 @@ class CommodityZScoreStrategy:
         self._note_market_facts(event)
 
         if cfg.skip_on_halt and ctx.halt_sources:
+            self._blocked_bucket = self._bucket(event.ts_ms)
             self._clear_position_state()
             intent = StrategyIntent(_ZERO, "halt_sources", reduce_only=True)
             return apply_friday_flatten(
@@ -264,12 +273,13 @@ class CommodityZScoreStrategy:
         mark = _mark_from_ctx(ctx)
         intent: StrategyIntent | None = None
         if mark is not None:
-            self._history.append(mark)
+            self._observe_z_bar(event.ts_ms, mark)
             self._observe_minute(event.ts_ms, mark)
             z = self._zscore()
-            intent = self._risk_exit(mark)
-            if intent is None and z is not None:
-                intent = self._signal(z, mark)
+            intent = self._risk_exit(mark, event.ts_ms)
+            # Flat book and flat strategy: z can open. It cannot flip or exit.
+            if intent is None and self._side == 0 and ctx.position == _ZERO and z is not None:
+                intent = self._signal(z, mark, event.ts_ms)
 
         intent = apply_friday_flatten(
             intent,
@@ -279,6 +289,7 @@ class CommodityZScoreStrategy:
         )
         if intent is not None and intent.target_position == _ZERO:
             if "friday_flatten" in intent.reason or "session_closed" in intent.reason:
+                self._blocked_bucket = self._bucket(event.ts_ms)
                 self._clear_position_state()
         return intent
 
@@ -299,6 +310,20 @@ class CommodityZScoreStrategy:
         if tick > 0:
             self._tick_size = tick
 
+    def _bucket(self, ts_ms: int) -> int:
+        ts = int(ts_ms)
+        return (ts // _BAR_MS) * _BAR_MS
+
+    def _observe_z_bar(self, ts_ms: int, mark: Decimal) -> None:
+        """Keep one price per 1-minute bucket. Ticks replace that bar's close."""
+        bucket = self._bucket(ts_ms)
+        value = float(mark)
+        if self._bar_bucket == bucket and self._history:
+            self._history[-1] = value
+            return
+        self._history.append(value)
+        self._bar_bucket = bucket
+
     def _observe_minute(self, ts_ms: int, mark: Decimal) -> None:
         bar_ms = self.config.vol_bar_seconds * 1000
         bucket = (int(ts_ms) // bar_ms) * bar_ms
@@ -308,6 +333,7 @@ class CommodityZScoreStrategy:
         self._minute_closes.append((bucket, mark))
 
     def _zscore(self) -> Decimal | None:
+        """Population z of the 1-minute marks. Lookback is in bars."""
         need = max(5, min(10, self.config.lookback // 2))
         if len(self._history) < need:
             return None
@@ -474,7 +500,7 @@ class CommodityZScoreStrategy:
         self._dollar_overrides_percent = levels.dollar_overrides_percent
         self._last_refusal = None
         self._logged_refusal = False
-        # One record per new position, including a flip. Book updates do not lock again.
+        # One record per new position. Book updates do not lock again.
         self._logged_entry = False
         self._log_levels(levels)
 
@@ -487,7 +513,7 @@ class CommodityZScoreStrategy:
             "$/API contract"
         )
 
-    def _risk_exit(self, mark: Decimal) -> StrategyIntent | None:
+    def _risk_exit(self, mark: Decimal, ts_ms: int) -> StrategyIntent | None:
         """Take-profit / stop-loss in dollars per API contract, locked at entry."""
         if self._side == 0 or self._entry_price is None:
             return None
@@ -502,60 +528,55 @@ class CommodityZScoreStrategy:
                 f"take_profit pnl={pnl} >= {self._active_take_profit} "
                 f"$/API contract ({self._tp_source})"
             )
+            self._blocked_bucket = self._bucket(ts_ms)
             self._clear_position_state()
-            self._block_reentry = True
             return StrategyIntent(_ZERO, reason, reduce_only=True)
         if pnl <= -self._active_stop_loss:
             reason = (
                 f"stop_loss pnl={pnl} <= -{self._active_stop_loss} "
                 f"$/API contract ({self._sl_source})"
             )
+            self._blocked_bucket = self._bucket(ts_ms)
             self._clear_position_state()
-            self._block_reentry = True
             return StrategyIntent(_ZERO, reason, reduce_only=True)
         return None
 
-    def _signal(self, z: Decimal, mark: Decimal) -> StrategyIntent | None:
+    def _signal(self, z: Decimal, mark: Decimal, ts_ms: int) -> StrategyIntent | None:
+        """Open a new position from z. Never called while a position is open."""
         cfg = self.config
-        if self._block_reentry:
-            if abs(z) < cfg.z_exit:
-                self._block_reentry = False
-            elif self._side == 0:
-                return None
-
-        desired = self._desired_side(z)
-        if desired == self._side:
+        if self._side != 0:
             return None
+        bucket = self._bucket(ts_ms)
+        if self._blocked_bucket is not None and bucket == self._blocked_bucket:
+            return None
+        desired = self._desired_side(z)
         if desired == 0:
-            self._clear_position_state()
-            return StrategyIntent(_ZERO, f"signal_exit z={z}", reduce_only=True)
+            return None
 
         resolved = self._resolve_exits(mark)
         if isinstance(resolved, str):
             self._note_refusal(resolved)
             return None
 
-        reason = "signal_flip" if self._side != 0 else (
-            "momentum" if cfg.mode == "momentum" else "mean_reversion"
-        )
+        reason = "momentum" if cfg.mode == "momentum" else "mean_reversion"
         self._side = desired
         self._entry_price = mark
         self._entry_z = z
-        self._block_reentry = False
+        self._blocked_bucket = bucket
         self._lock_levels(resolved)
         qty = abs(cfg.target_contracts) * Decimal(desired)
         return StrategyIntent(qty, f"{reason} z={z} entry={mark} {self._level_reason()}")
 
     def _desired_side(self, z: Decimal) -> int:
+        """Entry side from z when flat. An open position stays put."""
+        if self._side != 0:
+            return self._side
         cfg = self.config
         if abs(z) >= cfg.z_enter:
             if cfg.mode == "momentum":
                 return 1 if z > 0 else -1
             return -1 if z > 0 else 1
-        # signal_exit stays in this function. Default off: hold through |z| < z_exit.
-        if cfg.signal_exit and self._side != 0 and abs(z) < cfg.z_exit:
-            return 0
-        return self._side
+        return 0
 
     def _clear_position_state(self) -> None:
         self._side = 0
