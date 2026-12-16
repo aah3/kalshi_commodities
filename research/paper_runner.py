@@ -472,6 +472,15 @@ class PaperStrategyRunner:
             out["entry_price"] = format(ep, "f") if isinstance(ep, Decimal) else None
         if hasattr(s, "_block_reentry"):
             out["block_reentry"] = bool(s._block_reentry)
+        if hasattr(s, "_active_take_profit"):
+            tp = getattr(s, "_active_take_profit")
+            sl = getattr(s, "_active_stop_loss")
+            vol = getattr(s, "_entry_vol", None)
+            out["active_take_profit"] = format(tp, "f") if isinstance(tp, Decimal) else None
+            out["active_stop_loss"] = format(sl, "f") if isinstance(sl, Decimal) else None
+            out["tp_source"] = getattr(s, "_tp_source", None)
+            out["sl_source"] = getattr(s, "_sl_source", None)
+            out["entry_vol"] = format(vol, "f") if isinstance(vol, Decimal) else None
         return out
 
     def _restore_strategy_state(self, data: dict[str, Any]) -> None:
@@ -495,6 +504,15 @@ class PaperStrategyRunner:
             s._entry_price = Decimal(str(raw_ep)) if raw_ep not in (None, "") else None
         if hasattr(s, "_block_reentry") and "block_reentry" in data:
             s._block_reentry = bool(data["block_reentry"])
+        if hasattr(s, "_active_take_profit") and "active_take_profit" in data:
+            raw_tp = data.get("active_take_profit")
+            raw_sl = data.get("active_stop_loss")
+            raw_vol = data.get("entry_vol")
+            s._active_take_profit = Decimal(str(raw_tp)) if raw_tp not in (None, "") else None
+            s._active_stop_loss = Decimal(str(raw_sl)) if raw_sl not in (None, "") else None
+            s._tp_source = data.get("tp_source")
+            s._sl_source = data.get("sl_source")
+            s._entry_vol = Decimal(str(raw_vol)) if raw_vol not in (None, "") else None
 
     def _install_signals(self) -> None:
         try:
