@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "backtest_sparse"
 ET = ZoneInfo("America/New_York")
 TS0 = 1_700_000_000_000  # Tuesday — not a Friday flatten window
+BAR_MS = 60_000
 
 
 def _ctx(mark: str, ts: int, *, ticker: str = "KXWTIFUTURE", halt: list | None = None, position: str = "0") -> StrategyContext:
@@ -51,16 +52,25 @@ def _ctx(mark: str, ts: int, *, ticker: str = "KXWTIFUTURE", halt: list | None =
     )
 
 
-def _feed(strat: CommodityZScoreStrategy, prices: list[str], **ctx_kw) -> list:
+def _feed(
+    strat: CommodityZScoreStrategy,
+    prices: list[str],
+    *,
+    start_ms: int | None = None,
+    step_ms: int = 1,
+    **ctx_kw,
+) -> list:
     out = []
+    base = TS0 if start_ms is None else start_ms
     for i, price in enumerate(prices):
+        ts = base + i * step_ms
         ev = MarketEvent(
             record_type="book",
-            ts_ms=TS0 + i,
+            ts_ms=ts,
             ticker=strat.config.ticker,
             payload={},
         )
-        out.append(strat.on_event(ev, _ctx(price, TS0 + i, ticker=strat.config.ticker, **ctx_kw)))
+        out.append(strat.on_event(ev, _ctx(price, ts, ticker=strat.config.ticker, **ctx_kw)))
     return out
 
 
@@ -98,17 +108,17 @@ def test_each_energy_ticker_accepted():
 
 def test_mean_reversion_fades_spike_momentum_follows():
     prices = ["1"] * 10 + ["2"]
-    # Dollar exits so this does not wait for 60 one-minute bars.
+    # Dollar exits so this does not wait for 60 one-minute vol bars.
     wide = dict(take_profit=Decimal("50"), stop_loss=Decimal("50"))
     fade = _strategy(mode="mean_reversion", **wide)
-    intents = _feed(fade, prices)
+    intents = _feed(fade, prices, step_ms=BAR_MS)
     last = intents[-1]
     assert last is not None
     assert last.target_position == Decimal("-10")
     assert "mean_reversion" in last.reason
 
     follow = _strategy(mode="momentum", **wide)
-    intents = _feed(follow, prices)
+    intents = _feed(follow, prices, step_ms=BAR_MS)
     last = intents[-1]
     assert last is not None
     assert last.target_position == Decimal("10")
@@ -116,58 +126,122 @@ def test_mean_reversion_fades_spike_momentum_follows():
     assert follow._entry_z == follow._zscore()
 
 
-def test_signal_flip_and_signal_exit():
-    # Wide explicit levels so the jump is a flip, not a vol take-profit.
+def test_z_uses_minute_bars_not_raw_ticks():
+    prices = ["1"] * 10 + ["2"]
+    wide = dict(take_profit=Decimal("50"), stop_loss=Decimal("50"), mode="momentum")
+    ticks = _strategy(**wide)
+    tick_intents = _feed(ticks, prices, step_ms=1_000)
+    assert ticks._side == 0
+    assert tick_intents[-1] is None
+    assert len(ticks._history) == 1
+
+    bars = _strategy(**wide)
+    intents = _feed(bars, prices, step_ms=BAR_MS)
+    assert len(bars._history) == 11
+    assert bars._side == 1
+    assert intents[-1] is not None
+    assert intents[-1].target_position == Decimal("10")
+    assert "signal_flip" not in intents[-1].reason
+
+
+def test_sign_change_while_open_does_not_trade():
+    # Wide explicit levels so the jump is not a take-profit or stop.
     wide = dict(take_profit=Decimal("50"), stop_loss=Decimal("50"))
+    entry_ts = TS0 + 10 * BAR_MS
     fade = _strategy(**wide)
-    _feed(fade, ["1"] * 10 + ["2"])
+    _feed(fade, ["1"] * 10 + ["2"], step_ms=BAR_MS)
     assert fade._side == -1
-    # One print jumps z through the opposite extreme without a quiet exit.
-    flip = _feed(fade, ["0"])
-    assert flip[0] is not None
-    assert flip[0].target_position == Decimal("10")
-    assert "signal_flip" in flip[0].reason
+    # A few hundred milliseconds later, z changes sign through the other extreme.
+    assert fade._entry_z is not None and fade._entry_z > 0
+    flip = _feed(fade, ["0"], start_ms=entry_ts + 200, position="-10")
+    z = fade._zscore()
+    assert z is not None and z < 0 and abs(z) >= fade.config.z_enter
+    assert fade._desired_side(z) == -1
+    assert flip[0] is None
+    assert fade._side == -1
+    assert fade._entry_price == Decimal("2")
+
+    follow = _strategy(mode="momentum", **wide)
+    _feed(follow, ["1"] * 10 + ["2"], step_ms=BAR_MS)
+    assert follow._side == 1
+    flipped = _feed(follow, ["0"], start_ms=entry_ts + 200, position="10")
+    z_follow = follow._zscore()
+    assert z_follow is not None and z_follow < 0 and abs(z_follow) >= follow.config.z_enter
+    assert follow._desired_side(z_follow) == 1
+    assert flipped[0] is None
+    assert follow._side == 1
+    assert "signal_flip" not in (flipped[0].reason if flipped[0] else "")
 
     quiet = _strategy(**wide)
     assert quiet.config.signal_exit is False
-    _feed(quiet, ["1"] * 10 + ["2"])
+    _feed(quiet, ["1"] * 10 + ["2"], step_ms=BAR_MS)
     assert quiet._side == -1
-    # Age the spike out of the window so |z| falls inside z_exit. Default does not flatten.
-    held = _feed(quiet, ["1"] * 20)
+    # Age the spike out of the window so |z| falls inside z_exit. z does not flatten.
+    held = _feed(quiet, ["1"] * 20, start_ms=entry_ts + BAR_MS, step_ms=BAR_MS, position="-10")
     assert all(i is None or "signal_exit" not in i.reason for i in held)
     assert quiet._side == -1
     assert quiet._entry_z is not None
+    assert quiet._zscore() == Decimal("0")
 
     armed = _strategy(signal_exit=True, **wide)
-    _feed(armed, ["1"] * 10 + ["2"])
+    _feed(armed, ["1"] * 10 + ["2"], step_ms=BAR_MS)
     assert armed._side == -1
-    exits = _feed(armed, ["1"] * 20)
-    assert any(i is not None and i.target_position == 0 and "signal_exit" in i.reason for i in exits)
-    assert armed._side == 0
-    assert armed._entry_z is None
+    still = _feed(armed, ["1"] * 20, start_ms=entry_ts + BAR_MS, step_ms=BAR_MS, position="-10")
+    assert all(i is None or "signal_exit" not in (i.reason if i else "") for i in still)
+    assert armed._side == -1
+    assert armed._entry_z is not None
+    assert armed._zscore() == Decimal("0")
+
+
+def test_no_reentry_on_the_same_minute_bar():
+    strat = _strategy(mode="momentum", take_profit=Decimal("0.01"), stop_loss=Decimal("0.05"))
+    _feed(strat, ["1"] * 10 + ["2"], step_ms=BAR_MS)
+    assert strat._side == 1 and strat._entry_price == Decimal("2")
+    entry_ts = TS0 + 10 * BAR_MS
+    entry_bucket = (entry_ts // BAR_MS) * BAR_MS
+    flat = _feed(strat, ["2.02"], start_ms=entry_ts + 1_000, position="10")
+    assert flat[0] is not None and flat[0].target_position == 0
+    assert "take_profit" in flat[0].reason
+    assert strat._side == 0
+    replay = _feed(strat, ["2.02"], start_ms=entry_ts + 2_000)
+    assert replay[0] is None
+    assert strat._side == 0
+    assert strat._blocked_bucket == entry_bucket
+    assert abs(strat._zscore()) >= strat.config.z_enter
+    # Next minute, but the book is still open: do not enter.
+    nxt_open = _feed(strat, ["2.02"], start_ms=entry_bucket + BAR_MS, position="10")
+    assert nxt_open[0] is None
+    assert strat._side == 0
+    nxt = _feed(strat, ["2.02"], start_ms=entry_bucket + BAR_MS)
+    assert nxt[0] is not None
+    assert strat._side == 1
+    assert nxt[0].target_position == Decimal("10")
+    assert "momentum" in nxt[0].reason
 
 
 def test_take_profit_and_stop_loss_in_api_dollars():
     long = _strategy(mode="momentum", take_profit=Decimal("0.01"), stop_loss=Decimal("0.05"))
-    _feed(long, ["1"] * 10 + ["2"])
+    _feed(long, ["1"] * 10 + ["2"], step_ms=BAR_MS)
     assert long._entry_price == Decimal("2")
-    tp = _feed(long, ["2.02"])
+    entry_ts = TS0 + 10 * BAR_MS
+    tp = _feed(long, ["2.02"], start_ms=entry_ts + 1_000, position="10")
     assert tp[0] is not None
     assert tp[0].target_position == 0
     assert "take_profit" in tp[0].reason
-    assert long._block_reentry is True
     assert long._side == 0
-    # Still extreme — do not immediately re-enter.
-    blocked = _feed(long, ["2.02"])
+    # Same minute, z still extreme — do not re-enter.
+    blocked = _feed(long, ["2.02"], start_ms=entry_ts + 2_000)
     assert blocked[0] is None
+    assert long._side == 0
 
     short = _strategy(mode="mean_reversion", take_profit=Decimal("50"), stop_loss=Decimal("0.05"))
-    _feed(short, ["1"] * 10 + ["2"])
+    _feed(short, ["1"] * 10 + ["2"], step_ms=BAR_MS)
     assert short._side == -1
-    sl = _feed(short, ["2.10"])
+    sl = _feed(short, ["2.10"], start_ms=entry_ts + 1_000, position="-10")
     assert sl[0] is not None
     assert "stop_loss" in sl[0].reason
     assert sl[0].target_position == 0
+    assert short._side == 0
 
 
 def _feed_minutes(strat: CommodityZScoreStrategy, prices: list[str], *, start_ms: int = TS0) -> list:
@@ -189,7 +263,7 @@ def test_percent_of_entry_locks_dollars_and_dollar_flag_wins(monkeypatch):
     )
     # User example: stop 5%, take-profit 3% of the entry mark. Entry here is 2.
     pct = _strategy(mode="momentum", stop_loss_pct=Decimal("5"), take_profit_pct=Decimal("3"))
-    _feed(pct, ["1"] * 10 + ["2"])
+    _feed(pct, ["1"] * 10 + ["2"], step_ms=BAR_MS)
     assert pct._side == 1
     assert pct._entry_price == Decimal("2")
     assert pct._tp_source == "pct"
@@ -207,9 +281,10 @@ def test_percent_of_entry_locks_dollars_and_dollar_flag_wins(monkeypatch):
     assert logged[-1]["units"] == "dollars_per_api_contract"
     assert logged[-1]["dollar_overrides_percent"] is False
     # Further book updates in the same position do not log again.
-    _feed(pct, ["2.01", "2.02", "2.03"])
+    entry_ts = TS0 + 10 * BAR_MS
+    _feed(pct, ["2.01", "2.02", "2.03"], start_ms=entry_ts + 1_000, position="10")
     assert len(logged) == 1
-    hit = _feed(pct, ["2.06"])
+    hit = _feed(pct, ["2.06"], start_ms=entry_ts + 2_000, position="10")
     assert hit[0] is not None and hit[0].target_position == 0
     assert "take_profit" in hit[0].reason
     assert "(pct)" in hit[0].reason
@@ -221,7 +296,7 @@ def test_percent_of_entry_locks_dollars_and_dollar_flag_wins(monkeypatch):
         take_profit_pct=Decimal("3"),
         stop_loss_pct=Decimal("5"),
     )
-    _feed(both, ["1"] * 10 + ["0.80"])
+    _feed(both, ["1"] * 10 + ["0.80"], step_ms=BAR_MS)
     assert both._active_take_profit == Decimal("0.01")
     assert both._active_stop_loss == Decimal("0.02")
     assert both._tp_source == "dollar"
@@ -265,28 +340,36 @@ def test_minute_return_vol_and_fee_tick_floor(monkeypatch):
     closes = [Decimal("1")] * 4 + [Decimal("2")]
     sigma = minute_return_vol_dollars(closes, 4, Decimal("2"))
     assert sigma is not None and sigma > Decimal("0.5")
-    # Tick-sized noise must not be the vol input: 10 same-minute ticks are one bar.
-    early = _strategy(mode="momentum", vol_lookback=4)
+    # Tick-sized noise is one z bar and one vol bar. No signal yet.
+    early = _strategy(mode="momentum", vol_lookback=4, lookback=10)
     intents = _feed(early, ["1"] * 9 + ["2"])
     assert early._side == 0
     assert intents[-1] is None
-    assert early._last_refusal is not None
-    assert "one-minute" in early._last_refusal
+    assert len(early._history) == 1
+    assert early._last_refusal is None
+
+    # Minute bars can make z, while vol still wants more one-minute returns.
+    refused = _strategy(mode="momentum", vol_lookback=8, lookback=10)
+    _feed(refused, ["1"] * 4 + ["2"], step_ms=BAR_MS)
+    assert refused._side == 0
+    assert refused._last_refusal is not None
+    assert "one-minute" in refused._last_refusal
     assert len(warnings) == 1
-    _feed(early, ["2.00001", "2.00002", "2.00003"])
-    assert early._side == 0
+    _feed(refused, ["2.00001", "2.00002", "2.00003"], start_ms=TS0 + 4 * BAR_MS + 1_000)
+    assert refused._side == 0
     assert len(warnings) == 1
 
-    entered = _feed_minutes(early, ["1"] * 4 + ["2"])
+    entered_strat = _strategy(mode="momentum", vol_lookback=4, lookback=10)
+    entered = _feed_minutes(entered_strat, ["1"] * 4 + ["2"])
     assert entered[-1] is not None
-    assert early._side == 1
-    assert early._tp_source == "vol"
-    assert early._sl_source == "vol"
-    assert early._active_stop_loss == sigma.quantize(Decimal("0.00000001"))
-    assert early._active_take_profit == (Decimal("2") * sigma).quantize(Decimal("0.00000001"))
-    assert early._tp_floored is False
+    assert entered_strat._side == 1
+    assert entered_strat._tp_source == "vol"
+    assert entered_strat._sl_source == "vol"
+    assert entered_strat._active_stop_loss == sigma.quantize(Decimal("0.00000001"))
+    assert entered_strat._active_take_profit == (Decimal("2") * sigma).quantize(Decimal("0.00000001"))
+    assert entered_strat._tp_floored is False
     assert len(logged) == 1
-    _feed(early, ["2.01", "2.02"])
+    _feed(entered_strat, ["2.01", "2.02"], start_ms=TS0 + 4 * BAR_MS + 1_000, position="10")
     assert len(logged) == 1
 
     # σ below the tick and the round-trip fee is raised, not refused.
@@ -312,8 +395,8 @@ def test_minute_return_vol_and_fee_tick_floor(monkeypatch):
     assert logged[-1]["take_profit_source"] == "vol"
 
     # A dollar on one side still needs bars for the omitted side.
-    one = _strategy(mode="momentum", take_profit=Decimal("0.01"), vol_lookback=4)
-    _feed(one, ["1"] * 9 + ["2"])
+    one = _strategy(mode="momentum", take_profit=Decimal("0.01"), vol_lookback=8, lookback=10)
+    _feed(one, ["1"] * 4 + ["2"], step_ms=BAR_MS)
     assert one._side == 0
     assert "one-minute" in (one._last_refusal or "")
 
@@ -323,7 +406,7 @@ def test_minute_return_vol_and_fee_tick_floor(monkeypatch):
         stop_loss=Decimal("0.005"),
         vol_lookback=60,
     )
-    _feed(explicit, ["1"] * 9 + ["2"])
+    _feed(explicit, ["1"] * 9 + ["2"], step_ms=BAR_MS)
     assert explicit._side == 1
     assert explicit._tp_source == "dollar"
     assert explicit._sl_source == "dollar"
@@ -612,7 +695,8 @@ def test_paper_runner_persists_entry_and_blocks_live_send():
     assert runner.tickers == ("KXBRENTFUTURE",)
     runner.strategy._side = 1
     runner.strategy._entry_price = Decimal("0.77")
-    runner.strategy._block_reentry = True
+    runner.strategy._bar_bucket = TS0
+    runner.strategy._blocked_bucket = TS0
     runner.strategy._active_take_profit = Decimal("0.02")
     runner.strategy._active_stop_loss = Decimal("0.01")
     runner.strategy._tp_source = "vol"
@@ -625,7 +709,8 @@ def test_paper_runner_persists_entry_and_blocks_live_send():
     saved = runner._capture_strategy_state()
     runner.strategy._side = 0
     runner.strategy._entry_price = None
-    runner.strategy._block_reentry = False
+    runner.strategy._bar_bucket = None
+    runner.strategy._blocked_bucket = None
     runner.strategy._active_take_profit = None
     runner.strategy._active_stop_loss = None
     runner.strategy._tp_source = None
@@ -638,7 +723,8 @@ def test_paper_runner_persists_entry_and_blocks_live_send():
     runner._restore_strategy_state(saved)
     assert runner.strategy._side == 1
     assert runner.strategy._entry_price == Decimal("0.77")
-    assert runner.strategy._block_reentry is True
+    assert runner.strategy._bar_bucket == TS0
+    assert runner.strategy._blocked_bucket == TS0
     assert runner.strategy._active_take_profit == Decimal("0.02")
     assert runner.strategy._active_stop_loss == Decimal("0.01")
     assert runner.strategy._tp_source == "vol"

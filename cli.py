@@ -483,7 +483,7 @@ def build_parser() -> argparse.ArgumentParser:
     backtest.add_argument(
         "--signal-exit",
         action="store_true",
-        help="commodity_zscore: flatten when |z| falls inside --z-exit (off by default)",
+        help="commodity_zscore: accepted and ignored. An open position is held through z",
     )
 
     paper = sub.add_parser(
@@ -539,7 +539,7 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument(
         "--signal-exit",
         action="store_true",
-        help="commodity_zscore: flatten when |z| falls inside --z-exit (off by default)",
+        help="commodity_zscore: accepted and ignored. An open position is held through z",
     )
 
     validate = sub.add_parser(
@@ -624,7 +624,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--signal-exit",
         action="store_true",
-        help="commodity_zscore: flatten when |z| falls inside --z-exit (off by default)",
+        help="commodity_zscore: accepted and ignored. An open position is held through z",
     )
     run.add_argument(
         "--confirm-prod",

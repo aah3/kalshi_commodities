@@ -503,6 +503,10 @@ class PaperStrategyRunner:
             out["entry_mark_wti"] = _dec_text(getattr(s, "_entry_mark_wti", None))
             out["bar_bucket"] = getattr(s, "_bar_bucket", None)
             out["blocked_bucket"] = getattr(s, "_blocked_bucket", None)
+        if "bar_bucket" not in out and hasattr(s, "_bar_bucket"):
+            out["bar_bucket"] = getattr(s, "_bar_bucket", None)
+        if "blocked_bucket" not in out and hasattr(s, "_blocked_bucket"):
+            out["blocked_bucket"] = getattr(s, "_blocked_bucket", None)
         return out
 
     def _restore_strategy_state(self, data: dict[str, Any]) -> None:
@@ -555,6 +559,13 @@ class PaperStrategyRunner:
             raw_block = data.get("blocked_bucket")
             s._bar_bucket = int(raw_bar) if raw_bar not in (None, "") else None
             s._blocked_bucket = int(raw_block) if raw_block not in (None, "") else None
+        elif hasattr(s, "_bar_bucket") or hasattr(s, "_blocked_bucket"):
+            if hasattr(s, "_bar_bucket") and "bar_bucket" in data:
+                raw_bar = data.get("bar_bucket")
+                s._bar_bucket = int(raw_bar) if raw_bar not in (None, "") else None
+            if hasattr(s, "_blocked_bucket") and "blocked_bucket" in data:
+                raw_block = data.get("blocked_bucket")
+                s._blocked_bucket = int(raw_block) if raw_block not in (None, "") else None
 
     def _install_signals(self) -> None:
         try:
