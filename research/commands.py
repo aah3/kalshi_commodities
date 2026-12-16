@@ -106,6 +106,8 @@ def _spread_kwargs_from_cli(
     momentum: bool,
     take_profit: str | None = None,
     stop_loss: str | None = None,
+    take_profit_pct: str | None = None,
+    stop_loss_pct: str | None = None,
 ) -> dict:
     raw: dict = {}
     if hedge_ratio is not None:
@@ -122,6 +124,10 @@ def _spread_kwargs_from_cli(
         raw["take_profit"] = Decimal(take_profit)
     if stop_loss is not None:
         raw["stop_loss"] = Decimal(stop_loss)
+    if take_profit_pct is not None:
+        raw["take_profit_pct"] = Decimal(take_profit_pct)
+    if stop_loss_pct is not None:
+        raw["stop_loss_pct"] = Decimal(stop_loss_pct)
     if momentum:
         raw["mode"] = "momentum"
     return raw
@@ -179,6 +185,10 @@ async def cmd_backtest(
             z_enter=z_enter,
             z_exit=z_exit,
             momentum=momentum,
+            take_profit=take_profit,
+            stop_loss=stop_loss,
+            take_profit_pct=take_profit_pct,
+            stop_loss_pct=stop_loss_pct,
         )
         if target_contracts is not None and "base_notional_usd" not in strat_kwargs:
             strat_kwargs["target_contracts"] = target_contracts
@@ -340,6 +350,8 @@ async def cmd_paper(
             momentum=momentum,
             take_profit=take_profit,
             stop_loss=stop_loss,
+            take_profit_pct=take_profit_pct,
+            stop_loss_pct=stop_loss_pct,
         )
         if target_contracts is not None and "base_notional_usd" not in strat_kwargs:
             strat_kwargs["target_contracts"] = target_contracts

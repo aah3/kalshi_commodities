@@ -493,6 +493,16 @@ class PaperStrategyRunner:
             out["tp_source"] = getattr(s, "_tp_source", None)
             out["sl_source"] = getattr(s, "_sl_source", None)
             out["entry_vol"] = format(vol, "f") if isinstance(vol, Decimal) else None
+        if hasattr(s, "_entry_spread"):
+            out["entry_spread"] = _dec_text(getattr(s, "_entry_spread"))
+            out["unrealized_spread_pnl"] = _dec_text(getattr(s, "_unrealized_spread_pnl", None))
+            out["spread_notional"] = _dec_text(getattr(s, "_spread_notional", None))
+            out["qty_brent"] = _dec_text(getattr(s, "_qty_brent", None))
+            out["qty_wti"] = _dec_text(getattr(s, "_qty_wti", None))
+            out["entry_mark_brent"] = _dec_text(getattr(s, "_entry_mark_brent", None))
+            out["entry_mark_wti"] = _dec_text(getattr(s, "_entry_mark_wti", None))
+            out["bar_bucket"] = getattr(s, "_bar_bucket", None)
+            out["blocked_bucket"] = getattr(s, "_blocked_bucket", None)
         return out
 
     def _restore_strategy_state(self, data: dict[str, Any]) -> None:
@@ -533,6 +543,18 @@ class PaperStrategyRunner:
             s._tp_source = data.get("tp_source")
             s._sl_source = data.get("sl_source")
             s._entry_vol = Decimal(str(raw_vol)) if raw_vol not in (None, "") else None
+        if hasattr(s, "_entry_spread") and "entry_spread" in data:
+            s._entry_spread = _parse_opt_dec(data.get("entry_spread"))
+            s._unrealized_spread_pnl = _parse_opt_dec(data.get("unrealized_spread_pnl"))
+            s._spread_notional = _parse_opt_dec(data.get("spread_notional"))
+            s._qty_brent = _parse_opt_dec(data.get("qty_brent"))
+            s._qty_wti = _parse_opt_dec(data.get("qty_wti"))
+            s._entry_mark_brent = _parse_opt_dec(data.get("entry_mark_brent"))
+            s._entry_mark_wti = _parse_opt_dec(data.get("entry_mark_wti"))
+            raw_bar = data.get("bar_bucket")
+            raw_block = data.get("blocked_bucket")
+            s._bar_bucket = int(raw_bar) if raw_bar not in (None, "") else None
+            s._blocked_bucket = int(raw_block) if raw_block not in (None, "") else None
 
     def _install_signals(self) -> None:
         try:
@@ -541,6 +563,16 @@ class PaperStrategyRunner:
             loop.add_signal_handler(signal.SIGTERM, self.request_stop)
         except (NotImplementedError, RuntimeError):
             pass
+
+
+def _dec_text(value: Any) -> str | None:
+    return format(value, "f") if isinstance(value, Decimal) else None
+
+
+def _parse_opt_dec(value: Any) -> Decimal | None:
+    if value in (None, ""):
+        return None
+    return Decimal(str(value))
 
 
 def _now_ms() -> int:

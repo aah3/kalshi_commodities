@@ -41,7 +41,16 @@ def build_strategy(name: str, **kwargs) -> Strategy | BrentWtiSpreadStrategy:
 
         allowed = {f.name for f in fields(BrentWtiSpreadConfig)}
         raw = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
-        for dec_key in ("base_notional_usd", "hedge_ratio", "z_enter", "z_exit"):
+        for dec_key in (
+            "base_notional_usd",
+            "hedge_ratio",
+            "z_enter",
+            "z_exit",
+            "take_profit",
+            "stop_loss",
+            "take_profit_pct",
+            "stop_loss_pct",
+        ):
             if dec_key in raw and not isinstance(raw[dec_key], Decimal):
                 raw[dec_key] = Decimal(str(raw[dec_key]))
         # Map common CLI aliases.

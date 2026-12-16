@@ -208,15 +208,86 @@ def commodity_status_view(state: RunnerState) -> dict[str, Any] | None:
     }
 
 
+def spread_status_view(state: RunnerState) -> dict[str, Any] | None:
+    """Fields ``cli.py status`` prints for a brent_wti_spread paper book.
+
+    Side comes from the two leg positions. Entry spread, entry z, current z,
+    unrealized spread PnL, and locked take-profit / stop-loss come from the
+    saved strategy state. Entry fields are null when the book is flat.
+    Unrealized spread PnL is the strategy's mark-to-entry dollar PnL of both
+    legs (the figure compared with the percent exits). If that was not saved,
+    it is the sum of each leg's position × (mark − entry).
+    """
+    if state.strategy != "brent_wti_spread":
+        return None
+    brent = "KXBRENTFUTURE"
+    wti = "KXWTIFUTURE"
+    for ticker in state.tickers:
+        if "BRENT" in ticker:
+            brent = ticker
+        elif "WTI" in ticker:
+            wti = ticker
+    leg_b = state.legs.get(brent)
+    leg_w = state.legs.get(wti)
+    if leg_b is None and leg_w is None:
+        return None
+    pb = leg_b.position if leg_b is not None else _ZERO
+    pw = leg_w.position if leg_w is not None else _ZERO
+    open_book = pb != _ZERO or pw != _ZERO
+    if not open_book:
+        side = "flat"
+    elif pb > 0 and pw <= 0:
+        side = "long_brent_short_wti"
+    elif pb < 0 and pw >= 0:
+        side = "short_brent_long_wti"
+    else:
+        side = "open"
+    saved = state.strategy_state or {}
+    unreal: str | None = None
+    if open_book:
+        unreal = _text(saved.get("unrealized_spread_pnl"))
+        if unreal is None and leg_b is not None and leg_w is not None:
+            pnl = _ZERO
+            priced = True
+            for leg in (leg_b, leg_w):
+                if leg.entry_price is None or leg.mark is None:
+                    priced = False
+                    break
+                pnl += leg.position * (leg.mark - leg.entry_price)
+            if priced:
+                unreal = _dec(pnl)
+    return {
+        "side": side,
+        "entry_spread": _text(saved.get("entry_spread")) if open_book else None,
+        "z_entry": _text(saved.get("entry_z")) if open_book else None,
+        "z": _text(saved.get("current_z")),
+        "unrealized_spread_pnl": unreal if open_book else None,
+        "take_profit": _text(saved.get("active_take_profit")) if open_book else None,
+        "take_profit_pct": _text(saved.get("tp_pct")) if open_book else None,
+        "stop_loss": _text(saved.get("active_stop_loss")) if open_book else None,
+        "stop_loss_pct": _text(saved.get("sl_pct")) if open_book else None,
+    }
+
+
+def _status_views(state: RunnerState) -> dict[str, Any]:
+    extra: dict[str, Any] = {}
+    commodity = commodity_status_view(state)
+    spread = spread_status_view(state)
+    if commodity is not None:
+        extra["commodity"] = commodity
+    if spread is not None:
+        extra["spread"] = spread
+    return extra
+
+
 def save_runner_state(state: RunnerState, state_dir: str | Path) -> Path:
     root = Path(state_dir)
     root.mkdir(parents=True, exist_ok=True)
     state.updated_at = datetime.now(timezone.utc).isoformat()
     path, status_path = state_paths(root)
     payload = state.to_json()
-    view = commodity_status_view(state)
-    if view is not None:
-        payload["commodity"] = view
+    views = _status_views(state)
+    payload.update(views)
     path.write_text(json.dumps(payload, indent=2) + "\n")
     status = {
         "mode": state.mode,
@@ -229,8 +300,7 @@ def save_runner_state(state: RunnerState, state_dir: str | Path) -> Path:
         "updated_at": state.updated_at,
         "notes": state.notes[-5:],
     }
-    if view is not None:
-        status["commodity"] = view
+    status.update(views)
     status_path.write_text(json.dumps(status, indent=2) + "\n")
     return path
 
@@ -264,9 +334,7 @@ def load_status(state_dir: str | Path) -> dict[str, Any] | None:
         "updated_at": state.updated_at,
         "notes": list(state.notes[-5:]),
     }
-    view = commodity_status_view(state)
-    if view is not None:
-        status["commodity"] = view
+    status.update(_status_views(state))
     return status
 
 

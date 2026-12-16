@@ -255,6 +255,30 @@ def _print_commodity_status(block: dict) -> None:
     print(stop_loss)
 
 
+def _print_spread_status(block: dict) -> None:
+    """Print the Brent–WTI hold saved in the runner state. Blank means unset."""
+
+    def cell(key: str) -> str:
+        value = block.get(key)
+        if value is None:
+            return ""
+        return str(value)
+
+    print(f"side={cell('side')}")
+    print(f"entry_spread={cell('entry_spread')}")
+    print(f"z_entry={cell('z_entry')}")
+    print(f"z={cell('z')}")
+    print(f"unrealized_spread_pnl={cell('unrealized_spread_pnl')}")
+    take_profit = f"take_profit={cell('take_profit')}"
+    if block.get("take_profit_pct") not in (None, ""):
+        take_profit += f" pct={block['take_profit_pct']}"
+    print(take_profit)
+    stop_loss = f"stop_loss={cell('stop_loss')}"
+    if block.get("stop_loss_pct") not in (None, ""):
+        stop_loss += f" pct={block['stop_loss_pct']}"
+    print(stop_loss)
+
+
 def cmd_status(*, state_dir: str | None = None) -> int:
     """Print last runner heartbeat snapshot (mode, strategy, positions, last event)."""
     root = default_state_dir(state_dir)
@@ -272,6 +296,9 @@ def cmd_status(*, state_dir: str | None = None) -> int:
     commodity = status.get("commodity")
     if isinstance(commodity, dict):
         _print_commodity_status(commodity)
+    spread = status.get("spread")
+    if isinstance(spread, dict):
+        _print_spread_status(spread)
     print(f"session={status.get('session_action')}")
     print(f"last_event_ts_ms={status.get('last_event_ts_ms')}")
     print(f"updated_at={status.get('updated_at')}")
