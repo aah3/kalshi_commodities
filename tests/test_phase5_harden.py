@@ -193,7 +193,7 @@ def test_risk_parameters_from_fixture():
 def test_validate_research_on_fixture():
     result = run_research_validation(FIXTURE, ticker="KXWTIFUTURE")
     assert result.ok, result.failures
-    assert len(result.reports) == 3
+    assert len(result.reports) >= 3
     names = {r.strategy for r in result.reports}
     assert "funding_carry" in names
     assert "flat" in names

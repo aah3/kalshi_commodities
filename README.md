@@ -20,6 +20,7 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 4 | Done | Order place/cancel/list/fills/reconcile with layered safety gates (no strategy) |
 | data | Done | Read-only JSONL recorder (WS book/ticker, trades, funding, snapshots) |
 | 5 | Done | Research backtest + paper trading (strategies **cannot** send real orders) |
+| 6 | Done | Brent–WTI notional-neutral spread (research/paper only) |
 | 6+ | Not started | Live strategy automation (not in this phase) |
 
 **Default for writes is dry-run.** Live submission requires explicit `--send` (and
@@ -72,13 +73,14 @@ python cli.py record --duration 60
 python cli.py record --tickers KXWTIFUTURE KXBRENTFUTURE --duration 300
 python cli.py backfill-funding --days 30
 
-# Phase 5 — research backtest / paper / validate (NEVER sends orders)
+# Phase 5/6 — research backtest / paper / validate (NEVER sends orders)
 python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
   --data-dir tests/fixtures/backtest_sparse
-python cli.py backtest --strategy funding_carry --ticker KXWTIFUTURE \
-  --data-dir data/prod --start 2026-12-01 --end 2026-12-15
+python cli.py backtest --strategy brent_wti_spread --data-dir tests/fixtures/backtest_sparse \
+  --base-notional 10 --hedge-ratio 1.0
 python cli.py validate-research --data-dir tests/fixtures/backtest_sparse
 python cli.py paper --strategy funding_carry --ticker KXWTIFUTURE --duration 120
+python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
 ```
 
 Order commands live in `margin/order_cli.py`; recorder in `recording/`; research in
@@ -241,11 +243,16 @@ for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["tra
 | `research/validate.py` | `validate-research` harness (carry vs baselines, sparse/weekend) |
 | `research/paper.py` | Live WS paper broker — **never** imports `margin.trading`; `place_order`/`send` forbidden |
 | `research/strategies/funding_carry.py` | WTI/Brent funding carry + Friday flatten overlay |
+| `research/strategies/brent_wti_spread.py` | Brent–WTI notional-neutral spread (mean-reversion / momentum) |
+| `research/multi_engine.py` | Multi-ticker JSONL replay; per-leg fills + portfolio P&L |
+| `research/hedge.py` | Notional-neutral sizing via Phase 3 `margin.sizing` |
+| `research/portfolio.py` | Shared-cash multi-leg sim account + spread risk gates |
 | `research/strategies/baselines.py` | `flat` and `buy_and_hold` for comparison |
 
 **Hard rule:** strategy / paper code returns target positions and simulates fills.
 It must not POST orders. Paper builds Phase 3 dry-run payloads for logging only and
 installs runtime guards that raise if `create_order` / `cancel_order` are touched.
+Multi-leg paper is kill-switch aware (flattens both legs when the sentinel is active).
 
 ### Assumptions & remaining limits
 
@@ -264,7 +271,31 @@ installs runtime guards that raise if `create_order` / `cancel_order` are touche
 - Recorded history may be short — engine tolerates sparse/empty windows and weekend gaps;
   use `tests/fixtures/backtest_sparse` or `backfill-funding` / `data/prod`.
 - Friday flatten (default 30 minutes before 17:00 ET) and session-closed flatten are overlays.
-- No new strategies in the harden pass; research never sends real orders.
+- Research never sends real orders.
+
+### Phase 6 — Brent / WTI spread
+
+Notional-neutral two-leg book (`KXBRENTFUTURE` vs `KXWTIFUTURE`):
+
+- Signal: z-score of underlying $/bbl spread `U_brent − U_wti` (or ratio with
+  `--` / `use_ratio`); default **mean-reversion** fade; `--momentum` follows z.
+- Sizing: Phase 3 `size_from_notional`; `Q_wti` matched so
+  `|Q_b × mark_b| ≈ |Q_w × mark_w| × hedge_ratio` (default **hedge_ratio=1.0**).
+- Friday flatten / weekend session-closed overlay applies to **both** legs.
+- Risk: `max_notional_per_leg`, `max_notional_total`, `max_leg_imbalance_notional`,
+  min liq buffer; **gross IM summed per-leg** — two-leg exchange offsets are
+  **UNVERIFIED LIVE** (`assume_im_offsets=False`).
+- Missing one-leg marks: no new entries; notes recorded; engine does not crash.
+
+```bash
+python cli.py backtest --strategy brent_wti_spread \
+  --data-dir tests/fixtures/backtest_sparse \
+  --base-notional 10 --hedge-ratio 1.0 --lookback 20 --z-enter 2 --z-exit 0.5
+
+python cli.py backtest --strategy brent_wti_spread --data-dir data/prod --momentum
+
+python cli.py paper --strategy brent_wti_spread --duration 120 --base-notional 10
+```
 
 ### Fixture backtest / validation
 

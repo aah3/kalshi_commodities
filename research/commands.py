@@ -12,10 +12,11 @@ from credentials.env_credentials import CredentialError
 from margin.client import MarginNotFoundError
 from research.engine import run_backtest_from_data_dir
 from research.fees import resolve_fee_schedule
-from research.paper import PaperTrader
+from research.multi_engine import run_multi_backtest_from_data_dir
+from research.paper import MultiTickerPaperTrader, PaperTrader
 from research.reports import compare_reports, format_backtest_report
-from research.strategies import build_strategy
-from research.types import FillModelConfig, RiskConfig
+from research.strategies import MULTI_LEG_STRATEGIES, build_strategy
+from research.types import FillModelConfig, SpreadRiskConfig
 from research.validate import format_validation, run_research_validation
 
 
@@ -50,6 +51,31 @@ def _fill_cfg(
     return FillModelConfig(**kwargs)
 
 
+def _spread_kwargs_from_cli(
+    *,
+    hedge_ratio: str | None,
+    base_notional: str | None,
+    lookback: int | None,
+    z_enter: str | None,
+    z_exit: str | None,
+    momentum: bool,
+) -> dict:
+    raw: dict = {}
+    if hedge_ratio is not None:
+        raw["hedge_ratio"] = Decimal(hedge_ratio)
+    if base_notional is not None:
+        raw["base_notional_usd"] = Decimal(base_notional)
+    if lookback is not None:
+        raw["lookback"] = lookback
+    if z_enter is not None:
+        raw["z_enter"] = Decimal(z_enter)
+    if z_exit is not None:
+        raw["z_exit"] = Decimal(z_exit)
+    if momentum:
+        raw["mode"] = "momentum"
+    return raw
+
+
 async def cmd_backtest(
     *,
     strategy: str,
@@ -62,6 +88,12 @@ async def cmd_backtest(
     compare_baselines: bool = True,
     taker_fee: str | None = None,
     slippage_bps: str | None = None,
+    hedge_ratio: str | None = None,
+    base_notional: str | None = None,
+    lookback: int | None = None,
+    z_enter: str | None = None,
+    z_exit: str | None = None,
+    momentum: bool = False,
 ) -> int:
     """
     Replay recorded JSONL through a research strategy.
@@ -78,6 +110,36 @@ async def cmd_backtest(
         return 1
 
     fill_cfg = _fill_cfg(taker_fee=taker_fee, slippage_bps=slippage_bps, data_dir=root)
+    key = strategy.strip().lower().replace("-", "_")
+
+    if key in MULTI_LEG_STRATEGIES:
+        strat_kwargs = _spread_kwargs_from_cli(
+            hedge_ratio=hedge_ratio,
+            base_notional=base_notional,
+            lookback=lookback,
+            z_enter=z_enter,
+            z_exit=z_exit,
+            momentum=momentum,
+        )
+        if target_contracts is not None and "base_notional_usd" not in strat_kwargs:
+            strat_kwargs["target_contracts"] = target_contracts
+        try:
+            strat = build_strategy(key, **strat_kwargs)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        report = run_multi_backtest_from_data_dir(
+            root,
+            strategy=strat,  # type: ignore[arg-type]
+            start=start,
+            end=end,
+            starting_cash=starting_cash,
+            fill_cfg=fill_cfg,
+            spread_risk=SpreadRiskConfig(),
+        )
+        print(format_backtest_report(report))
+        return 0
+
     strat_kwargs: dict = {"ticker": ticker}
     if target_contracts is not None:
         strat_kwargs["target_contracts"] = Decimal(target_contracts)
@@ -123,12 +185,11 @@ async def cmd_validate_research(
     """
     Exercise the hardened engine on recorded data / fixtures.
 
-    Compares funding_carry vs flat / buy_and_hold; asserts sparse/weekend safety.
-    Optional live /margin/risk cross-check when credentials exist.
+    Compares funding_carry vs flat / buy_and_hold; also runs brent_wti_spread
+    when both-leg fixtures exist. Optional live /margin/risk cross-check.
     """
     root = Path(data_dir or config.DATA_DIR)
     if not root.exists():
-        # Prefer fixture when prod data missing (CI / fresh clone).
         fixture = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "backtest_sparse"
         if fixture.exists() and data_dir is None:
             root = fixture
@@ -167,6 +228,12 @@ async def cmd_paper(
     target_contracts: str | None = None,
     taker_fee: str | None = None,
     slippage_bps: str | None = None,
+    hedge_ratio: str | None = None,
+    base_notional: str | None = None,
+    lookback: int | None = None,
+    z_enter: str | None = None,
+    z_exit: str | None = None,
+    momentum: bool = False,
 ) -> int:
     """
     Paper-trade a strategy against live WS. Simulated fills only — no create_order.
@@ -174,6 +241,57 @@ async def cmd_paper(
     creds = _load_creds()
     if isinstance(creds, int):
         return creds
+
+    key = strategy.strip().lower().replace("-", "_")
+    fill_cfg = _fill_cfg(taker_fee=taker_fee, slippage_bps=slippage_bps)
+    out = data_dir or str(Path(config.DATA_DIR) / "paper")
+
+    if key in MULTI_LEG_STRATEGIES:
+        strat_kwargs = _spread_kwargs_from_cli(
+            hedge_ratio=hedge_ratio,
+            base_notional=base_notional,
+            lookback=lookback,
+            z_enter=z_enter,
+            z_exit=z_exit,
+            momentum=momentum,
+        )
+        if target_contracts is not None and "base_notional_usd" not in strat_kwargs:
+            strat_kwargs["target_contracts"] = target_contracts
+        try:
+            strat = build_strategy(key, **strat_kwargs)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        tickers = getattr(strat, "tickers", ("KXBRENTFUTURE", "KXWTIFUTURE"))
+        print(
+            f"paper {key} on {'+'.join(tickers)} starting_cash={starting_cash} "
+            f"fee_source={fill_cfg.fee_source} "
+            f"(SIMULATED fills only — never sends orders; kill-switch aware) → {out}",
+            flush=True,
+        )
+        trader = MultiTickerPaperTrader(
+            strat,
+            creds,
+            tickers=tickers,
+            starting_cash=starting_cash,
+            duration_seconds=duration,
+            data_dir=out,
+            fill_cfg=fill_cfg,
+            spread_risk=SpreadRiskConfig(),
+        )
+        try:
+            report = await trader.run()
+        except MarginNotFoundError as exc:
+            print(
+                f"error: {exc} — energy unsuffixed tickers need KALSHI_ENV=production",
+                file=sys.stderr,
+            )
+            return 1
+        except KeyboardInterrupt:
+            trader.request_stop()
+            return 0
+        print(format_backtest_report(report))
+        return 0
 
     strat_kwargs: dict = {"ticker": ticker}
     if target_contracts is not None:
@@ -185,8 +303,6 @@ async def cmd_paper(
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    fill_cfg = _fill_cfg(taker_fee=taker_fee, slippage_bps=slippage_bps)
-    out = data_dir or str(Path(config.DATA_DIR) / "paper")
     print(
         f"paper {strategy} on {ticker} starting_cash={starting_cash} "
         f"fee_source={fill_cfg.fee_source} "

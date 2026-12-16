@@ -21,6 +21,15 @@ def format_backtest_report(report: BacktestReport) -> str:
         f"sharpe={fmt_decimal(report.sharpe)}",
         f"fee_source={report.fee_source}  risk_source={report.risk_source}",
     ]
+    if report.leg_reports:
+        lines.append("legs:")
+        for leg in report.leg_reports:
+            lines.append(
+                f"  {leg.ticker}: pos={fmt_decimal(leg.position)} mark={fmt_decimal(leg.mark)} "
+                f"rpnl={fmt_decimal(leg.realized_pnl)} upnl={fmt_decimal(leg.unrealized_pnl)} "
+                f"funding_net={fmt_decimal(leg.funding_net)} fees={fmt_decimal(leg.fees)} "
+                f"trades={leg.trade_count} minLiq%={fmt_decimal(leg.min_liquidation_buffer_pct)}"
+            )
     if report.notes:
         lines.append("notes:")
         for n in report.notes:
@@ -29,7 +38,7 @@ def format_backtest_report(report: BacktestReport) -> str:
         lines.append(f"fills ({len(report.fills)}):")
         for f in report.fills[:20]:
             lines.append(
-                f"  {f.ts_ms} {f.side} qty={fmt_decimal(f.quantity)} @ {fmt_decimal(f.price)} "
+                f"  {f.ts_ms} {f.ticker} {f.side} qty={fmt_decimal(f.quantity)} @ {fmt_decimal(f.price)} "
                 f"fee={fmt_decimal(f.fee)} [{f.aggressiveness}] ({f.reason})"
             )
         if len(report.fills) > 20:
