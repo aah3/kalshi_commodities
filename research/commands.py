@@ -62,6 +62,8 @@ def _signal_kwargs_from_cli(
     vol_lookback: int | None = None,
     stop_vol_mult: str | None = None,
     take_profit_vol_mult: str | None = None,
+    take_profit_pct: str | None = None,
+    stop_loss_pct: str | None = None,
 ) -> dict:
     """Shared z-score / TP / SL flags. Unknown keys are dropped per strategy."""
     raw: dict = {}
@@ -81,6 +83,10 @@ def _signal_kwargs_from_cli(
         raw["stop_vol_mult"] = Decimal(stop_vol_mult)
     if take_profit_vol_mult is not None:
         raw["take_profit_vol_mult"] = Decimal(take_profit_vol_mult)
+    if take_profit_pct is not None:
+        raw["take_profit_pct"] = Decimal(take_profit_pct)
+    if stop_loss_pct is not None:
+        raw["stop_loss_pct"] = Decimal(stop_loss_pct)
     if momentum:
         raw["mode"] = "momentum"
         raw["momentum"] = True
@@ -141,6 +147,8 @@ async def cmd_backtest(
     vol_lookback: int | None = None,
     stop_vol_mult: str | None = None,
     take_profit_vol_mult: str | None = None,
+    take_profit_pct: str | None = None,
+    stop_loss_pct: str | None = None,
 ) -> int:
     """
     Replay recorded JSONL through a research strategy.
@@ -202,8 +210,11 @@ async def cmd_backtest(
             vol_lookback=vol_lookback,
             stop_vol_mult=stop_vol_mult,
             take_profit_vol_mult=take_profit_vol_mult,
+            take_profit_pct=take_profit_pct,
+            stop_loss_pct=stop_loss_pct,
         )
     )
+    strat_kwargs.setdefault("taker_fee_rate", fill_cfg.taker_fee_rate)
 
     names = [strategy]
     if compare_baselines and strategy not in ("flat", "buy_and_hold"):
@@ -299,6 +310,8 @@ async def cmd_paper(
     vol_lookback: int | None = None,
     stop_vol_mult: str | None = None,
     take_profit_vol_mult: str | None = None,
+    take_profit_pct: str | None = None,
+    stop_loss_pct: str | None = None,
 ) -> int:
     """
     Paper-trade a strategy against live WS. Simulated fills only — no create_order.
@@ -375,8 +388,11 @@ async def cmd_paper(
             vol_lookback=vol_lookback,
             stop_vol_mult=stop_vol_mult,
             take_profit_vol_mult=take_profit_vol_mult,
+            take_profit_pct=take_profit_pct,
+            stop_loss_pct=stop_loss_pct,
         )
     )
+    strat_kwargs.setdefault("taker_fee_rate", fill_cfg.taker_fee_rate)
     try:
         strat = build_strategy(strategy, **strat_kwargs)
     except ValueError as exc:
