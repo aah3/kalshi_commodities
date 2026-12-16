@@ -64,6 +64,7 @@ def _signal_kwargs_from_cli(
     take_profit_vol_mult: str | None = None,
     take_profit_pct: str | None = None,
     stop_loss_pct: str | None = None,
+    signal_exit: bool = False,
 ) -> dict:
     """Shared z-score / TP / SL flags. Unknown keys are dropped per strategy."""
     raw: dict = {}
@@ -87,6 +88,8 @@ def _signal_kwargs_from_cli(
         raw["take_profit_pct"] = Decimal(take_profit_pct)
     if stop_loss_pct is not None:
         raw["stop_loss_pct"] = Decimal(stop_loss_pct)
+    if signal_exit:
+        raw["signal_exit"] = True
     if momentum:
         raw["mode"] = "momentum"
         raw["momentum"] = True
@@ -149,6 +152,7 @@ async def cmd_backtest(
     take_profit_vol_mult: str | None = None,
     take_profit_pct: str | None = None,
     stop_loss_pct: str | None = None,
+    signal_exit: bool = False,
 ) -> int:
     """
     Replay recorded JSONL through a research strategy.
@@ -212,6 +216,7 @@ async def cmd_backtest(
             take_profit_vol_mult=take_profit_vol_mult,
             take_profit_pct=take_profit_pct,
             stop_loss_pct=stop_loss_pct,
+            signal_exit=signal_exit,
         )
     )
     strat_kwargs.setdefault("taker_fee_rate", fill_cfg.taker_fee_rate)
@@ -312,6 +317,7 @@ async def cmd_paper(
     take_profit_vol_mult: str | None = None,
     take_profit_pct: str | None = None,
     stop_loss_pct: str | None = None,
+    signal_exit: bool = False,
 ) -> int:
     """
     Paper-trade a strategy against live WS. Simulated fills only — no create_order.
@@ -390,6 +396,7 @@ async def cmd_paper(
             take_profit_vol_mult=take_profit_vol_mult,
             take_profit_pct=take_profit_pct,
             stop_loss_pct=stop_loss_pct,
+            signal_exit=signal_exit,
         )
     )
     strat_kwargs.setdefault("taker_fee_rate", fill_cfg.taker_fee_rate)

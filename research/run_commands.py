@@ -44,6 +44,7 @@ def _strategy_kwargs(
     take_profit_vol_mult: str | None = None,
     take_profit_pct: str | None = None,
     stop_loss_pct: str | None = None,
+    signal_exit: bool = False,
 ) -> dict:
     raw: dict = {"ticker": ticker}
     if target_contracts is not None:
@@ -72,6 +73,8 @@ def _strategy_kwargs(
         raw["take_profit_pct"] = Decimal(take_profit_pct)
     if stop_loss_pct is not None:
         raw["stop_loss_pct"] = Decimal(stop_loss_pct)
+    if signal_exit:
+        raw["signal_exit"] = True
     if momentum:
         raw["mode"] = "momentum"
         raw["momentum"] = True
@@ -118,6 +121,7 @@ async def cmd_run(
     take_profit_vol_mult: str | None = None,
     take_profit_pct: str | None = None,
     stop_loss_pct: str | None = None,
+    signal_exit: bool = False,
 ) -> int:
     """
     Long-running strategy process.
@@ -160,6 +164,7 @@ async def cmd_run(
         take_profit_vol_mult=take_profit_vol_mult,
         take_profit_pct=take_profit_pct,
         stop_loss_pct=stop_loss_pct,
+        signal_exit=signal_exit,
     )
 
     if mode == "live":

@@ -476,6 +476,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="commodity_zscore: take-profit = this × vol, dollars per API contract (default 2)",
     )
+    backtest.add_argument(
+        "--signal-exit",
+        action="store_true",
+        help="commodity_zscore: flatten when |z| falls inside --z-exit (off by default)",
+    )
 
     paper = sub.add_parser(
         "paper",
@@ -526,6 +531,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--take-profit-vol-mult",
         default=None,
         help="Take-profit multiplier on realized vol (default 2)",
+    )
+    paper.add_argument(
+        "--signal-exit",
+        action="store_true",
+        help="commodity_zscore: flatten when |z| falls inside --z-exit (off by default)",
     )
 
     validate = sub.add_parser(
@@ -606,6 +616,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--take-profit-vol-mult",
         default=None,
         help="Take-profit multiplier on realized vol (default 2)",
+    )
+    run.add_argument(
+        "--signal-exit",
+        action="store_true",
+        help="commodity_zscore: flatten when |z| falls inside --z-exit (off by default)",
     )
     run.add_argument(
         "--confirm-prod",
@@ -712,6 +727,7 @@ def main(argv: list[str] | None = None) -> int:
                 take_profit_vol_mult=args.take_profit_vol_mult,
                 take_profit_pct=args.take_profit_pct,
                 stop_loss_pct=args.stop_loss_pct,
+                signal_exit=args.signal_exit,
             )
         )
     if args.command == "paper":
@@ -739,6 +755,7 @@ def main(argv: list[str] | None = None) -> int:
                     take_profit_vol_mult=args.take_profit_vol_mult,
                     take_profit_pct=args.take_profit_pct,
                     stop_loss_pct=args.stop_loss_pct,
+                    signal_exit=args.signal_exit,
                 )
             )
         except KeyboardInterrupt:
@@ -779,6 +796,7 @@ def main(argv: list[str] | None = None) -> int:
                     take_profit_vol_mult=args.take_profit_vol_mult,
                     take_profit_pct=args.take_profit_pct,
                     stop_loss_pct=args.stop_loss_pct,
+                    signal_exit=args.signal_exit,
                 )
             )
         except KeyboardInterrupt:

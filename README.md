@@ -315,8 +315,8 @@ name the host does not offer still fails on the existing
 `GET /margin/markets/{ticker}` 404 (demo does not list these contracts).
 
 Default mode is **mean-reversion** (fade the price z-score). `--momentum` follows
-it. Exits: take-profit, stop-loss, signal flip, `|z|` back inside `--z-exit`,
-and the Friday 17:00 ET flatten (30 minutes).
+it. Exits: take-profit, stop-loss, signal flip, halt, and the Friday 17:00 ET flatten (30 minutes).
+Signal exit (`|z|` inside `--z-exit`) is off by default; `--signal-exit` turns that flatten back on.
 
 Exit distances lock at entry in **dollars per API contract** (the Kalshi price:
 WTI near $77/bbl is about `0.77`, so `0.01` is $0.01 of API price). Each side
