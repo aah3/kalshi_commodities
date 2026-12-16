@@ -1,0 +1,227 @@
+"""Persist paper-runner positions, cash, and fills so a restart can resume.
+
+No live orders. Status file is also what ``cli.py status`` reads.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from research.account import SimAccount
+from research.portfolio import PortfolioAccount
+
+_ZERO = Decimal("0")
+
+
+def _dec(value: Decimal | None) -> str | None:
+    if value is None:
+        return None
+    return format(value, "f")
+
+
+def _parse_dec(value: Any) -> Decimal | None:
+    if value is None or value == "":
+        return None
+    return Decimal(str(value))
+
+
+@dataclass
+class LegSnapshot:
+    ticker: str
+    cash: Decimal
+    position: Decimal
+    entry_price: Decimal | None
+    mark: Decimal | None
+    realized_pnl: Decimal
+    fees: Decimal
+    funding_paid: Decimal
+    funding_received: Decimal
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "ticker": self.ticker,
+            "cash": _dec(self.cash),
+            "position": _dec(self.position),
+            "entry_price": _dec(self.entry_price),
+            "mark": _dec(self.mark),
+            "realized_pnl": _dec(self.realized_pnl),
+            "fees": _dec(self.fees),
+            "funding_paid": _dec(self.funding_paid),
+            "funding_received": _dec(self.funding_received),
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> LegSnapshot:
+        return cls(
+            ticker=str(data["ticker"]),
+            cash=_parse_dec(data.get("cash")) or _ZERO,
+            position=_parse_dec(data.get("position")) or _ZERO,
+            entry_price=_parse_dec(data.get("entry_price")),
+            mark=_parse_dec(data.get("mark")),
+            realized_pnl=_parse_dec(data.get("realized_pnl")) or _ZERO,
+            fees=_parse_dec(data.get("fees")) or _ZERO,
+            funding_paid=_parse_dec(data.get("funding_paid")) or _ZERO,
+            funding_received=_parse_dec(data.get("funding_received")) or _ZERO,
+        )
+
+    @classmethod
+    def from_account(cls, acct: SimAccount) -> LegSnapshot:
+        return cls(
+            ticker=acct.ticker,
+            cash=acct.cash,
+            position=acct.position,
+            entry_price=acct.entry_price,
+            mark=acct.mark,
+            realized_pnl=acct.realized_pnl,
+            fees=acct.fees_paid,
+            funding_paid=acct.funding_paid,
+            funding_received=acct.funding_received,
+        )
+
+    def apply(self, acct: SimAccount) -> None:
+        acct.cash = self.cash
+        acct.position = self.position
+        acct.entry_price = self.entry_price
+        acct.mark = self.mark
+        acct.realized_pnl = self.realized_pnl
+        acct.fees_paid = self.fees
+        acct.funding_paid = self.funding_paid
+        acct.funding_received = self.funding_received
+        if self.mark is not None:
+            acct.set_mark(self.mark)
+
+
+@dataclass
+class RunnerState:
+    strategy: str
+    mode: str
+    tickers: tuple[str, ...]
+    starting_cash: Decimal
+    legs: dict[str, LegSnapshot]
+    fills: list[dict[str, Any]] = field(default_factory=list)
+    last_event_ts_ms: int | None = None
+    updated_at: str = ""
+    session_action: str = ""
+    notes: list[str] = field(default_factory=list)
+    strategy_state: dict[str, Any] = field(default_factory=dict)
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "schema_version": 1,
+            "strategy": self.strategy,
+            "mode": self.mode,
+            "tickers": list(self.tickers),
+            "starting_cash": _dec(self.starting_cash),
+            "legs": {t: leg.to_json() for t, leg in self.legs.items()},
+            "fills": self.fills[-200:],
+            "last_event_ts_ms": self.last_event_ts_ms,
+            "updated_at": self.updated_at or datetime.now(timezone.utc).isoformat(),
+            "session_action": self.session_action,
+            "notes": self.notes[-20:],
+            "strategy_state": self.strategy_state,
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> RunnerState:
+        legs_raw = data.get("legs") or {}
+        legs = {t: LegSnapshot.from_json(snap) for t, snap in legs_raw.items()}
+        return cls(
+            strategy=str(data.get("strategy") or ""),
+            mode=str(data.get("mode") or "paper"),
+            tickers=tuple(data.get("tickers") or ()),
+            starting_cash=_parse_dec(data.get("starting_cash")) or _ZERO,
+            legs=legs,
+            fills=list(data.get("fills") or []),
+            last_event_ts_ms=data.get("last_event_ts_ms"),
+            updated_at=str(data.get("updated_at") or ""),
+            session_action=str(data.get("session_action") or ""),
+            notes=list(data.get("notes") or []),
+            strategy_state=dict(data.get("strategy_state") or {}),
+        )
+
+
+def state_paths(state_dir: str | Path) -> tuple[Path, Path]:
+    root = Path(state_dir)
+    return root / "state.json", root / "status.json"
+
+
+def save_runner_state(state: RunnerState, state_dir: str | Path) -> Path:
+    root = Path(state_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    state.updated_at = datetime.now(timezone.utc).isoformat()
+    path, status_path = state_paths(root)
+    payload = state.to_json()
+    path.write_text(json.dumps(payload, indent=2) + "\n")
+    status = {
+        "mode": state.mode,
+        "strategy": state.strategy,
+        "tickers": list(state.tickers),
+        "positions": {t: leg.to_json()["position"] for t, leg in state.legs.items()},
+        "cash": _dec(sum((leg.cash for leg in state.legs.values()), _ZERO)),
+        "last_event_ts_ms": state.last_event_ts_ms,
+        "session_action": state.session_action,
+        "updated_at": state.updated_at,
+        "notes": state.notes[-5:],
+    }
+    status_path.write_text(json.dumps(status, indent=2) + "\n")
+    return path
+
+
+def load_runner_state(state_dir: str | Path) -> RunnerState | None:
+    path, _ = state_paths(state_dir)
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict):
+        return None
+    return RunnerState.from_json(data)
+
+
+def load_status(state_dir: str | Path) -> dict[str, Any] | None:
+    _, status_path = state_paths(state_dir)
+    if status_path.exists():
+        data = json.loads(status_path.read_text())
+        return data if isinstance(data, dict) else None
+    state = load_runner_state(state_dir)
+    if state is None:
+        return None
+    return {
+        "mode": state.mode,
+        "strategy": state.strategy,
+        "tickers": list(state.tickers),
+        "positions": {t: format(leg.position, "f") for t, leg in state.legs.items()},
+        "last_event_ts_ms": state.last_event_ts_ms,
+        "session_action": state.session_action,
+        "updated_at": state.updated_at,
+    }
+
+
+def snapshot_account(acct: SimAccount) -> LegSnapshot:
+    return LegSnapshot.from_account(acct)
+
+
+def snapshot_portfolio(port: PortfolioAccount) -> dict[str, LegSnapshot]:
+    return {t: LegSnapshot.from_account(leg) for t, leg in port.legs.items()}
+
+
+def fills_to_json(fills: list[Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for f in fills[-200:]:
+        out.append(
+            {
+                "ts_ms": f.ts_ms,
+                "ticker": f.ticker,
+                "side": f.side,
+                "quantity": _dec(f.quantity),
+                "price": _dec(f.price),
+                "fee": _dec(f.fee),
+                "reason": f.reason,
+                "is_paper": f.is_paper,
+            }
+        )
+    return out

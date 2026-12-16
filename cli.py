@@ -39,6 +39,7 @@ from margin.ws import MarginWebSocket
 from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_order_parsers
 from recording.commands import cmd_backfill_funding, cmd_record
 from research.commands import cmd_backtest, cmd_paper, cmd_validate_research
+from research.run_commands import cmd_run, cmd_status
 
 
 def _load_creds() -> CredentialManager | int:
@@ -476,6 +477,47 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional read-only cross-check vs GET /margin/risk + positions (needs keys)",
     )
 
+    run = sub.add_parser(
+        "run",
+        help="Long-running funding_carry or brent_wti_spread (default paper; live is gated)",
+    )
+    run.add_argument("--strategy", required=True, choices=("funding_carry", "brent_wti_spread"))
+    run.add_argument(
+        "--mode",
+        default="paper",
+        choices=("paper", "live"),
+        help="paper (default, never sends) or live (requires --confirm-prod and KALSHI_ALLOW_PROD_ORDERS=1)",
+    )
+    run.add_argument("--ticker", default="KXWTIFUTURE", help="funding_carry ticker")
+    run.add_argument("--starting-cash", default="1000")
+    run.add_argument("--state-dir", default=None, help="Paper/live state dir (default: DATA_DIR/runner)")
+    run.add_argument("--heartbeat", type=float, default=30.0, help="Heartbeat log interval seconds")
+    run.add_argument("--target-contracts", default=None)
+    run.add_argument("--hedge-ratio", default=None)
+    run.add_argument("--base-notional", default=None)
+    run.add_argument("--lookback", type=int, default=None)
+    run.add_argument("--z-enter", default=None)
+    run.add_argument("--z-exit", default=None)
+    run.add_argument("--momentum", action="store_true")
+    run.add_argument(
+        "--confirm-prod",
+        action="store_true",
+        help="Required for --mode live (with KALSHI_ALLOW_PROD_ORDERS=1). Not used by paper.",
+    )
+    run.add_argument(
+        "--cancel-on-exit",
+        action="store_true",
+        help="Live only: cancel resting orders on SIGINT/SIGTERM",
+    )
+    run.add_argument(
+        "--no-flatten-on-exit",
+        action="store_true",
+        help="Paper only: do not simulate a flatten on shutdown",
+    )
+
+    status = sub.add_parser("status", help="Show runner mode, strategy, positions, last event")
+    status.add_argument("--state-dir", default=None)
+
     register_order_parsers(sub)
     return parser
 
@@ -588,6 +630,32 @@ def main(argv: list[str] | None = None) -> int:
                 live_risk_check=args.live_risk_check,
             )
         )
+    if args.command == "run":
+        try:
+            return asyncio.run(
+                cmd_run(
+                    strategy=args.strategy,
+                    mode=args.mode,
+                    ticker=args.ticker,
+                    starting_cash=args.starting_cash,
+                    state_dir=args.state_dir,
+                    confirm_prod=args.confirm_prod,
+                    cancel_on_exit=args.cancel_on_exit,
+                    flatten_on_exit=not args.no_flatten_on_exit,
+                    heartbeat=args.heartbeat,
+                    target_contracts=args.target_contracts,
+                    hedge_ratio=args.hedge_ratio,
+                    base_notional=args.base_notional,
+                    lookback=args.lookback,
+                    z_enter=args.z_enter,
+                    z_exit=args.z_exit,
+                    momentum=args.momentum,
+                )
+            )
+        except KeyboardInterrupt:
+            return 0
+    if args.command == "status":
+        return cmd_status(state_dir=args.state_dir)
     parser.error(f"unknown command: {args.command}")
     return 2
 
