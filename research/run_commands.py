@@ -15,8 +15,8 @@ from research.live_gates import LiveGateError, require_live_runner_gates
 from research.runner_state import load_status
 
 RUNNER_STRATEGIES = ("funding_carry", "brent_wti_spread", "commodity_zscore")
-# Research/paper only — the live runner must not place orders for this strategy.
-PAPER_ONLY_STRATEGIES = frozenset({"commodity_zscore"})
+# Empty: commodity_zscore may run live behind the same gates as the other runners.
+PAPER_ONLY_STRATEGIES: frozenset[str] = frozenset()
 
 
 def _load_creds() -> CredentialManager | int:
@@ -197,6 +197,7 @@ async def cmd_run(
                 strategy_kwargs=kwargs,
                 heartbeat_seconds=heartbeat,
                 cancel_on_exit=cancel_on_exit,
+                flatten_on_exit=flatten_on_exit,
             )
         except MarginNotFoundError as exc:
             print(f"error: {exc}", file=sys.stderr)

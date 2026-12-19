@@ -1,8 +1,10 @@
 """
-Single-commodity price z-score strategy (research / paper only).
+Single-commodity price z-score strategy.
 
 One ticker at a time — not the Brent–WTI pair. Mean-reversion fades the
-contract's own API price; momentum follows it. Never sends orders.
+contract's own API price; momentum follows it. This module returns target
+positions only and never sends orders. The live runner may work those
+targets after the usual production gates.
 
 Signal is the z-score of that API price on **1-minute marks** (last mark in
 each 60s bucket), not every tick. ``lookback`` is that many minute bars

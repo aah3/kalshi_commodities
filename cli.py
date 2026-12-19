@@ -561,7 +561,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = sub.add_parser(
         "run",
-        help="Long-running strategy (default paper; live is gated; commodity_zscore is paper-only)",
+        help="Long-running strategy (default paper; live is gated)",
     )
     run.add_argument(
         "--strategy",
@@ -639,7 +639,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--no-flatten-on-exit",
         action="store_true",
-        help="Paper only: do not simulate a flatten on shutdown",
+        help="Do not flatten an open position on SIGINT/SIGTERM",
     )
 
     status = sub.add_parser(
