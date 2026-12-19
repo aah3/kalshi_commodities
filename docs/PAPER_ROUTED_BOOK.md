@@ -66,6 +66,10 @@ A later bug fix stopped treating crash days as bullish and let inventory
 surprise trade. Re-scored numbers are in [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md).
 Calibration is still weak.
 
+The expert and quiet-week rebuild is in
+[`EXPERT_QUIET_REBUILD.md`](EXPERT_QUIET_REBUILD.md). After that rebuild the
+paper book is flatter and lost less on this tape. Calibration is still weak.
+
 ## Exit gate
 
 The paper process is stable and assessments are scored. No live orders were

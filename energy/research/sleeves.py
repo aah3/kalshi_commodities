@@ -25,9 +25,13 @@ def momentum_target(
     shock: bool,
     fast: int = 5,
     slow: int = 20,
+    spread: Decimal | None = None,
 ) -> tuple[Decimal, str]:
     if len(closes) <= slow:
         return _ZERO, "warmup"
+    confirming = spread is not None and spread >= Decimal("8")
+    if not shock and not confirming:
+        return _ZERO, "quiet_flat"
     ret_slow = closes[-1] / closes[-1 - slow] - Decimal("1")
     ret_fast = closes[-1] / closes[-1 - fast] - Decimal("1")
     if ret_slow > 0 and ret_fast > 0:
@@ -46,7 +50,7 @@ def momentum_target(
         if d1 == 0 or d2 == 0 or (d1 > 0) != (direction > 0) or (d2 > 0) != (direction > 0):
             return _ZERO, "shock_confirmation_only"
         return direction * unit * Decimal("0.35"), "shock_momentum_haircut"
-    return direction * unit, reason
+    return direction * unit, "spread_confirmed_momentum"
 
 
 def spread_target(
@@ -126,8 +130,9 @@ def hourly_momentum_target(
     *,
     unit: Decimal,
     shock: bool,
+    spread: Decimal | None = None,
 ) -> tuple[Decimal, str]:
-    return momentum_target(closes, unit=unit, shock=shock, fast=6, slow=24)
+    return momentum_target(closes, unit=unit, shock=shock, fast=6, slow=24, spread=spread)
 
 
 def sleeve_catalog() -> dict[str, dict[str, Any]]:

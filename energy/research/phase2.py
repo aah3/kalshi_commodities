@@ -37,5 +37,6 @@ def run_phase2_study(
         "Funding harvest uses recorded Kalshi funding when present; otherwise it stays flat.",
         "Hourly momentum needs recorder bars; daily FRED history cannot score it.",
         "A sleeve that only matches long-oil beta in a war year is not an edge.",
+        "Slow momentum stays flat in a quiet week unless Brent-WTI is at least $8 wide.",
     ]
     return report

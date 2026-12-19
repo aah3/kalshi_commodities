@@ -15,7 +15,8 @@ Agents interpret data. They do not trade.
 - `citations`: snapshot fields and headline URLs
 
 The pricing-gap field is the Iran-war lesson: a jump can be real and still
-incomplete if freight, exports, and the curve keep tightening.
+incomplete if Brent–WTI keeps widening. US crude stocks did not confirm that
+shock. A quiet tape without Brent–WTI confirmation stays flat.
 
 ## News analyst
 

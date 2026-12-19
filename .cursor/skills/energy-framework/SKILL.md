@@ -35,9 +35,9 @@ pytest -q
 
 - `energy/data/` free API connectors and history ingest
 - `energy/research/` event studies and costed backtests
-- `energy/features/regime.py` regime
+- `energy/features/regime.py` regime; Brent–WTI confirms, US stocks do not
 - `energy/agents/` oil expert
-- `energy/strategies/router.py` sleeve selection
+- `energy/strategies/router.py` sleeve selection; quiet weeks without Brent–WTI stay flat
 - `energy/paper/` briefing, paper book, calibration, review log
 - `energy/execution/` dry-run intents, gates, fill compare, kill drill, risk report
 - `energy/venues/` adapters

@@ -18,6 +18,8 @@ SHOCK_KEYWORDS = (
     "spr release",
     "force majeure",
 )
+SPREAD_CONFIRM = 8.0
+SPREAD_WIDEN = 1.5
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,8 @@ class RegimeState:
     inventory_wow: float | None
     news_shock_hits: int
     reasons: tuple[str, ...]
+    spread_change: float | None = None
+    spread_confirming: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -43,6 +47,12 @@ def detect_regime(snapshot: MarketSnapshot) -> RegimeState:
     brent_change = None
     if snapshot.brent and snapshot.brent.get("change") is not None:
         brent_change = float(snapshot.brent["change"])
+    wti_change = None
+    if snapshot.wti and snapshot.wti.get("change") is not None:
+        wti_change = float(snapshot.wti["change"])
+    spread_change = None
+    if brent_change is not None and wti_change is not None:
+        spread_change = round(brent_change - wti_change, 4)
 
     inventory_wow = None
     crude = (snapshot.inventories or {}).get("series", {}).get("us_crude_ex_spr", {})
@@ -64,13 +74,23 @@ def detect_regime(snapshot: MarketSnapshot) -> RegimeState:
         shock = True
         reasons.append(f"{shock_hits} shock headlines")
 
-    tight = False
-    if inventory_wow is not None and inventory_wow <= -2000:
-        tight = True
-        reasons.append(f"US crude draw {inventory_wow:.0f} kbbl")
-    if spread is not None and spread >= 8.0:
-        tight = True
+    # Phase 1: Brent-WTI confirmed the grind. US stocks did not.
+    spread_confirming = False
+    if spread is not None and spread >= SPREAD_CONFIRM:
+        spread_confirming = True
         reasons.append(f"Brent-WTI {spread:.2f} wide")
+    elif (
+        spread is not None
+        and spread >= 6.0
+        and spread_change is not None
+        and spread_change >= SPREAD_WIDEN
+    ):
+        spread_confirming = True
+        reasons.append(f"Brent-WTI widened {spread_change:.2f} to {spread:.2f}")
+    if inventory_wow is not None:
+        reasons.append(f"US crude wow {inventory_wow:.0f} kbbl; not Gulf confirmation")
+
+    tight = spread_confirming
 
     if shock:
         name = "shock"
@@ -78,7 +98,7 @@ def detect_regime(snapshot: MarketSnapshot) -> RegimeState:
         name = "tight"
     else:
         name = "quiet"
-        reasons.append("no shock or tightness trigger")
+        reasons.append("no shock or Brent-WTI confirmation")
 
     return RegimeState(
         name=name,
@@ -89,6 +109,8 @@ def detect_regime(snapshot: MarketSnapshot) -> RegimeState:
         inventory_wow=inventory_wow,
         news_shock_hits=shock_hits,
         reasons=tuple(reasons),
+        spread_change=spread_change,
+        spread_confirming=spread_confirming,
     )
 
 

@@ -19,13 +19,19 @@ def assess_with_rules(snapshot: MarketSnapshot, regime: RegimeState) -> OilAsses
     if regime.brent_wti is not None:
         citations.append(f"Brent-WTI {regime.brent_wti:.2f}")
         drivers.append(f"Brent-WTI spread is {regime.brent_wti:.2f}")
+    if regime.spread_change is not None:
+        drivers.append(f"Brent-WTI daily change {regime.spread_change:.2f}")
     if regime.inventory_wow is not None:
         citations.append(f"US crude wow {regime.inventory_wow:.0f}")
-        drivers.append(f"US commercial crude weekly change {regime.inventory_wow:.0f}")
+        drivers.append(
+            f"US commercial crude weekly change {regime.inventory_wow:.0f}; "
+            "Phase 1 stocks did not confirm the Gulf shock"
+        )
     if regime.news_shock_hits:
         drivers.append(f"{regime.news_shock_hits} shock-tagged headlines")
         citations.append("GDELT/news shock keywords")
 
+    confirming = bool(regime.spread_confirming or regime.tight)
     bias = "neutral"
     pricing_gap = "unclear"
     posture = "flat"
@@ -33,49 +39,45 @@ def assess_with_rules(snapshot: MarketSnapshot, regime: RegimeState) -> OilAsses
     horizon = 5
     change = regime.brent_change
     down_shock = change is not None and change <= -SHOCK_DOLLARS
+    up_shock = bool(regime.shock and (change is None or change > 0))
 
-    if down_shock and regime.tight:
+    if down_shock and confirming:
         bias = "neutral"
         pricing_gap = "unclear"
         posture = "flat"
         confidence = 0.4
-        risks.append("Down shock while tightness proxies are still on")
-        drivers.append("Crash day with Brent-WTI or inventory tightness still present")
-    elif down_shock and not regime.tight:
+        risks.append("Down shock while Brent-WTI still confirms a seaborne premium")
+        drivers.append("Crash day with Brent-WTI confirmation still on")
+    elif down_shock and not confirming:
         bias = "bearish"
         pricing_gap = "overpriced_premium"
         posture = "fade_premium"
         confidence = 0.45
         risks.append("Premium unwinds can reverse on a single tanker headline")
-        drivers.append("Down shock without confirming tightness")
-    elif regime.shock and regime.tight:
+        drivers.append("Down shock after Brent-WTI confirmation faded")
+    elif up_shock and confirming:
         bias = "bullish"
         pricing_gap = "underpriced_scarcity"
         posture = "long_prompt"
         confidence = 0.55
-        drivers.append("Shock headlines coincide with tightness proxies")
+        drivers.append("Up shock with Brent-WTI confirmation; first jump can still be incomplete")
         risks.append("First headline jumps often reverse if flows are intact")
-    elif regime.shock and not regime.tight:
+    elif regime.shock and not confirming:
         bias = "neutral"
         pricing_gap = "unclear"
         posture = "flat"
         confidence = 0.4
-        risks.append("Shock without confirming inventories or diffs")
-    elif regime.tight and (change or 0) > 0:
-        bias = "bullish"
-        pricing_gap = "underpriced_scarcity"
-        posture = "long_prompt"
-        confidence = 0.5
-    elif change is not None and change <= -SHOCK_DOLLARS and not regime.tight:
-        bias = "bearish"
-        pricing_gap = "overpriced_premium"
-        posture = "fade_premium"
-        confidence = 0.45
-        risks.append("Premium unwinds can reverse on a single tanker headline")
-    elif regime.brent_wti is not None and abs(regime.brent_wti) >= 8:
-        posture = "relative_value"
+        risks.append("Shock without Brent-WTI confirmation")
+    elif confirming and not regime.shock:
+        bias = "neutral"
         pricing_gap = "unclear"
-        confidence = 0.4
+        posture = "relative_value"
+        confidence = 0.45
+        drivers.append("Quiet session with Brent-WTI still wide; prefer relative value over a fresh long")
+        risks.append("Wide Brent-WTI can persist after the directional grind ends")
+    else:
+        drivers.append("Quiet tape without Brent-WTI confirmation")
+        risks.append("No seaborne confirmation; stay flat")
 
     if snapshot.errors:
         risks.append("Snapshot errors: " + "; ".join(snapshot.errors[:4]))
@@ -86,8 +88,9 @@ def assess_with_rules(snapshot: MarketSnapshot, regime: RegimeState) -> OilAsses
             pricing_gap = "unclear"
 
     invalidation = (
-        "Flatten if physical confirmation fails, freight/news intensity fades, "
-        "or Brent reverses through the prior session range."
+        "Flatten if Brent-WTI confirmation fails, freight/news intensity fades, "
+        "or Brent reverses through the prior session range. US stock draws alone "
+        "do not keep a long open."
     )
     summary = (
         f"Regime {regime.name}. Bias {bias}. Pricing gap {pricing_gap}. "

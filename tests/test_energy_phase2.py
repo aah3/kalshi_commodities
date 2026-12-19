@@ -69,7 +69,13 @@ def test_friday_flatten_and_weekend_gap():
 def test_shock_momentum_requires_confirmation():
     closes = [Decimal(str(70 + i)) for i in range(21)]
     target, reason = momentum_target(closes, unit=Decimal("10"), shock=False)
-    assert target == Decimal("10")
+    assert target == Decimal("0")
+    assert reason == "quiet_flat"
+    confirmed, confirmed_reason = momentum_target(
+        closes, unit=Decimal("10"), shock=False, spread=Decimal("9")
+    )
+    assert confirmed == Decimal("10")
+    assert confirmed_reason == "spread_confirmed_momentum"
     shock_closes = closes[:-1] + [closes[-1] - Decimal("4")]
     target, reason = momentum_target(shock_closes, unit=Decimal("10"), shock=True)
     assert target == Decimal("0")
@@ -131,4 +137,16 @@ def test_hourly_momentum_runs_on_hourly_fixture():
     assert bars[0].hour == 8
     result = walk_forward(bars_from_rows(inputs["brent_rows"], inputs["wti_rows"]), hourly_bars=bars)
     assert result["sleeves"]["hourly_momentum"]["n_bars"] == len(bars)
-    assert result["sleeves"]["hourly_momentum"]["trades"] >= 1
+    assert result["sleeves"]["hourly_momentum"]["trades"] == 0
+    shocked_rows = []
+    for i in range(30):
+        shocked_rows.append(
+            {
+                "date": "2026-12-11",
+                "hour": 8 + (i % 8),
+                "ts": f"2026-12-11T{i:02d}",
+                "value": 80 + i * 0.2 + (4 if i == 24 else 0),
+            }
+        )
+    shocked_result = run_sleeve("hourly_momentum", bars_from_rows(shocked_rows), friday_flatten=False)
+    assert shocked_result.trades >= 1
