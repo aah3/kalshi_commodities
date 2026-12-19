@@ -8,15 +8,20 @@ from urllib.parse import urlencode
 from energy.data.http import cached_json
 
 CFTC_DISAGG = "https://publicreporting.cftc.gov/resource/72hh-3qpy.json"
-WTI_MARKET = "CRUDE OIL, LIGHT SWEET - NEW YORK MERCANTILE EXCHANGE"
+WTI_MARKET = "WTI-PHYSICAL - NEW YORK MERCANTILE EXCHANGE"
+WTI_CONTRACT_CODE = "067651"
 
 
-def cot_url(market: str = WTI_MARKET, limit: int = 8) -> str:
+def cot_url(market: str = WTI_MARKET, limit: int = 8, start: str | None = None) -> str:
+    # Contract code is stable; the market name string has changed over time.
+    where = f"cftc_contract_market_code='{WTI_CONTRACT_CODE}'"
+    if start:
+        where += f" AND report_date_as_yyyy_mm_dd>='{start}T00:00:00.000'"
     query = urlencode(
         {
             "$limit": str(limit),
             "$order": "report_date_as_yyyy_mm_dd DESC",
-            "$where": f"market_and_exchange_names='{market}'",
+            "$where": where,
         }
     )
     return f"{CFTC_DISAGG}?{query}"
@@ -32,7 +37,7 @@ def parse_cot_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         out.append(
             {
-                "date": raw.get("report_date_as_yyyy_mm_dd"),
+                "date": str(raw.get("report_date_as_yyyy_mm_dd") or "")[:10],
                 "market": raw.get("market_and_exchange_names"),
                 "open_interest": _maybe_float(raw.get("open_interest_all")),
                 "managed_money_long": mm_long,
@@ -43,8 +48,8 @@ def parse_cot_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def latest_wti_cot(*, refresh: bool = False) -> dict[str, Any]:
-    rows = parse_cot_rows(cached_json(cot_url(), refresh=refresh))
+def latest_wti_cot(*, refresh: bool = False, limit: int = 8, start: str | None = None) -> dict[str, Any]:
+    rows = parse_cot_rows(cached_json(cot_url(limit=limit, start=start), refresh=refresh))
     if not rows:
         return {"available": False, "reason": "no CFTC rows"}
     latest = rows[0]

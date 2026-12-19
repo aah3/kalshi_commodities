@@ -31,7 +31,8 @@ adapters. Kalshi remains the default venue.
 |---|---|
 | `energy/settings.py` | Framework env: venue, cache dir, API keys, model provider |
 | `energy/venues/` | Venue protocol and adapters |
-| `energy/data/` | HTTP cache and source connectors |
+| `energy/data/` | HTTP cache, source connectors, history ingest |
+| `energy/research/` | Event studies on ingested history |
 | `energy/features/` | Regime and inventory features |
 | `energy/agents/` | Model registry, news tagger, oil expert |
 | `energy/strategies/` | Catalog and router |
@@ -54,6 +55,8 @@ python cli.py venues
 python cli.py energy-snapshot --offline
 python cli.py energy-assess --offline
 python cli.py energy-route --offline
+python cli.py energy-ingest
+python cli.py energy-event-study --offline
 ```
 
 `--offline` uses fixtures or the local cache. Live ingest needs network and,

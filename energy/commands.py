@@ -6,8 +6,11 @@ import json
 from typing import Any
 
 from energy.agents.oil_expert import assess_oil
+from energy.data.ingest import ingest_loop, ingest_once
 from energy.data.snapshot import build_snapshot, load_offline_snapshot
 from energy.features.regime import detect_regime
+from energy.research.event_study import run_event_study
+from energy.research.loaders import load_fixture_study_inputs, load_live_study_inputs
 from energy.settings import DEFAULT_VENUE, FRAMEWORK_VERSION
 from energy.strategies.router import route_strategy
 from energy.venues.registry import get_venue, list_venues
@@ -54,3 +57,26 @@ def cmd_energy_route(*, offline: bool, venue: str | None, refresh: bool, use_llm
     }
     print(json.dumps(payload, indent=2, default=str))
     return 0
+
+
+def cmd_energy_ingest(*, loop: bool, interval: float, refresh: bool) -> int:
+    if loop:
+        ingest_loop(interval_seconds=interval, refresh=refresh)
+        return 0
+    report = ingest_once(refresh=refresh)
+    print(json.dumps(report, indent=2, default=str))
+    return 0 if not report.get("errors") else 1
+
+
+def cmd_energy_event_study(*, offline: bool, refresh: bool) -> int:
+    inputs = load_fixture_study_inputs() if offline else load_live_study_inputs(refresh=refresh)
+    study = run_event_study(
+        brent_rows=inputs["brent_rows"],
+        wti_rows=inputs["wti_rows"],
+        inventory_rows=inputs.get("inventory_rows") or [],
+        news_intensity=inputs.get("news_intensity") or [],
+    )
+    study["sources"] = inputs.get("sources") or {"mode": "offline-fixture"}
+    print(json.dumps(study, indent=2, default=str))
+    return 0
+

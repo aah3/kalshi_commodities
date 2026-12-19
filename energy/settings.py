@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.1.0"
+FRAMEWORK_VERSION = "0.2.0"
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VENUE = os.getenv("ENERGY_VENUE", "kalshi").strip().lower() or "kalshi"
@@ -21,7 +21,7 @@ LLM_PROVIDER = os.getenv("ENERGY_LLM_PROVIDER", "").strip().lower()
 LLM_MODEL = os.getenv("ENERGY_LLM_MODEL", "").strip()
 NEWS_LLM_MODEL = os.getenv("ENERGY_NEWS_LLM_MODEL", "").strip()
 
-HTTP_TIMEOUT_SECONDS = float(os.getenv("ENERGY_HTTP_TIMEOUT_SECONDS", "30"))
+HTTP_TIMEOUT_SECONDS = float(os.getenv("ENERGY_HTTP_TIMEOUT_SECONDS", "20"))
 CACHE_MAX_AGE_SECONDS = int(os.getenv("ENERGY_CACHE_MAX_AGE_SECONDS", "1800"))
 USER_AGENT = os.getenv(
     "ENERGY_USER_AGENT",

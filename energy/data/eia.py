@@ -52,7 +52,10 @@ def parse_eia_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
 def latest_stocks(*, api_key: str | None = None, refresh: bool = False) -> dict[str, Any]:
     key = (api_key if api_key is not None else EIA_API_KEY).strip()
     if not key:
-        return {"available": False, "reason": "EIA_API_KEY missing"}
+        return {
+            "available": False,
+            "reason": "EIA_API_KEY missing; use eia_hist keyless fallback for WCESTUS1",
+        }
     result: dict[str, Any] = {"available": True, "series": {}}
     for name, series_id in SERIES.items():
         payload = cached_json(stocks_url(series_id, key), refresh=refresh)

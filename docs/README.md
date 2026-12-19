@@ -12,6 +12,7 @@ framework that sits on top of the existing Kalshi margin CLI.
 | [AGENTS.md](AGENTS.md) | Oil-expert and news agents, models, Strands, evaluation |
 | [VENUES.md](VENUES.md) | Venue abstraction; Kalshi is the default adapter |
 | [RISK.md](RISK.md) | Shock playbook, sizing, kill conditions, what agents may not do |
+| [EVENT_STUDY_2026_IRAN.md](EVENT_STUDY_2026_IRAN.md) | Phase 1 Iran-war pricing-gap study, sources, and leading features |
 
 Start with the roadmap, then architecture. Implementation lives in `energy/`.
 The original Kalshi CLI, recorder, and research runners remain the execution
