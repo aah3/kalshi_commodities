@@ -6,6 +6,8 @@ from energy.agents.schema import OilAssessment
 from energy.data.snapshot import MarketSnapshot
 from energy.features.regime import RegimeState
 
+SHOCK_DOLLARS = 3.0
+
 
 def assess_with_rules(snapshot: MarketSnapshot, regime: RegimeState) -> OilAssessment:
     drivers: list[str] = []
@@ -29,8 +31,24 @@ def assess_with_rules(snapshot: MarketSnapshot, regime: RegimeState) -> OilAsses
     posture = "flat"
     confidence = 0.35
     horizon = 5
+    change = regime.brent_change
+    down_shock = change is not None and change <= -SHOCK_DOLLARS
 
-    if regime.shock and regime.tight:
+    if down_shock and regime.tight:
+        bias = "neutral"
+        pricing_gap = "unclear"
+        posture = "flat"
+        confidence = 0.4
+        risks.append("Down shock while tightness proxies are still on")
+        drivers.append("Crash day with Brent-WTI or inventory tightness still present")
+    elif down_shock and not regime.tight:
+        bias = "bearish"
+        pricing_gap = "overpriced_premium"
+        posture = "fade_premium"
+        confidence = 0.45
+        risks.append("Premium unwinds can reverse on a single tanker headline")
+        drivers.append("Down shock without confirming tightness")
+    elif regime.shock and regime.tight:
         bias = "bullish"
         pricing_gap = "underpriced_scarcity"
         posture = "long_prompt"
@@ -43,12 +61,12 @@ def assess_with_rules(snapshot: MarketSnapshot, regime: RegimeState) -> OilAsses
         posture = "flat"
         confidence = 0.4
         risks.append("Shock without confirming inventories or diffs")
-    elif regime.tight and (regime.brent_change or 0) > 0:
+    elif regime.tight and (change or 0) > 0:
         bias = "bullish"
         pricing_gap = "underpriced_scarcity"
         posture = "long_prompt"
         confidence = 0.5
-    elif regime.brent_change is not None and regime.brent_change <= -3 and not regime.tight:
+    elif change is not None and change <= -SHOCK_DOLLARS and not regime.tight:
         bias = "bearish"
         pricing_gap = "overpriced_premium"
         posture = "fade_premium"

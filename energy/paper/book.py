@@ -61,6 +61,15 @@ def target_from_route(
         if brent - wti >= 0:
             return {"brent": -unit, "wti": unit, "reason": "paper_short_rich_brent"}
         return {"brent": unit, "wti": -unit, "reason": "paper_long_cheap_brent"}
+    if sleeve == "inventory_surprise":
+        wow = _inventory_wow(briefing)
+        if wow is None:
+            return {"brent": _ZERO, "wti": _ZERO, "reason": "inventory_wow_missing"}
+        if wow <= Decimal("-4000"):
+            return {"brent": unit, "wti": _ZERO, "reason": "paper_inventory_draw_long"}
+        if wow >= Decimal("4000"):
+            return {"brent": -unit, "wti": _ZERO, "reason": "paper_inventory_build_short"}
+        return {"brent": _ZERO, "wti": _ZERO, "reason": "inventory_inside_band"}
     # Directional sleeves use the expert bias.
     bias = str((briefing.get("assessment") or {}).get("bias") or "neutral")
     if bias == "bullish":
@@ -159,7 +168,18 @@ def _quote_mid(snapshot: dict[str, Any], symbol: str) -> Decimal | None:
     quote = (snapshot.get("venue_quotes") or {}).get(symbol) or {}
     if quote.get("mid") is None:
         return None
-    return D(quote["mid"])
+    mid = D(quote["mid"])
+    if mid < Decimal("5"):
+        return mid / Decimal("0.01")
+    return mid
+
+
+def _inventory_wow(briefing: dict[str, Any]) -> Decimal | None:
+    snap = briefing.get("snapshot") or {}
+    crude = ((snap.get("inventories") or {}).get("series") or {}).get("us_crude_ex_spr") or {}
+    if crude.get("wow_change") is None:
+        return None
+    return D(crude["wow_change"])
 
 
 def _is_friday(date: str) -> bool:

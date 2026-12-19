@@ -42,7 +42,9 @@ check; production still needs the env allow flag.
 
 ## Results
 
-Live history, 237 aligned sessions, 2026-01-02 to 2026-12-15:
+Live history, 237 aligned sessions, 2026-01-02 to 2026-12-15. These figures
+are the first Phase 4 run. After the research fixes, paper equity on the same
+tape is −154.42. See [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md).
 
 | Item | Value |
 |---|---|

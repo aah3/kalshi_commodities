@@ -95,8 +95,14 @@ def detect_regime(snapshot: MarketSnapshot) -> RegimeState:
 def _price(fred_block: dict[str, Any] | None, quote: dict[str, Any] | None) -> float | None:
     if fred_block and fred_block.get("value") is not None:
         return float(fred_block["value"])
+    raw = None
     if quote and quote.get("mid") is not None:
-        return float(quote["mid"])
-    if quote and quote.get("last") is not None:
-        return float(quote["last"])
-    return None
+        raw = float(quote["mid"])
+    elif quote and quote.get("last") is not None:
+        raw = float(quote["last"])
+    if raw is None:
+        return None
+    # Kalshi energy quotes are dollars per API contract (0.01 barrel).
+    if raw < 5:
+        return raw / 0.01
+    return raw

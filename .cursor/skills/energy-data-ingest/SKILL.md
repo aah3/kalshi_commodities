@@ -12,6 +12,7 @@ Read `docs/DATA_SOURCES.md`.
 - FRED CSV: `DCOILBRENTEU`, `DCOILWTICO` (no key required)
 - EIA v2 stocks: needs `EIA_API_KEY`
 - EIA hist `WCESTUS1`: keyless fallback; FRED `WCESTUS1` if EIA is blocked
+- EIA hist `WCREXUS2`: keyless weekly crude exports; FRED `WCREXUS2` if EIA is blocked
 - CFTC Socrata `72hh-3qpy` contract `067651`: no key
 - GDELT DOC 2.0: no key, cache 30 minutes
 - RSS: EIA, BBC Middle East, Google News

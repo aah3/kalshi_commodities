@@ -32,6 +32,7 @@ def replay_paper_history(
     book = empty_book()
     equity_path: list[dict[str, str]] = []
     prev_brent: Decimal | None = None
+    prev_wti: Decimal | None = None
     friday_flat = True
     for date in dates:
         snap = snapshot_for_date(
@@ -40,6 +41,7 @@ def replay_paper_history(
             wti=wti,
             inventories=inventories,
             prev_brent=prev_brent,
+            prev_wti=prev_wti,
         )
         briefing = build_briefing(snap, use_llm=False)
         book = apply_briefing(book, briefing)
@@ -49,6 +51,7 @@ def replay_paper_history(
         ):
             friday_flat = False
         prev_brent = brent[date]
+        prev_wti = wti[date]
     return {
         "dates": dates,
         "book": book,
@@ -86,7 +89,7 @@ def weekly_risk_report(
         "n_days": len(dates),
         "week_start": week[0]["date"] if week else None,
         "week_end": week[-1]["date"] if week else None,
-        "week_pnl": str(week_pnl),
+        "week_pnl": str(week_pnl.quantize(Decimal("0.01"))),
         "paper_equity": book.get("equity"),
         "fees": book.get("fees"),
         "shortfall": book.get("shortfall"),

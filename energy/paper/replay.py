@@ -29,6 +29,7 @@ def replay_paper_book(
     scores: list[dict[str, Any]] = []
     reviews: list[dict[str, Any]] = []
     prev_brent: Decimal | None = None
+    prev_wti: Decimal | None = None
 
     for date in dates:
         snap = snapshot_for_date(
@@ -37,6 +38,7 @@ def replay_paper_book(
             wti=wti,
             inventories=inventories,
             prev_brent=prev_brent,
+            prev_wti=prev_wti,
         )
         briefing = build_briefing(snap, use_llm=False)
         book = apply_briefing(book, briefing)
@@ -55,6 +57,7 @@ def replay_paper_book(
         if review:
             reviews.append(review)
         prev_brent = brent[date]
+        prev_wti = wti[date]
 
     return {
         "n_days": len(dates),
@@ -86,9 +89,11 @@ def snapshot_for_date(
     wti: dict[str, Decimal],
     inventories: list[dict[str, Any]],
     prev_brent: Decimal | None,
+    prev_wti: Decimal | None = None,
 ) -> MarketSnapshot:
     wow = _inventory_wow(inventories, date)
     change = None if prev_brent is None else brent[date] - prev_brent
+    wti_change = None if prev_wti is None else wti[date] - prev_wti
     inv_block: dict[str, Any] = {"available": False}
     if wow is not None:
         inv_block = {
@@ -116,6 +121,7 @@ def snapshot_for_date(
             "series": "DCOILWTICO",
             "date": date,
             "value": float(wti[date]),
+            "change": None if wti_change is None else float(wti_change),
         },
         inventories=inv_block,
         news={"available": False, "articles": []},
