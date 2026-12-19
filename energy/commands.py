@@ -10,7 +10,13 @@ from energy.data.ingest import ingest_loop, ingest_once
 from energy.data.snapshot import build_snapshot, load_offline_snapshot
 from energy.features.regime import detect_regime
 from energy.research.event_study import run_event_study
-from energy.research.loaders import load_fixture_study_inputs, load_live_study_inputs
+from energy.research.loaders import (
+    load_fixture_phase2_inputs,
+    load_fixture_study_inputs,
+    load_live_phase2_inputs,
+    load_live_study_inputs,
+)
+from energy.research.phase2 import run_phase2_study
 from energy.settings import DEFAULT_VENUE, FRAMEWORK_VERSION
 from energy.strategies.router import route_strategy
 from energy.venues.registry import get_venue, list_venues
@@ -78,5 +84,19 @@ def cmd_energy_event_study(*, offline: bool, refresh: bool) -> int:
     )
     study["sources"] = inputs.get("sources") or {"mode": "offline-fixture"}
     print(json.dumps(study, indent=2, default=str))
+    return 0
+
+
+def cmd_energy_backtest(*, offline: bool, refresh: bool) -> int:
+    inputs = load_fixture_phase2_inputs() if offline else load_live_phase2_inputs(refresh=refresh)
+    report = run_phase2_study(
+        brent_rows=inputs["brent_rows"],
+        wti_rows=inputs["wti_rows"],
+        curve_rows=inputs.get("curve_rows") or [],
+        funding_rows=inputs.get("funding_rows") or [],
+        hourly_brent_rows=inputs.get("hourly_brent_rows") or [],
+    )
+    report["sources"] = inputs.get("sources") or {"mode": "offline-fixture"}
+    print(json.dumps(report, indent=2, default=str))
     return 0
 

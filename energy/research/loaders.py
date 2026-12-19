@@ -52,6 +52,55 @@ def load_fixture_study_inputs(path: Path | None = None) -> dict[str, Any]:
     return json.loads(fixture.read_text(encoding="utf-8"))
 
 
+def load_fixture_phase2_inputs(path: Path | None = None) -> dict[str, Any]:
+    fixture = path or (FIXTURE_DIR / "phase2_daily.json")
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    hourly = FIXTURE_DIR / "phase2_hourly.json"
+    funding = FIXTURE_DIR / "phase2_funding.json"
+    if hourly.exists():
+        payload["hourly_brent_rows"] = json.loads(hourly.read_text(encoding="utf-8")).get("brent_rows") or []
+    if funding.exists():
+        payload["funding_rows"] = json.loads(funding.read_text(encoding="utf-8")).get("funding_rows") or []
+    return payload
+
+
+def load_live_phase2_inputs(*, refresh: bool = False) -> dict[str, Any]:
+    prices = load_live_study_inputs(refresh=refresh)
+    return {
+        "brent_rows": prices["brent_rows"],
+        "wti_rows": prices["wti_rows"],
+        "curve_rows": [],
+        "funding_rows": _recorded_funding_rows(),
+        "hourly_brent_rows": [],
+        "sources": prices.get("sources") or {},
+    }
+
+
+def _recorded_funding_rows() -> list[dict[str, Any]]:
+    from energy.settings import ROOT
+
+    rows: list[dict[str, Any]] = []
+    prod = ROOT / "data" / "prod"
+    if not prod.exists():
+        return rows
+    for path in sorted(prod.glob("*/funding_historical__KXBRENTFUTURE.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            payload = json.loads(line).get("payload") or {}
+            for raw in payload.get("funding_rates") or []:
+                stamp = str(raw.get("funding_time") or "")
+                rows.append(
+                    {
+                        "date": stamp[:10],
+                        "funding_time": stamp,
+                        "funding_rate": raw.get("funding_rate"),
+                        "mark_price": raw.get("mark_price"),
+                    }
+                )
+    return rows
+
+
 def load_eia_hist_fixture(path: Path | None = None) -> list[dict[str, Any]]:
     fixture = path or (FIXTURE_DIR / "eia_wcestus1_2026.html")
     return parse_eia_hist_html(fixture.read_text(encoding="utf-8"), year=2026)
