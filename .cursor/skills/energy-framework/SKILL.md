@@ -22,12 +22,15 @@ python cli.py venues
 python cli.py energy-snapshot --offline
 python cli.py energy-assess --offline
 python cli.py energy-route --offline
+python cli.py energy-ingest
+python cli.py energy-event-study --offline
 pytest -q
 ```
 
 ## Where code lives
 
-- `energy/data/` free API connectors
+- `energy/data/` free API connectors and history ingest
+- `energy/research/` event studies
 - `energy/features/regime.py` regime
 - `energy/agents/` oil expert
 - `energy/strategies/router.py` sleeve selection

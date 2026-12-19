@@ -27,7 +27,7 @@ This is a development plan, not a promise of profit.
 4. Tiny live Kalshi size only after paper slippage matches the fill model.
 5. A second venue adapter sketched or live in paper, with the same strategy intents.
 
-## Phase 0 — Foundation (now)
+## Phase 0 — Foundation (done)
 
 **Objective.** Make the framework real without disturbing the existing Kalshi CLI.
 
@@ -42,7 +42,9 @@ This is a development plan, not a promise of profit.
 
 **Exit gate.** `pytest -q` passes. Offline snapshot and assessment run from fixtures.
 
-## Phase 1 — Data history and event study (weeks 3–6)
+**Status.** Done on `main`. CLI: `venues`, `energy-snapshot`, `energy-assess`, `energy-route`.
+
+## Phase 1 — Data history and event study (done)
 
 **Objective.** Collect enough history to test the Iran-war pricing-gap idea.
 
@@ -54,6 +56,8 @@ This is a development plan, not a promise of profit.
 - News-intensity vs realized volatility
 
 **Exit gate.** A written event study with timestamps, sources, and a list of features that actually led price.
+
+**Status.** Done. Report: [`EVENT_STUDY_2026_IRAN.md`](EVENT_STUDY_2026_IRAN.md). CLI: `energy-ingest`, `energy-event-study`.
 
 ## Phase 2 — Costed strategy research (weeks 6–10)
 

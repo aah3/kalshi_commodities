@@ -10,6 +10,7 @@ from typing import Any
 
 from energy.data.cftc import latest_wti_cot
 from energy.data.eia import latest_stocks
+from energy.data.eia_hist import weekly_crude_stocks
 from energy.data.fred import latest_fred
 from energy.data.freight import load_freight_csv
 from energy.data.gdelt import latest_headlines
@@ -66,6 +67,23 @@ def build_snapshot(*, venue_name: str | None = None, refresh: bool = False) -> M
         "available": False,
         "reason": "eia fetch failed",
     }
+    if not snap.inventories.get("available"):
+        hist = _safe("eia hist", lambda: weekly_crude_stocks(year=None, refresh=refresh), snap)
+        if hist and hist.get("available") and hist.get("history"):
+            latest = hist["history"][-1]
+            snap.inventories = {
+                "available": True,
+                "source": hist.get("source"),
+                "series": {
+                    "us_crude_ex_spr": {
+                        "series": "WCESTUS1",
+                        "period": latest.get("period"),
+                        "value": latest.get("value"),
+                        "units": latest.get("units") or "MBBL",
+                        "history": hist["history"][-12:],
+                    }
+                },
+            }
     snap.positioning = _safe("cftc", lambda: latest_wti_cot(refresh=refresh), snap) or {
         "available": False,
         "reason": "cftc fetch failed",
