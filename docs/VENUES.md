@@ -12,8 +12,10 @@ into local symbols, sessions, and order types.
 - `get_quote(symbol)`
 - `session_open()`
 
-Order placement is intentionally absent in Phase 0. Live sends stay on the
-existing Kalshi CLI gates.
+Order placement is intentionally absent from the venue adapter. Phase 4
+builds dry-run Kalshi intents beside the adapter. Live sends stay on the
+existing Kalshi CLI gates, and energy live size stays blocked by the
+research results.
 
 ## Kalshi (default)
 

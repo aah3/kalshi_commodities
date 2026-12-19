@@ -103,6 +103,8 @@ This is a development plan, not a promise of profit.
 
 **Exit gate.** Live slippage and halt behavior match the model. Drawdown stays inside the written limit.
 
+**Status.** Machinery is in place. Report: [`TINY_LIVE_PHASE4.md`](TINY_LIVE_PHASE4.md). CLI: `energy-execute`, `energy-kill-drill`, `energy-risk-report`, `energy-phase4`. Halt drill passed. Paper fills matched the cost model. No live orders were sent. Research gates still block size; the live-slippage exit gate stays open.
+
 ## Phase 5 — Data upgrade decision (months 7–8)
 
 **Objective.** Buy data only if free data is the binding constraint.

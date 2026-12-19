@@ -59,6 +59,9 @@ A fluent paragraph with no track record is not an edge.
 Phase 3 stores the daily briefing and scores 1-session and 5-session hits.
 See [`PAPER_ROUTED_BOOK.md`](PAPER_ROUTED_BOOK.md).
 
+Phase 4 still refuses live size while that track record is weak. See
+[`TINY_LIVE_PHASE4.md`](TINY_LIVE_PHASE4.md).
+
 ## Hard rules
 
 - No order tools

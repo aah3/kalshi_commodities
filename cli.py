@@ -43,10 +43,14 @@ from energy.commands import (
     cmd_energy_backtest,
     cmd_energy_brief,
     cmd_energy_event_study,
+    cmd_energy_execute,
     cmd_energy_ingest,
+    cmd_energy_kill_drill,
     cmd_energy_paper,
     cmd_energy_paper_replay,
+    cmd_energy_phase4,
     cmd_energy_review,
+    cmd_energy_risk_report,
     cmd_energy_route,
     cmd_energy_snapshot,
     cmd_venues,
@@ -415,6 +419,37 @@ def build_parser() -> argparse.ArgumentParser:
     )
     energy_review.add_argument("--date", default=None)
     energy_review.add_argument("--notes", default=None)
+
+    energy_execute = sub.add_parser(
+        "energy-execute",
+        help="Plan tiny Kalshi intents from the routed briefing (dry-run; never sends)",
+    )
+    energy_execute.add_argument("--offline", action="store_true")
+    energy_execute.add_argument("--venue", default=None)
+    energy_execute.add_argument("--refresh", action="store_true")
+    energy_execute.add_argument("--no-llm", action="store_true")
+    energy_execute.add_argument("--mode", choices=("paper", "live"), default="paper")
+    energy_execute.add_argument("--confirm-prod", action="store_true")
+    energy_execute.add_argument("--send", action="store_true", help="Request a live send; still refused while research gates fail")
+
+    sub.add_parser(
+        "energy-kill-drill",
+        help="Simulate the kill-switch halt without writing the live sentinel (never sends orders)",
+    )
+
+    energy_risk = sub.add_parser(
+        "energy-risk-report",
+        help="Weekly paper risk report with caps, drawdown, and research blocks (never sends orders)",
+    )
+    energy_risk.add_argument("--offline", action="store_true")
+    energy_risk.add_argument("--refresh", action="store_true")
+
+    energy_phase4 = sub.add_parser(
+        "energy-phase4",
+        help="Phase 4 execution proof: dry-run intents, fill compare, kill drill, risk report",
+    )
+    energy_phase4.add_argument("--offline", action="store_true")
+    energy_phase4.add_argument("--refresh", action="store_true")
 
     markets = sub.add_parser("markets", help="Contract facts for energy tickers")
     markets.add_argument("tickers", nargs="*", help="Optional tickers (default: energy five)")
@@ -952,6 +987,22 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_energy_paper_replay(offline=args.offline, refresh=args.refresh)
     if args.command == "energy-review":
         return cmd_energy_review(date=args.date, notes=args.notes)
+    if args.command == "energy-execute":
+        return cmd_energy_execute(
+            offline=args.offline,
+            venue=args.venue,
+            refresh=args.refresh,
+            use_llm=not args.no_llm,
+            mode=args.mode,
+            confirm_prod=args.confirm_prod,
+            send=args.send,
+        )
+    if args.command == "energy-kill-drill":
+        return cmd_energy_kill_drill()
+    if args.command == "energy-risk-report":
+        return cmd_energy_risk_report(offline=args.offline, refresh=args.refresh)
+    if args.command == "energy-phase4":
+        return cmd_energy_phase4(offline=args.offline, refresh=args.refresh)
     parser.error(f"unknown command: {args.command}")
     return 2
 

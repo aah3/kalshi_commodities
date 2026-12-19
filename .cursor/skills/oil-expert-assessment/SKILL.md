@@ -16,6 +16,7 @@ Follow `docs/AGENTS.md` and `docs/RISK.md`.
 5. If evidence conflicts, set `pricing_gap=unclear` and `recommended_posture=flat`.
 6. Never output an order. The router may veto; it may not upsize past risk caps.
 7. After the horizon, score the call with `energy-paper-replay` and log misses in `energy-review`.
+8. Do not treat a scored briefing as permission to send live size. Phase 4 still refuses energy live orders.
 
 ## Output fields
 
