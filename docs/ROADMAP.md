@@ -73,7 +73,7 @@ This is a development plan, not a promise of profit.
 
 **Exit gate.** At least one sleeve beats baselines after costs in more than one regime. If none do, stay in research.
 
-**Status.** Done. Report: [`COSTED_RESEARCH_PHASE2.md`](COSTED_RESEARCH_PHASE2.md). CLI: `energy-backtest`. No sleeve cleared the gate; stay in research.
+**Status.** Done. Report: [`COSTED_RESEARCH_PHASE2.md`](COSTED_RESEARCH_PHASE2.md). CLI: `energy-backtest`. No sleeve cleared the gate; stay in research. Quiet-week rebuild: [`EXPERT_QUIET_REBUILD.md`](EXPERT_QUIET_REBUILD.md).
 
 ## Phase 3 — Paper routed book (done)
 
@@ -88,7 +88,7 @@ This is a development plan, not a promise of profit.
 
 **Exit gate.** Paper process is stable. Assessment is scored. No live orders.
 
-**Status.** Done. Report: [`PAPER_ROUTED_BOOK.md`](PAPER_ROUTED_BOOK.md). CLI: `energy-brief`, `energy-paper`, `energy-paper-replay`, `energy-review`. Process gate passed. Calibration is weak; stay in research.
+**Status.** Done. Report: [`PAPER_ROUTED_BOOK.md`](PAPER_ROUTED_BOOK.md). CLI: `energy-brief`, `energy-paper`, `energy-paper-replay`, `energy-review`. Process gate passed. Calibration is weak; stay in research. Expert rebuild: [`EXPERT_QUIET_REBUILD.md`](EXPERT_QUIET_REBUILD.md).
 
 ## Phase 4 — Tiny live Kalshi (weeks 18–26)
 
@@ -103,7 +103,7 @@ This is a development plan, not a promise of profit.
 
 **Exit gate.** Live slippage and halt behavior match the model. Drawdown stays inside the written limit.
 
-**Status.** Machinery is in place. Report: [`TINY_LIVE_PHASE4.md`](TINY_LIVE_PHASE4.md). CLI: `energy-execute`, `energy-kill-drill`, `energy-risk-report`, `energy-phase4`. Halt drill passed. Paper fills matched the cost model. No live orders were sent. Research gates still block size; the live-slippage exit gate stays open. Follow-up free-data fixes: [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md).
+**Status.** Machinery is in place. Report: [`TINY_LIVE_PHASE4.md`](TINY_LIVE_PHASE4.md). CLI: `energy-execute`, `energy-kill-drill`, `energy-risk-report`, `energy-phase4`. Halt drill passed. Paper fills matched the cost model. No live orders were sent. Research gates still block size; the live-slippage exit gate stays open. Follow-up free-data fixes: [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md). Expert rebuild: [`EXPERT_QUIET_REBUILD.md`](EXPERT_QUIET_REBUILD.md).
 
 ## Phase 5 — Data upgrade decision (months 7–8)
 

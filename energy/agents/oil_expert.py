@@ -24,7 +24,9 @@ pricing_gap is underpriced_scarcity|fully_priced|overpriced_premium|unclear.
 recommended_posture is flat|long_prompt|fade_premium|relative_value.
 If evidence conflicts, use unclear and flat.
 The 2026 Iran shock lesson: a first price jump can still leave scarcity under-priced
-if freight, exports, and the curve keep tightening.
+if Brent-WTI keeps widening. US crude stocks did not confirm that shock.
+A quiet tape without Brent-WTI confirmation stays flat. Do not treat a US
+inventory draw as Gulf scarcity.
 """
 
 

@@ -65,6 +65,9 @@ the rules actually describe.
 Phase 2 still has no sleeve that clears the costed gate. Phase 4 live size
 stays blocked.
 
+The later expert and quiet-week rebuild is in
+[`EXPERT_QUIET_REBUILD.md`](EXPERT_QUIET_REBUILD.md).
+
 ## Reproduce
 
 ```bash

@@ -11,7 +11,7 @@ adapters. Kalshi remains the default venue.
      energy.data.snapshot     prices, inventories, COT, news, freight proxy
             |
             v
-     energy.features.regime   quiet / tight / shock, curve, Brent-WTI, inventory
+     energy.features.regime   quiet / tight / shock from Brent-WTI and shock prints
             |
             +--> energy.agents.oil_expert    assessment only, never orders
             |

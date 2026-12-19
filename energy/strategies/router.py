@@ -36,24 +36,27 @@ def route_strategy(
     if not prices_ok:
         return RouteDecision("flat", 0.0, "any", "core prices missing or stale")
 
-    if assessment.recommended_posture == "flat" or assessment.pricing_gap == "unclear":
-        if regime.shock:
-            return RouteDecision("flat", 0.0, "event", "shock with unclear pricing gap", vetoed=True)
+    confirming = bool(regime.spread_confirming or regime.tight)
+    if regime.shock and (
+        assessment.recommended_posture == "flat" or assessment.pricing_gap == "unclear"
+    ):
+        return RouteDecision("flat", 0.0, "event", "shock with unclear pricing gap", vetoed=True)
 
     haircut = 1.0
     if regime.shock:
         haircut = 0.35
-    elif regime.tight:
+    elif confirming:
         haircut = 0.7
 
-    if assessment.recommended_posture == "relative_value" or (
-        regime.brent_wti is not None and abs(regime.brent_wti) >= 8 and not regime.shock
-    ):
+    if not regime.shock and not confirming:
+        return RouteDecision("flat", 0.0, "any", "quiet week without Brent-WTI confirmation")
+
+    if assessment.recommended_posture == "relative_value" or (confirming and not regime.shock):
         return RouteDecision(
             "brent_wti_spread",
             haircut,
             SLEEVES["brent_wti_spread"]["horizon"],
-            "Brent-WTI stretched or expert asked for relative value",
+            "Brent-WTI confirming; quiet tape uses relative value",
         )
 
     if assessment.recommended_posture == "long_prompt" and assessment.bias == "bullish":
@@ -63,23 +66,15 @@ def route_strategy(
             "slow_momentum",
             haircut,
             SLEEVES["slow_momentum"]["horizon"],
-            "bullish prompt posture with confirming regime",
+            "bullish prompt posture with Brent-WTI confirmation",
         )
 
-    if assessment.recommended_posture == "fade_premium" and not regime.shock:
+    if assessment.recommended_posture == "fade_premium" and not regime.shock and not confirming:
         return RouteDecision(
             "slow_momentum",
             min(haircut, 0.5),
             SLEEVES["slow_momentum"]["horizon"],
-            "fade overpriced premium only outside shock regime",
-        )
-
-    if regime.inventory_wow is not None and abs(regime.inventory_wow) >= 4000 and not regime.shock:
-        return RouteDecision(
-            "inventory_surprise",
-            0.5,
-            SLEEVES["inventory_surprise"]["horizon"],
-            "large weekly crude stock change",
+            "fade overpriced premium only after confirmation fades",
         )
 
     return RouteDecision("flat", 0.0, "any", "no sleeve cleared the regime and assessment gates")

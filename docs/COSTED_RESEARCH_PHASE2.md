@@ -99,3 +99,6 @@ cannot score 2026. See [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md).
 
 Paper trading can still run the router, but Phase 3 should treat every sleeve
 as unproven. Do not promote a sleeve to live size from this study.
+
+A later quiet-week rebuild is in [`EXPERT_QUIET_REBUILD.md`](EXPERT_QUIET_REBUILD.md).
+Removing March quiet-day beta left slow momentum negative on this tape.

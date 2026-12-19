@@ -241,11 +241,13 @@ def _signal(
     if name == "buy_and_hold":
         return unit, "buy_and_hold"
     if name == "slow_momentum":
-        return momentum_target(brent, unit=unit, shock=shock)
+        spread = None if bars[-1].wti is None else bars[-1].brent - bars[-1].wti
+        return momentum_target(brent, unit=unit, shock=shock, spread=spread)
     if name == "hourly_momentum":
         if bars[-1].hour is None:
             return _ZERO, "hourly_unavailable"
-        return hourly_momentum_target(brent, unit=unit, shock=shock)
+        spread = None if bars[-1].wti is None else bars[-1].brent - bars[-1].wti
+        return hourly_momentum_target(brent, unit=unit, shock=shock, spread=spread)
     if name == "curve_carry":
         return curve_carry_target(slopes or None, unit=unit)
     if name == "brent_wti_spread":
