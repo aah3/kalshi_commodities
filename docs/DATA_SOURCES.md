@@ -13,6 +13,7 @@ Register keys in `.env`. Do not commit secrets.
 | US crude stocks history, keyless | [EIA hist page](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W) | None | `WCESTUS1` | Fallback when the API key is missing or EIA returns 403. Parser accepts the public HTML table. |
 | US crude stocks history, FRED | [FRED](https://fred.stlouisfed.org/) | None | `WCESTUS1` | Second fallback if the EIA hist page is blocked. |
 | US crude production, imports, exports | EIA API v2 | `EIA_API_KEY` | petroleum supply / move routes | Free physical-flow proxy. |
+| US crude exports history, keyless | [EIA hist page](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCREXUS2&f=W) | None | `WCREXUS2` | Weekly thousand barrels per day. Snapshot uses this when no freight CSV is present. |
 | EIA STEO outlook | EIA API v2 | `EIA_API_KEY` | `steo` | Monthly balances and price outlook. |
 | CFTC positioning | [CFTC Socrata](https://publicreporting.cftc.gov/) | None | Disaggregated futures-only `72hh-3qpy`, contract `067651` | Weekly. Query by contract code; the WTI market name string has changed. Managed money net is the speculative gauge. |
 | Headline flow | [GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | None | `api/v2/doc/doc` | Rate-limit ~1 req / 5s. Cache 30 min. |
@@ -27,7 +28,7 @@ the professional series. They are not fully free.
 
 | Need | Free proxy in this framework | Paid upgrade later |
 |---|---|---|
-| Curve slope | Yahoo delayed continuous futures, or EIA NYMEX WTI contract settlements if available | ICE / CME official settlements |
+| Curve slope | EIA NYMEX WTI contract 1–2 hist pages stop after 5 April 2024. Yahoo delayed continuous futures remain a later free check | ICE / CME official settlements |
 | Physical tightness | FRED Brent spot vs Kalshi / futures; EIA stocks | Dated Brent, CFD diffs |
 | Freight | EIA crude imports/exports; optional `data/external/freight.csv` | Baltic TD3C, Kpler, Vortexa |
 | Tanker tracking | News + GDELT intensity on Hormuz / Red Sea | AIS vendors |

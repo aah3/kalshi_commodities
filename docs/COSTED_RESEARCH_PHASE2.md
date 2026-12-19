@@ -91,7 +91,9 @@ is the halt working. Four trades are not enough evidence.
 Funding harvest correctly stayed flat: recorded payments did not clear the
 cost multiple.
 
-Curve carry stays unimplemented until a free slope series exists.
+Curve carry stays unimplemented until a free slope series exists. EIA NYMEX
+contract hist pages stop after 5 April 2024, so that official free curve
+cannot score 2026. See [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md).
 
 ## What this means for Phase 3
 

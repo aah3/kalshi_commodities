@@ -33,7 +33,7 @@ def run_phase2_study(
         "Friday flatten on sleeves; buy-and-hold holds weekend gaps."
     )
     report["limitations"] = [
-        "Curve carry stays flat until a free curve-slope series is ingested.",
+        "Curve carry stays flat: EIA NYMEX futures hist pages stop after 5 April 2024.",
         "Funding harvest uses recorded Kalshi funding when present; otherwise it stays flat.",
         "Hourly momentum needs recorder bars; daily FRED history cannot score it.",
         "A sleeve that only matches long-oil beta in a war year is not an edge.",

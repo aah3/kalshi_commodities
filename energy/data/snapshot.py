@@ -10,7 +10,7 @@ from typing import Any
 
 from energy.data.cftc import latest_wti_cot
 from energy.data.eia import latest_stocks
-from energy.data.eia_hist import weekly_crude_stocks
+from energy.data.eia_hist import weekly_crude_exports, weekly_crude_stocks
 from energy.data.fred import latest_fred
 from energy.data.freight import load_freight_csv
 from energy.data.gdelt import latest_headlines
@@ -71,6 +71,8 @@ def build_snapshot(*, venue_name: str | None = None, refresh: bool = False) -> M
         hist = _safe("eia hist", lambda: weekly_crude_stocks(year=None, refresh=refresh), snap)
         if hist and hist.get("available") and hist.get("history"):
             latest = hist["history"][-1]
+            prev = hist["history"][-2] if len(hist["history"]) > 1 else None
+            wow = None if prev is None else float(latest["value"]) - float(prev["value"])
             snap.inventories = {
                 "available": True,
                 "source": hist.get("source"),
@@ -80,6 +82,7 @@ def build_snapshot(*, venue_name: str | None = None, refresh: bool = False) -> M
                         "period": latest.get("period"),
                         "value": latest.get("value"),
                         "units": latest.get("units") or "MBBL",
+                        "wow_change": wow,
                         "history": hist["history"][-12:],
                     }
                 },
@@ -94,6 +97,18 @@ def build_snapshot(*, venue_name: str | None = None, refresh: bool = False) -> M
         "reason": "gdelt fetch failed",
     }
     snap.freight = load_freight_csv()
+    if not snap.freight.get("available"):
+        exports = _safe("eia exports", lambda: weekly_crude_exports(year=None, refresh=refresh), snap)
+        if exports and exports.get("available"):
+            snap.freight = {
+                "available": True,
+                "source": exports.get("source"),
+                "proxy": exports.get("proxy"),
+                "series": "WCREXUS2",
+                "latest": exports.get("latest"),
+                "wow_change": exports.get("wow_change"),
+                "units": "MBBL/D",
+            }
     return snap
 
 

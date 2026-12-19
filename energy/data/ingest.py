@@ -7,7 +7,7 @@ from typing import Any
 
 from energy.data.cftc import latest_wti_cot
 from energy.data.eia import latest_stocks
-from energy.data.eia_hist import weekly_crude_stocks
+from energy.data.eia_hist import weekly_crude_exports, weekly_crude_stocks
 from energy.data.fred import SERIES, latest_fred, parse_fred_csv
 from energy.data.freight import load_freight_csv
 from energy.data.gdelt import latest_headlines, news_timeline
@@ -53,6 +53,17 @@ def ingest_once(*, refresh: bool = True) -> dict[str, Any]:
             report["errors"].append("eia_hist_wcestus1: " + "; ".join(hist.get("errors") or ["unavailable"]))
     except (HttpError, OSError, ValueError) as exc:
         report["errors"].append(f"eia_hist_wcestus1: {exc}")
+
+    try:
+        exports = weekly_crude_exports(year=None, refresh=refresh)
+        write_history("eia_hist_wcrexus2", exports)
+        if exports.get("available"):
+            report["ok"].append(f"eia_hist_wcrexus2:{len(exports.get('history') or [])}")
+            report["warnings"].extend(exports.get("fallback_errors") or [])
+        else:
+            report["warnings"].append("eia_hist_wcrexus2: " + "; ".join(exports.get("errors") or ["unavailable"]))
+    except (HttpError, OSError, ValueError) as exc:
+        report["warnings"].append(f"eia_hist_wcrexus2: {exc}")
 
     try:
         cot = latest_wti_cot(refresh=refresh, limit=80, start="2026-01-01")

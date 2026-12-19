@@ -62,6 +62,10 @@ The rules expert never issued a bearish call on this tape. Neutral calls were
 marked wrong whenever the next five sessions moved 2% or more, which happened
 often in 2026. Directional accuracy was below a coin flip.
 
+A later bug fix stopped treating crash days as bullish and let inventory
+surprise trade. Re-scored numbers are in [`RESEARCH_FIXES.md`](RESEARCH_FIXES.md).
+Calibration is still weak.
+
 ## Exit gate
 
 The paper process is stable and assessments are scored. No live orders were

@@ -15,8 +15,9 @@ Follow `docs/AGENTS.md` and `docs/RISK.md`.
 4. Cite snapshot fields. Do not invent barrels, freight rates, or Dated Brent.
 5. If evidence conflicts, set `pricing_gap=unclear` and `recommended_posture=flat`.
 6. Never output an order. The router may veto; it may not upsize past risk caps.
-7. After the horizon, score the call with `energy-paper-replay` and log misses in `energy-review`.
-8. Do not treat a scored briefing as permission to send live size. Phase 4 still refuses energy live orders.
+7. A $3 Brent drop is not a long. If tightness is still on, stay unclear and flat. If tightness is gone, the rules path may fade.
+8. After the horizon, score the call with `energy-paper-replay` and log misses in `energy-review`.
+9. Do not treat a scored briefing as permission to send live size. Phase 4 still refuses energy live orders.
 
 ## Output fields
 
