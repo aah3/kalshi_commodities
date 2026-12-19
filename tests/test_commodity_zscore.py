@@ -494,7 +494,7 @@ def test_strategy_source_never_imports_trading():
     assert "margin.trading" not in sys.modules
     assert mod.CommodityZScoreStrategy.name == "commodity_zscore"
     live = (ROOT / "research" / "live_runner.py").read_text()
-    assert "commodity_zscore" not in live
+    assert "commodity_zscore" in live
 
 
 def test_backtest_and_validate_on_fixture():
@@ -560,28 +560,47 @@ def test_backtest_and_validate_on_fixture():
     assert "commodity_zscore_momentum:" in joined
 
 
-def test_run_live_refused_and_state_dir_is_per_ticker():
-    from research.run_commands import cmd_run, default_state_dir
+def test_run_live_requires_gates_and_state_dir_is_per_ticker(monkeypatch):
+    from research.run_commands import PAPER_ONLY_STRATEGIES, cmd_run, default_state_dir
 
+    assert "commodity_zscore" not in PAPER_ONLY_STRATEGIES
     path = default_state_dir(None, strategy="commodity_zscore", ticker="kxbrentfuture")
     assert path == Path(config.DATA_DIR) / "runner" / "commodity_zscore" / "KXBRENTFUTURE"
     assert default_state_dir("/tmp/explicit", strategy="commodity_zscore") == Path("/tmp/explicit")
     assert default_state_dir(None, strategy="funding_carry") == Path(config.DATA_DIR) / "runner"
 
+    monkeypatch.setattr(config, "ALLOW_PROD_ORDERS", False)
     sys.modules.pop("research.live_runner", None)
-    code = asyncio.run(
+    refused_flag = asyncio.run(
         cmd_run(
             strategy="commodity_zscore",
             mode="live",
             ticker="KXBRENTFUTURE",
-            confirm_prod=True,
+            confirm_prod=False,
             take_profit="0.01",
             stop_loss="0.005",
             momentum=True,
         )
     )
-    assert code == 2
+    assert refused_flag == 2
+    refused_env = asyncio.run(
+        cmd_run(
+            strategy="commodity_zscore",
+            mode="live",
+            ticker="KXBRENTFUTURE",
+            confirm_prod=True,
+            momentum=True,
+        )
+    )
+    assert refused_env == 2
     assert "research.live_runner" not in sys.modules
+    from cli import build_parser
+
+    parser = build_parser()
+    default_run = parser.parse_args(
+        ["run", "--strategy", "commodity_zscore", "--ticker", "KXBRENTFUTURE", "--momentum"]
+    )
+    assert default_run.mode == "paper"
 
 
 def test_cli_accepts_tp_sl_and_run_choice():

@@ -4,6 +4,10 @@ Gated live runner. The only research module that may import ``margin.trading``.
 Disabled unless ``require_live_runner_gates`` passes (mode=live, --confirm-prod,
 KALSHI_ALLOW_PROD_ORDERS=1) and Phase 4 send gates pass. Notional caps are
 enforced inside ``place_limit_order``.
+
+Orders stay post-only limits. Entries join the same-side touch. Unfilled exits
+retry post-only, then cross only to the opposite touch (still a limit, not a
+market order) so a close can fill.
 """
 
 from __future__ import annotations
@@ -24,13 +28,27 @@ from margin.trading import cancel_all_for_ticker, place_limit_order
 from margin.ws import MarginWebSocket
 from research.live_gates import require_live_runner_gates
 from research.runner_policy import paper_intent_permitted, session_action
-from research.runner_state import LegSnapshot, RunnerState, save_runner_state
+from research.runner_state import LegSnapshot, RunnerState, load_runner_state, save_runner_state
 from research.strategies import MULTI_LEG_STRATEGIES, build_strategy
 from research.strategies.base import StrategyContext
 from research.strategies.brent_wti_spread import PortfolioStrategyContext
+from research.strategy_state import capture_strategy_state, restore_strategy_state
 from research.types import MarketEvent
 
 _ZERO = Decimal("0")
+LIVE_STRATEGIES = ("funding_carry", "brent_wti_spread", "commodity_zscore")
+_FLATTEN_ATTEMPTS = 4
+
+
+def _reducing(current: Decimal, target: Decimal) -> bool:
+    """True when target shrinks, flattens, or does not grow the open position."""
+    if current == _ZERO:
+        return False
+    if target == _ZERO:
+        return True
+    if current > 0:
+        return _ZERO <= target < current
+    return current < target <= _ZERO
 
 
 class LiveStrategyRunner:
@@ -47,11 +65,16 @@ class LiveStrategyRunner:
         strategy_kwargs: dict | None = None,
         heartbeat_seconds: float = 30.0,
         cancel_on_exit: bool = False,
+        flatten_on_exit: bool = True,
         friday_flatten_minutes: float = 30.0,
+        flatten_retry_seconds: float = 1.0,
     ) -> None:
         self.decision = require_live_runner_gates(mode="live", confirm_prod=confirm_prod)
-        if strategy_name not in ("funding_carry", "brent_wti_spread"):
-            raise ValueError(f"runner strategy must be funding_carry or brent_wti_spread, got {strategy_name}")
+        if strategy_name not in LIVE_STRATEGIES:
+            raise ValueError(
+                "runner strategy must be funding_carry, brent_wti_spread, or commodity_zscore, "
+                f"got {strategy_name}"
+            )
         self.strategy_name = strategy_name
         self.creds = credentials
         self.confirm_prod = confirm_prod
@@ -60,7 +83,9 @@ class LiveStrategyRunner:
         self.strategy_kwargs = dict(strategy_kwargs or {})
         self.heartbeat_seconds = heartbeat_seconds
         self.cancel_on_exit = cancel_on_exit
+        self.flatten_on_exit = flatten_on_exit
         self.friday_flatten_minutes = friday_flatten_minutes
+        self.flatten_retry_seconds = flatten_retry_seconds
         self.multi = strategy_name in MULTI_LEG_STRATEGIES
         self.strategy = build_strategy(strategy_name, **self._strat_kwargs())
         self.tickers: tuple[str, ...] = (
@@ -77,9 +102,11 @@ class LiveStrategyRunner:
         self._last_sent: dict[str, Decimal] | None = None
         self._last_event_ts_ms: int | None = None
         self._session_action = "idle"
+        self._exit_unfilled = 0
         self._notes: list[str] = [
             "LIVE orders enabled",
             "two-leg IM offsets unverified — caps are per order, not portfolio SPAN",
+            "live orders are post-only limits; unfilled exits retry then cross to the opposite touch",
             f"phase4_mode={self.decision.mode}",
         ]
 
@@ -100,10 +127,13 @@ class LiveStrategyRunner:
             gate=self.decision.mode,
             tickers=list(self.tickers),
             cancel_on_exit=self.cancel_on_exit,
+            flatten_on_exit=self.flatten_on_exit,
         )
         self._install_signals()
         async with MarginClient(credentials=self.creds) as client:
             await self._refresh_positions(client)
+            self._restore_from_disk()
+            self._reconcile_strategy_with_positions()
             tasks = [
                 asyncio.create_task(self._ws_loop(), name="live-ws"),
                 asyncio.create_task(self._supervisor(client), name="live-supervisor"),
@@ -113,34 +143,112 @@ class LiveStrategyRunner:
             try:
                 await self._stop.wait()
             finally:
-                if self.cancel_on_exit:
-                    await self._cancel_resting(client, reason="shutdown_cancel")
-                self._persist()
-                logger.shutdown(strategy=self.strategy_name, mode="live", cancel_on_exit=self.cancel_on_exit)
+                await self._shutdown(client)
+                logger.shutdown(
+                    strategy=self.strategy_name,
+                    mode="live",
+                    cancel_on_exit=self.cancel_on_exit,
+                    flatten_on_exit=self.flatten_on_exit,
+                )
                 for t in tasks:
                     t.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
         return 0
 
+    async def _shutdown(self, client: MarginClient) -> None:
+        """SIGINT/SIGTERM: flatten unless opted out; cancel resting when asked."""
+        if self.flatten_on_exit:
+            await self._cancel_resting(client, reason="shutdown_flatten")
+            await self._flatten_live(client, reason="shutdown_flatten")
+        if self.cancel_on_exit:
+            await self._cancel_resting(client, reason="shutdown_cancel")
+        self._persist()
+
+    def _restore_from_disk(self) -> None:
+        prior = load_runner_state(self.state_dir)
+        if prior is None or prior.strategy != self.strategy_name:
+            return
+        restore_strategy_state(self.strategy, prior.strategy_state)
+        if prior.last_event_ts_ms is not None:
+            self._last_event_ts_ms = prior.last_event_ts_ms
+        self._notes.append("resumed strategy state from disk")
+        logger.info(
+            "live runner resumed strategy state",
+            strategy=self.strategy_name,
+            side=getattr(self.strategy, "_side", None),
+        )
+
+    def _reconcile_strategy_with_positions(self) -> None:
+        """Exchange size is live truth. Drop phantom strategy state when the book is flat."""
+        if self.multi:
+            open_book = any(q != _ZERO for q in self._positions.values())
+        else:
+            open_book = self._positions.get(self.ticker, _ZERO) != _ZERO
+        side = int(getattr(self.strategy, "_side", 0) or 0)
+        if not open_book and side != 0:
+            if hasattr(self.strategy, "_clear_position_state"):
+                self.strategy._clear_position_state()
+            elif hasattr(self.strategy, "_side"):
+                self.strategy._side = 0
+            self._notes.append("cleared strategy position state: exchange book is flat")
+            return
+        if open_book and side == 0:
+            note = "open exchange position without restored strategy exits"
+            self._notes.append(note)
+            logger.warning(note, strategy=self.strategy_name, positions={
+                t: format(q, "f") for t, q in self._positions.items()
+            })
+
     async def _supervisor(self, client: MarginClient) -> None:
         while not self._stop.is_set():
             action = session_action(flatten_minutes_before_close=self.friday_flatten_minutes)
             self._session_action = action
+            await self._refresh_positions(client)
             if kill_switch_active():
                 logger.warning("live kill-switch active — cancelling resting, not placing")
                 await self._cancel_resting(client, reason="kill_switch_cancel")
             elif action != "trade":
                 await self._cancel_resting(client, reason=f"session_{action}")
                 await self._flatten_live(client, reason=f"session_{action}")
-            elif self._desired is not None and self._desired != self._last_sent:
-                targets = self._desired
-                await self.handle_targets(client, targets, reason="strategy")
-                self._last_sent = dict(targets)
+            elif self._desired is not None:
+                await self._work_desired(client)
             self._persist()
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=5.0)
             except asyncio.TimeoutError:
                 pass
+
+    async def _work_desired(self, client: MarginClient) -> None:
+        """Place toward the strategy target. Retry unfilled exits; leave resting entries."""
+        assert self._desired is not None
+        targets = self._desired
+        if self._at_targets(targets):
+            self._last_sent = dict(targets)
+            self._exit_unfilled = 0
+            return
+        reducing = any(
+            _reducing(self._positions.get(t, _ZERO), targets.get(t, _ZERO)) for t in targets
+        )
+        if reducing:
+            self._exit_unfilled += 1
+            await self._cancel_resting(client, reason="exit_retry")
+            # First attempt stays post-only. Later attempts cross only to the opposite touch.
+            cross = self._exit_unfilled >= 2
+            await self.handle_targets(client, targets, reason="strategy_exit", cross=cross)
+            self._last_sent = dict(targets)
+            await self._refresh_positions(client)
+            if self._at_targets(targets):
+                self._exit_unfilled = 0
+            return
+        if self._desired != self._last_sent:
+            await self.handle_targets(client, targets, reason="strategy")
+            self._last_sent = dict(targets)
+
+    def _at_targets(self, targets: dict[str, Decimal]) -> bool:
+        for ticker, target in targets.items():
+            if self._positions.get(ticker, _ZERO) != target:
+                return False
+        return True
 
     async def _ws_loop(self) -> None:
         """Restart the margin WS until stop. MarginWebSocket already reconnects internally."""
@@ -261,6 +369,7 @@ class LiveStrategyRunner:
         targets: dict[str, Decimal],
         *,
         reason: str,
+        cross: bool = False,
     ) -> None:
         """Place at most the delta toward each target. Caps enforced by Phase 4."""
         ok, detail = paper_intent_permitted(
@@ -277,22 +386,60 @@ class LiveStrategyRunner:
             delta = target - current
             if delta == _ZERO:
                 continue
-            await self._place_delta(client, ticker, delta, reason=reason)
+            await self._place_delta(
+                client,
+                ticker,
+                delta,
+                reason=reason,
+                cross=cross and _reducing(current, target),
+            )
 
     async def _flatten_live(self, client: MarginClient, *, reason: str) -> None:
-        if all(q == _ZERO for q in self._positions.values()):
-            return
-        await self.handle_targets(client, {t: _ZERO for t in self.tickers}, reason=reason)
+        for attempt in range(_FLATTEN_ATTEMPTS):
+            await self._refresh_positions(client)
+            if all(q == _ZERO for q in self._positions.values()):
+                return
+            if attempt > 0:
+                await self._cancel_resting(client, reason=f"{reason}_retry")
+            # attempt 0: post-only at the touch. Later: cross only to the opposite touch.
+            await self.handle_targets(
+                client,
+                {t: _ZERO for t in self.tickers},
+                reason=reason,
+                cross=attempt >= 1,
+            )
+            await self._refresh_positions(client)
+            if all(q == _ZERO for q in self._positions.values()):
+                return
+            if self.flatten_retry_seconds > 0 and attempt + 1 < _FLATTEN_ATTEMPTS:
+                await asyncio.sleep(self.flatten_retry_seconds)
 
-    async def _place_delta(self, client: MarginClient, ticker: str, delta: Decimal, *, reason: str) -> None:
+    async def _place_delta(
+        self,
+        client: MarginClient,
+        ticker: str,
+        delta: Decimal,
+        *,
+        reason: str,
+        cross: bool = False,
+    ) -> None:
         facts = await client.ensure_known_ticker(ticker)
         side = "buy" if delta > 0 else "sell"
         qty = abs(delta)
         bid, ask = self._touch.get(ticker, (None, None))
-        # Join the touch (post-only). Do not cross. Missing touch → skip.
-        px = bid if side == "buy" else ask
+        post_only = True
+        if cross:
+            # Take the opposite touch only. Still a limit; do not send a market order.
+            px = ask if side == "buy" else bid
+            post_only = False
+            if px is None or px <= 0:
+                px = bid if side == "buy" else ask
+                post_only = True
+        else:
+            # Join the touch (post-only). Do not cross. Missing touch → skip.
+            px = bid if side == "buy" else ask
         if px is None or px <= 0:
-            self._notes.append(f"skip live {ticker}: no touch for post-only {side}")
+            self._notes.append(f"skip live {ticker}: no touch for {side}")
             logger.warning("live skip — no touch", ticker=ticker, side=side, reason=reason)
             return
         try:
@@ -304,14 +451,21 @@ class LiveStrategyRunner:
                 price=px,
                 send=True,
                 confirm_prod=self.confirm_prod,
-                post_only=True,
+                post_only=post_only,
             )
         except SafetyError as exc:
             logger.warning("live order refused by safety gate", ticker=ticker, error=str(exc), reason=reason)
             self._notes.append(str(exc))
             return
         if result.sent:
-            logger.order_sent(ticker=ticker, side=side, quantity=str(qty), price=str(px), reason=reason)
+            logger.order_sent(
+                ticker=ticker,
+                side=side,
+                quantity=str(qty),
+                price=str(px),
+                reason=reason,
+                post_only=post_only,
+            )
             await self._refresh_positions(client)
         else:
             logger.info("live order not sent", ticker=ticker, error=result.error, reason=reason)
@@ -343,20 +497,23 @@ class LiveStrategyRunner:
             self._positions[t] = qty
 
     def _persist(self) -> None:
-        legs = {
-            t: LegSnapshot(
+        entry = getattr(self.strategy, "_entry_price", None)
+        entry_px = entry if isinstance(entry, Decimal) else None
+        legs = {}
+        for t in self.tickers:
+            pos = self._positions.get(t, _ZERO)
+            mark = self._mids.get(t)
+            legs[t] = LegSnapshot(
                 ticker=t,
                 cash=_ZERO,
-                position=self._positions.get(t, _ZERO),
-                entry_price=None,
-                mark=None,
+                position=pos,
+                entry_price=entry_px if pos != _ZERO else None,
+                mark=mark,
                 realized_pnl=_ZERO,
                 fees=_ZERO,
                 funding_paid=_ZERO,
                 funding_received=_ZERO,
             )
-            for t in self.tickers
-        }
         save_runner_state(
             RunnerState(
                 strategy=self.strategy_name,
@@ -367,6 +524,7 @@ class LiveStrategyRunner:
                 last_event_ts_ms=self._last_event_ts_ms,
                 session_action=self._session_action,
                 notes=self._notes,
+                strategy_state=capture_strategy_state(self.strategy),
             ),
             self.state_dir,
         )

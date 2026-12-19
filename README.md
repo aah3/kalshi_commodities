@@ -89,6 +89,8 @@ python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentu
 
 # Continuous paper runner (resumes from state; never sends)
 python cli.py run --strategy funding_carry --mode paper --ticker KXWTIFUTURE
+python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTURE \
+  --momentum --stop-loss-pct 5 --take-profit-pct 3
 python cli.py status
 ```
 
@@ -253,7 +255,7 @@ for rec in iter_records("data/prod", tickers=["KXWTIFUTURE"], record_types=["tra
 | `research/paper.py` | Live WS paper broker — **never** imports `margin.trading`; `place_order`/`send` forbidden |
 | `research/strategies/funding_carry.py` | WTI/Brent funding carry + Friday flatten overlay |
 | `research/strategies/brent_wti_spread.py` | Brent–WTI notional-neutral spread (mean-reversion / momentum) |
-| `research/strategies/commodity_zscore.py` | Single-commodity own-price z-score (mean-reversion / momentum, paper only) |
+| `research/strategies/commodity_zscore.py` | Single-commodity own-price z-score (mean-reversion / momentum) |
 | `research/multi_engine.py` | Multi-ticker JSONL replay; per-leg fills + portfolio P&L |
 | `research/hedge.py` | Notional-neutral sizing via Phase 3 `margin.sizing` |
 | `research/portfolio.py` | Shared-cash multi-leg sim account + spread risk gates |
@@ -373,9 +375,10 @@ yet have enough one-minute bars. Levels are logged once at entry (source
 `pct`, `dollar`, or `vol`; the percent if that source was used; the dollar
 level; units), not on every book update.
 
-Research and paper only. `run --mode live` refuses this strategy and never
-imports `margin.trading`. Paper state defaults to
-`DATA_DIR/runner/commodity_zscore/<TICKER>`.
+Paper is the default. `run --mode live` is allowed for this strategy behind the
+same gates as the other runners: `--confirm-prod` and `KALSHI_ALLOW_PROD_ORDERS=1`.
+State defaults to `DATA_DIR/runner/commodity_zscore/<TICKER>` so a restart
+restores side, entry, z, take-profit, stop-loss, history, and bar buckets.
 
 ```bash
 python cli.py paper --strategy commodity_zscore --ticker KXBRENTFUTURE --momentum \
@@ -385,18 +388,35 @@ python cli.py run --strategy commodity_zscore --mode paper --ticker KXBRENTFUTUR
   --momentum --stop-loss-pct 5 --take-profit-pct 3
 ```
 
+Tiny live Brent momentum (one API contract). Paper stays the default if you
+omit `--mode live`. Unset `KALSHI_ALLOW_PROD_ORDERS` when finished:
+
+```bash
+export KALSHI_ENV=production
+export KALSHI_ALLOW_PROD_ORDERS=1
+export KALSHI_MAX_NOTIONAL_PER_ORDER_USD=1
+export KALSHI_MAX_POSITION_ABS_CONTRACTS=1
+
+python cli.py run --strategy commodity_zscore --mode live --ticker KXBRENTFUTURE \
+  --momentum --target-contracts 1 --stop-loss-pct 5 --take-profit-pct 3 \
+  --confirm-prod --cancel-on-exit
+```
+
 At an entry mark of `0.80`, that is a `$0.040` stop and a `$0.024` take-profit
 per API contract. Dollar flags replace those percents when you pass both.
 
 ### Production paper runner
 
-Continuous process for `funding_carry`, `brent_wti_spread`, and paper-only
-`commodity_zscore`. It reconnects the margin WebSocket, flattens in the last
+Continuous process for `funding_carry`, `brent_wti_spread`, and
+`commodity_zscore`. Paper is the default and never sends. Live is gated.
+The runner reconnects the margin WebSocket, flattens in the last
 30 minutes before Friday 17:00 ET,
 idles when the session is closed (weekend), and writes `state.json` / `status.json`
-so a restart resumes paper positions and cash. SIGINT simulates a flatten unless
-`--no-flatten-on-exit`. The kill-switch blocks new paper exposure; flatten still
-runs. This path never imports `margin.trading`.
+so a restart resumes paper positions and cash, and live strategy exits
+(side, entry, z, TP/SL, history, bar buckets). SIGINT/SIGTERM flatten an open
+position unless `--no-flatten-on-exit`. Live `--cancel-on-exit` cancels resting
+orders on shutdown. The kill-switch blocks new exposure; flatten still
+runs on paper. Paper never imports `margin.trading`.
 
 ```bash
 export KALSHI_ENV=production
@@ -419,8 +439,11 @@ python cli.py status --state-dir data/prod/runner
 `run --mode live` is refused unless **all** of these are present: `--mode live`,
 `--confirm-prod`, and `KALSHI_ALLOW_PROD_ORDERS=1`. Phase 4 then still applies the
 kill-switch and notional caps (defaults: $1 per order, $3 open notional, 3
-contracts). Live orders are post-only at the touch. Pass `--cancel-on-exit` so
-SIGINT cancels resting orders. `--send` on `place` does not turn the runner on.
+contracts). Live orders are post-only limits at the touch. Unfilled exits retry
+post-only, then cross only to the opposite touch (still a limit, not a market
+order). Pass `--cancel-on-exit` so SIGINT cancels resting orders. SIGINT/SIGTERM
+flatten an open live position unless `--no-flatten-on-exit`. `--send` on `place`
+does not turn the runner on.
 
 Tiny first live test (you must opt in). A far non-marketable limit uses one-shot
 `place`. The strategy runner works the strategy target and the caps refuse
@@ -437,6 +460,10 @@ python cli.py place KXWTIFUTURE --side buy --quantity 1 --price 0.01 \
 
 python cli.py run --strategy funding_carry --mode live --ticker KXWTIFUTURE \
   --confirm-prod --target-contracts 1 --cancel-on-exit
+
+python cli.py run --strategy commodity_zscore --mode live --ticker KXBRENTFUTURE \
+  --momentum --target-contracts 1 --stop-loss-pct 5 --take-profit-pct 3 \
+  --confirm-prod --cancel-on-exit
 ```
 
 Unset `KALSHI_ALLOW_PROD_ORDERS` when finished. Two-leg live IM offsets are
