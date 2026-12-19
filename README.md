@@ -18,6 +18,7 @@ python cli.py energy-event-study --offline
 python cli.py energy-backtest --offline
 python cli.py energy-brief --offline --no-llm
 python cli.py energy-paper-replay --offline
+python cli.py energy-phase4 --offline
 ```
 
 **Layout:** flat package at the repository root (same style as `kalshi_bot`:
@@ -38,7 +39,7 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 5 | Done | Research backtest + paper trading (strategies **cannot** send real orders) |
 | 6 | Done | Brent–WTI notional-neutral spread (research/paper only) |
 | run | Done | Long-running paper runner; live mode only behind Phase 4 gates |
-| framework | Phase 3 | Costed research plus paper routed book, calibration, and review log |
+| framework | Phase 4 | Paper routed book plus gated dry-run intents, kill drill, and risk report |
 
 **Default for writes is dry-run.** `run` defaults to **paper** (never sends).
 Live `run --mode live` needs `--confirm-prod` and `KALSHI_ALLOW_PROD_ORDERS=1`

@@ -25,4 +25,5 @@ python cli.py venues
 python cli.py energy-snapshot --offline
 python cli.py energy-assess --offline
 python cli.py energy-route --offline
+python cli.py energy-phase4 --offline
 ```

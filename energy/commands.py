@@ -10,6 +10,9 @@ from energy.data.ingest import ingest_loop, ingest_once
 from energy.data.snapshot import build_snapshot, load_offline_snapshot
 from energy.features.regime import detect_regime
 from energy.research.event_study import run_event_study
+from energy.execution.drill import run_kill_switch_drill
+from energy.execution.phase4 import plan_execution, run_phase4_proof
+from energy.execution.risk_report import weekly_risk_report
 from energy.paper.book import apply_briefing, load_book, save_book
 from energy.paper.briefing import build_briefing, load_briefing_snapshot, write_briefing
 from energy.paper.replay import replay_paper_book
@@ -144,5 +147,49 @@ def cmd_energy_review(*, date: str | None, notes: str | None) -> int:
         print(json.dumps(entry, indent=2, default=str))
         return 0
     print(json.dumps(load_review_log(), indent=2, default=str))
+    return 0
+
+
+def cmd_energy_execute(
+    *,
+    offline: bool,
+    venue: str | None,
+    refresh: bool,
+    use_llm: bool,
+    mode: str,
+    confirm_prod: bool,
+    send: bool,
+) -> int:
+    snap = load_briefing_snapshot(offline=offline, venue=venue, refresh=refresh)
+    briefing = build_briefing(snap, use_llm=use_llm)
+    plan = plan_execution(briefing, mode=mode, confirm_prod=confirm_prod, send=send)
+    print(json.dumps(plan, indent=2, default=str))
+    if (mode == "live" or send) and plan["refused_live"]:
+        return 1
+    return 0
+
+
+def cmd_energy_kill_drill() -> int:
+    report = run_kill_switch_drill()
+    print(json.dumps(report, indent=2, default=str))
+    return 0 if report.get("passed") else 1
+
+
+def cmd_energy_risk_report(*, offline: bool, refresh: bool) -> int:
+    inputs = load_fixture_phase3_inputs() if offline else load_live_phase3_inputs(refresh=refresh)
+    report = weekly_risk_report(
+        brent_rows=inputs["brent_rows"],
+        wti_rows=inputs["wti_rows"],
+        inventory_rows=inputs.get("inventory_rows") or [],
+        drill=run_kill_switch_drill(),
+    )
+    report["sources"] = inputs.get("sources") or {"mode": "offline-fixture"}
+    print(json.dumps(report, indent=2, default=str))
+    return 0
+
+
+def cmd_energy_phase4(*, offline: bool, refresh: bool) -> int:
+    report = run_phase4_proof(offline=offline, refresh=refresh)
+    print(json.dumps(report, indent=2, default=str))
     return 0
 

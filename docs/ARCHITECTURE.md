@@ -37,6 +37,7 @@ adapters. Kalshi remains the default venue.
 | `energy/agents/` | Model registry, news tagger, oil expert |
 | `energy/strategies/` | Catalog and router |
 | `energy/paper/` | Daily briefing, paper book, calibration, review log |
+| `energy/execution/` | Dry-run intents, live gates, fill compare, kill drill, risk report |
 | `energy/commands.py` | CLI handlers |
 | `research/` | Existing Kalshi backtest / paper / live runners |
 | `margin/` | Existing Kalshi REST / WS / orders |
@@ -46,7 +47,7 @@ adapters. Kalshi remains the default venue.
 1. Agents write assessments. They do not import `margin.trading`.
 2. The router writes a recommendation. It does not send orders.
 3. Paper and research still never import live order placement.
-4. Live Kalshi orders still need the Phase 4 gates.
+4. Live Kalshi orders still need the Phase 4 gates. Research results from Phase 2 and Phase 3 still block energy live size.
 5. Missing data reduces size or forces `flat`. It does not invent inventories or freight.
 
 ## Default runtime
@@ -61,6 +62,7 @@ python cli.py energy-event-study --offline
 python cli.py energy-backtest --offline
 python cli.py energy-brief --offline --no-llm
 python cli.py energy-paper-replay --offline
+python cli.py energy-phase4 --offline
 ```
 
 `--offline` uses fixtures or the local cache. Live ingest needs network and,
@@ -77,5 +79,7 @@ the same and only `energy/agents/models.py` changes.
 ## What is not abstracted yet
 
 The live Kalshi runner still speaks Kalshi tickers and API contracts. Phase 0
-adds the venue protocol and a Kalshi adapter for discovery and quotes. Order
-routing through the adapter is a Phase 4/6 task, after paper evidence.
+adds the venue protocol and a Kalshi adapter for discovery and quotes. Phase 4
+plans dry-run intents from the router and clips them to the $1 / $3 caps. The
+adapter still does not send orders. Live energy size stays blocked until
+paper evidence and calibration clear.

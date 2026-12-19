@@ -27,6 +27,7 @@ python cli.py energy-event-study --offline
 python cli.py energy-backtest --offline
 python cli.py energy-brief --offline --no-llm
 python cli.py energy-paper-replay --offline
+python cli.py energy-phase4 --offline
 pytest -q
 ```
 
@@ -38,4 +39,5 @@ pytest -q
 - `energy/agents/` oil expert
 - `energy/strategies/router.py` sleeve selection
 - `energy/paper/` briefing, paper book, calibration, review log
+- `energy/execution/` dry-run intents, gates, fill compare, kill drill, risk report
 - `energy/venues/` adapters

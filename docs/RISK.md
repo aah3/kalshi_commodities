@@ -13,6 +13,10 @@ Keep the existing Kalshi live caps until a written review:
 
 The router size haircut sits on top of those caps. It never loosens them.
 
+Phase 4 energy intents clip to those same caps. Research size in the paper
+book does not become live size. Phase 2 and Phase 3 results still block
+energy live sends. See [`TINY_LIVE_PHASE4.md`](TINY_LIVE_PHASE4.md).
+
 ## Shock playbook
 
 1. Quiet: normal research size, still small.
