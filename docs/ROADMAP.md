@@ -59,7 +59,7 @@ This is a development plan, not a promise of profit.
 
 **Status.** Done. Report: [`EVENT_STUDY_2026_IRAN.md`](EVENT_STUDY_2026_IRAN.md). CLI: `energy-ingest`, `energy-event-study`.
 
-## Phase 2 — Costed strategy research (weeks 6–10)
+## Phase 2 — Costed strategy research (done)
 
 **Objective.** Replace 1-minute z-score hope with slower, costed tests.
 
@@ -72,6 +72,8 @@ This is a development plan, not a promise of profit.
 - Shock regime: size haircut and confirmation-only entries
 
 **Exit gate.** At least one sleeve beats baselines after costs in more than one regime. If none do, stay in research.
+
+**Status.** Done. Report: [`COSTED_RESEARCH_PHASE2.md`](COSTED_RESEARCH_PHASE2.md). CLI: `energy-backtest`. No sleeve cleared the gate; stay in research.
 
 ## Phase 3 — Paper routed book (weeks 10–18)
 

@@ -43,3 +43,6 @@ the risk cap.
 Score expectancy after costs, max drawdown, worst weekend gap, turnover, and
 results split by quiet vs shock. A sleeve that only made money by being long
 oil in a war year is beta.
+
+Phase 2 results are in [`COSTED_RESEARCH_PHASE2.md`](COSTED_RESEARCH_PHASE2.md).
+No sleeve cleared the costed gate. Stay in research.

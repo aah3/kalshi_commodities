@@ -40,6 +40,7 @@ from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_or
 from recording.commands import cmd_backfill_funding, cmd_record
 from energy.commands import (
     cmd_energy_assess,
+    cmd_energy_backtest,
     cmd_energy_event_study,
     cmd_energy_ingest,
     cmd_energy_route,
@@ -370,6 +371,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     energy_study.add_argument("--offline", action="store_true", help="Use tests/fixtures/energy/event_study.json")
     energy_study.add_argument("--refresh", action="store_true")
+
+    energy_backtest = sub.add_parser(
+        "energy-backtest",
+        help="Costed walk-forward of Phase 2 sleeves vs flat and buy-and-hold (never sends orders)",
+    )
+    energy_backtest.add_argument("--offline", action="store_true", help="Use tests/fixtures/energy/phase2_daily.json")
+    energy_backtest.add_argument("--refresh", action="store_true")
 
     markets = sub.add_parser("markets", help="Contract facts for energy tickers")
     markets.add_argument("tickers", nargs="*", help="Optional tickers (default: energy five)")
@@ -886,6 +894,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
     if args.command == "energy-event-study":
         return cmd_energy_event_study(offline=args.offline, refresh=args.refresh)
+    if args.command == "energy-backtest":
+        return cmd_energy_backtest(offline=args.offline, refresh=args.refresh)
     parser.error(f"unknown command: {args.command}")
     return 2
 

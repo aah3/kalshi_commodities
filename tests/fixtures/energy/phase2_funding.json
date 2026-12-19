@@ -1,0 +1,6 @@
+{
+  "funding_rows": [
+    {"date": "2026-12-14", "funding_rate": "0.0002", "mark_price": "80"},
+    {"date": "2026-12-15", "funding_rate": "0.0100", "mark_price": "80"}
+  ]
+}

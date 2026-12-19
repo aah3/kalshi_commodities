@@ -15,6 +15,7 @@ python cli.py energy-assess --offline --no-llm
 python cli.py energy-route --offline --no-llm
 python cli.py energy-ingest
 python cli.py energy-event-study --offline
+python cli.py energy-backtest --offline
 ```
 
 **Layout:** flat package at the repository root (same style as `kalshi_bot`:
@@ -35,7 +36,7 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 5 | Done | Research backtest + paper trading (strategies **cannot** send real orders) |
 | 6 | Done | Brent–WTI notional-neutral spread (research/paper only) |
 | run | Done | Long-running paper runner; live mode only behind Phase 4 gates |
-| framework | Phase 1 | Venue abstraction, history ingest, Iran-war event study, oil-expert router |
+| framework | Phase 2 | History ingest, Iran-war event study, costed sleeve walk-forward |
 
 **Default for writes is dry-run.** `run` defaults to **paper** (never sends).
 Live `run --mode live` needs `--confirm-prod` and `KALSHI_ALLOW_PROD_ORDERS=1`
@@ -523,6 +524,8 @@ deterministic assessment. Agents cannot send orders.
 
 Phase 1 adds history ingest and the 2026 Iran-war event study. See
 [`docs/EVENT_STUDY_2026_IRAN.md`](docs/EVENT_STUDY_2026_IRAN.md).
+Phase 2 adds the costed walk-forward. See
+[`docs/COSTED_RESEARCH_PHASE2.md`](docs/COSTED_RESEARCH_PHASE2.md).
 
 ## Energy universe (production reference)
 
