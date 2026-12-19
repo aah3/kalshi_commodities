@@ -10,10 +10,16 @@ from energy.data.ingest import ingest_loop, ingest_once
 from energy.data.snapshot import build_snapshot, load_offline_snapshot
 from energy.features.regime import detect_regime
 from energy.research.event_study import run_event_study
+from energy.paper.book import apply_briefing, load_book, save_book
+from energy.paper.briefing import build_briefing, load_briefing_snapshot, write_briefing
+from energy.paper.replay import replay_paper_book
+from energy.paper.review import add_human_note, load_review_log
 from energy.research.loaders import (
     load_fixture_phase2_inputs,
+    load_fixture_phase3_inputs,
     load_fixture_study_inputs,
     load_live_phase2_inputs,
+    load_live_phase3_inputs,
     load_live_study_inputs,
 )
 from energy.research.phase2 import run_phase2_study
@@ -98,5 +104,45 @@ def cmd_energy_backtest(*, offline: bool, refresh: bool) -> int:
     )
     report["sources"] = inputs.get("sources") or {"mode": "offline-fixture"}
     print(json.dumps(report, indent=2, default=str))
+    return 0
+
+
+def cmd_energy_brief(*, offline: bool, venue: str | None, refresh: bool, use_llm: bool, store: bool) -> int:
+    snap = load_briefing_snapshot(offline=offline, venue=venue, refresh=refresh)
+    briefing = build_briefing(snap, use_llm=use_llm)
+    if store:
+        briefing["stored_path"] = write_briefing(briefing)
+    print(json.dumps(briefing, indent=2, default=str))
+    return 0
+
+
+def cmd_energy_paper(*, offline: bool, venue: str | None, refresh: bool, use_llm: bool) -> int:
+    snap = load_briefing_snapshot(offline=offline, venue=venue, refresh=refresh)
+    briefing = build_briefing(snap, use_llm=use_llm)
+    write_briefing(briefing)
+    book = apply_briefing(load_book(), briefing)
+    save_book(book)
+    print(json.dumps({"briefing": briefing, "book": book, "live_orders": False}, indent=2, default=str))
+    return 0
+
+
+def cmd_energy_paper_replay(*, offline: bool, refresh: bool) -> int:
+    inputs = load_fixture_phase3_inputs() if offline else load_live_phase3_inputs(refresh=refresh)
+    report = replay_paper_book(
+        brent_rows=inputs["brent_rows"],
+        wti_rows=inputs["wti_rows"],
+        inventory_rows=inputs.get("inventory_rows") or [],
+    )
+    report["sources"] = inputs.get("sources") or {"mode": "offline-fixture"}
+    print(json.dumps(report, indent=2, default=str))
+    return 0
+
+
+def cmd_energy_review(*, date: str | None, notes: str | None) -> int:
+    if date and notes:
+        entry = add_human_note(date=date, notes=notes)
+        print(json.dumps(entry, indent=2, default=str))
+        return 0
+    print(json.dumps(load_review_log(), indent=2, default=str))
     return 0
 

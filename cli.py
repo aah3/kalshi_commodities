@@ -41,8 +41,12 @@ from recording.commands import cmd_backfill_funding, cmd_record
 from energy.commands import (
     cmd_energy_assess,
     cmd_energy_backtest,
+    cmd_energy_brief,
     cmd_energy_event_study,
     cmd_energy_ingest,
+    cmd_energy_paper,
+    cmd_energy_paper_replay,
+    cmd_energy_review,
     cmd_energy_route,
     cmd_energy_snapshot,
     cmd_venues,
@@ -378,6 +382,39 @@ def build_parser() -> argparse.ArgumentParser:
     )
     energy_backtest.add_argument("--offline", action="store_true", help="Use tests/fixtures/energy/phase2_daily.json")
     energy_backtest.add_argument("--refresh", action="store_true")
+
+    energy_brief = sub.add_parser(
+        "energy-brief",
+        help="Write the daily oil-expert briefing and route (never sends orders)",
+    )
+    energy_brief.add_argument("--offline", action="store_true")
+    energy_brief.add_argument("--venue", default=None)
+    energy_brief.add_argument("--refresh", action="store_true")
+    energy_brief.add_argument("--no-llm", action="store_true")
+    energy_brief.add_argument("--store", action="store_true", help="Save briefing under data/energy/briefings")
+
+    energy_paper = sub.add_parser(
+        "energy-paper",
+        help="Apply the routed briefing to the paper book (never sends orders)",
+    )
+    energy_paper.add_argument("--offline", action="store_true")
+    energy_paper.add_argument("--venue", default=None)
+    energy_paper.add_argument("--refresh", action="store_true")
+    energy_paper.add_argument("--no-llm", action="store_true")
+
+    energy_replay = sub.add_parser(
+        "energy-paper-replay",
+        help="Replay the paper routed book and score expert calibration (never sends orders)",
+    )
+    energy_replay.add_argument("--offline", action="store_true")
+    energy_replay.add_argument("--refresh", action="store_true")
+
+    energy_review = sub.add_parser(
+        "energy-review",
+        help="Read or append the human review log (never sends orders)",
+    )
+    energy_review.add_argument("--date", default=None)
+    energy_review.add_argument("--notes", default=None)
 
     markets = sub.add_parser("markets", help="Contract facts for energy tickers")
     markets.add_argument("tickers", nargs="*", help="Optional tickers (default: energy five)")
@@ -896,6 +933,25 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_energy_event_study(offline=args.offline, refresh=args.refresh)
     if args.command == "energy-backtest":
         return cmd_energy_backtest(offline=args.offline, refresh=args.refresh)
+    if args.command == "energy-brief":
+        return cmd_energy_brief(
+            offline=args.offline,
+            venue=args.venue,
+            refresh=args.refresh,
+            use_llm=not args.no_llm,
+            store=args.store,
+        )
+    if args.command == "energy-paper":
+        return cmd_energy_paper(
+            offline=args.offline,
+            venue=args.venue,
+            refresh=args.refresh,
+            use_llm=not args.no_llm,
+        )
+    if args.command == "energy-paper-replay":
+        return cmd_energy_paper_replay(offline=args.offline, refresh=args.refresh)
+    if args.command == "energy-review":
+        return cmd_energy_review(date=args.date, notes=args.notes)
     parser.error(f"unknown command: {args.command}")
     return 2
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-FRAMEWORK_VERSION = "0.3.0"
+FRAMEWORK_VERSION = "0.4.0"
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_VENUE = os.getenv("ENERGY_VENUE", "kalshi").strip().lower() or "kalshi"

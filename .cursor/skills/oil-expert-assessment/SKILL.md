@@ -15,6 +15,7 @@ Follow `docs/AGENTS.md` and `docs/RISK.md`.
 4. Cite snapshot fields. Do not invent barrels, freight rates, or Dated Brent.
 5. If evidence conflicts, set `pricing_gap=unclear` and `recommended_posture=flat`.
 6. Never output an order. The router may veto; it may not upsize past risk caps.
+7. After the horizon, score the call with `energy-paper-replay` and log misses in `energy-review`.
 
 ## Output fields
 

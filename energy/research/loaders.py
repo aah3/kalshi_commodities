@@ -101,6 +101,27 @@ def _recorded_funding_rows() -> list[dict[str, Any]]:
     return rows
 
 
+def load_fixture_phase3_inputs() -> dict[str, Any]:
+    daily = load_fixture_phase2_inputs()
+    inventories = load_eia_hist_fixture()
+    return {
+        "brent_rows": daily["brent_rows"],
+        "wti_rows": daily["wti_rows"],
+        "inventory_rows": inventories,
+        "sources": {"mode": "offline-fixture", "prices": "phase2_daily.json"},
+    }
+
+
+def load_live_phase3_inputs(*, refresh: bool = False) -> dict[str, Any]:
+    prices = load_live_study_inputs(refresh=refresh)
+    return {
+        "brent_rows": prices["brent_rows"],
+        "wti_rows": prices["wti_rows"],
+        "inventory_rows": prices.get("inventory_rows") or [],
+        "sources": prices.get("sources") or {},
+    }
+
+
 def load_eia_hist_fixture(path: Path | None = None) -> list[dict[str, Any]]:
     fixture = path or (FIXTURE_DIR / "eia_wcestus1_2026.html")
     return parse_eia_hist_html(fixture.read_text(encoding="utf-8"), year=2026)

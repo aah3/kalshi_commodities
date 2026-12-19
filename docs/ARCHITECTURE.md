@@ -36,6 +36,7 @@ adapters. Kalshi remains the default venue.
 | `energy/features/` | Regime and inventory features |
 | `energy/agents/` | Model registry, news tagger, oil expert |
 | `energy/strategies/` | Catalog and router |
+| `energy/paper/` | Daily briefing, paper book, calibration, review log |
 | `energy/commands.py` | CLI handlers |
 | `research/` | Existing Kalshi backtest / paper / live runners |
 | `margin/` | Existing Kalshi REST / WS / orders |
@@ -58,6 +59,8 @@ python cli.py energy-route --offline
 python cli.py energy-ingest
 python cli.py energy-event-study --offline
 python cli.py energy-backtest --offline
+python cli.py energy-brief --offline --no-llm
+python cli.py energy-paper-replay --offline
 ```
 
 `--offline` uses fixtures or the local cache. Live ingest needs network and,

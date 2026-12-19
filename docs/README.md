@@ -14,6 +14,7 @@ framework that sits on top of the existing Kalshi margin CLI.
 | [RISK.md](RISK.md) | Shock playbook, sizing, kill conditions, what agents may not do |
 | [EVENT_STUDY_2026_IRAN.md](EVENT_STUDY_2026_IRAN.md) | Phase 1 Iran-war pricing-gap study, sources, and leading features |
 | [COSTED_RESEARCH_PHASE2.md](COSTED_RESEARCH_PHASE2.md) | Phase 2 costed walk-forward vs flat and buy-and-hold |
+| [PAPER_ROUTED_BOOK.md](PAPER_ROUTED_BOOK.md) | Phase 3 paper routed book, calibration, and review log |
 
 Start with the roadmap, then architecture. Implementation lives in `energy/`.
 The original Kalshi CLI, recorder, and research runners remain the execution
