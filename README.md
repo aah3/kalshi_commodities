@@ -4,6 +4,17 @@ Python 3.12 CLI for Kalshi **cash-settled margin futures**, starting with energy
 This is a new codebase in `aah3/kalshi_commodities`. It does **not** import or
 modify the sports/event-contract bot in [`aah3/kalshi_bot`](https://github.com/aah3/kalshi_bot).
 
+The repo is also the start of a venue-agnostic **energy trading framework**.
+Kalshi is the default venue. Roadmap, data sources, agents, and risk live in
+[`docs/`](docs/README.md). Phase 0 framework commands never send orders:
+
+```bash
+python cli.py venues
+python cli.py energy-snapshot --offline
+python cli.py energy-assess --offline --no-llm
+python cli.py energy-route --offline --no-llm
+```
+
 **Layout:** flat package at the repository root (same style as `kalshi_bot`:
 `config.py`, `credentials/`, `execution/`, …). Auth/logging helpers were copied
 from `kalshi_bot` and retargeted at this project's `config.py`. Databases default
@@ -22,6 +33,7 @@ to `margin_demo.db` / `margin_prod.db` — never `kalshi_bot_*.db`.
 | 5 | Done | Research backtest + paper trading (strategies **cannot** send real orders) |
 | 6 | Done | Brent–WTI notional-neutral spread (research/paper only) |
 | run | Done | Long-running paper runner; live mode only behind Phase 4 gates |
+| framework | Started | Venue abstraction, free-data snapshot, oil-expert assessment, strategy router |
 
 **Default for writes is dry-run.** `run` defaults to **paper** (never sends).
 Live `run --mode live` needs `--confirm-prod` and `KALSHI_ALLOW_PROD_ORDERS=1`
@@ -499,6 +511,13 @@ pytest -q
 
 All tests use mocked HTTP/WS — no network and no secrets required. Order tests
 assert dry-run never POSTs and create/cancel use the WRITE rate-limit bucket.
+
+## Energy framework
+
+See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the year plan. Free data keys and
+model providers are listed in [`.env.example`](.env.example). The oil expert
+uses Strands when installed and keyed; otherwise it falls back to a
+deterministic assessment. Agents cannot send orders.
 
 ## Energy universe (production reference)
 

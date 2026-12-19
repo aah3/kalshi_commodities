@@ -1,0 +1,102 @@
+"""Classify quiet / tight / shock from snapshot fields."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from energy.data.snapshot import MarketSnapshot
+
+SHOCK_KEYWORDS = (
+    "hormuz",
+    "iran",
+    "tanker",
+    "attack",
+    "missile",
+    "blockade",
+    "opec emergency",
+    "spr release",
+    "force majeure",
+)
+
+
+@dataclass(frozen=True)
+class RegimeState:
+    name: str
+    shock: bool
+    tight: bool
+    brent_wti: float | None
+    brent_change: float | None
+    inventory_wow: float | None
+    news_shock_hits: int
+    reasons: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def detect_regime(snapshot: MarketSnapshot) -> RegimeState:
+    reasons: list[str] = []
+    brent = _price(snapshot.brent, snapshot.venue_quotes.get("BRENT"))
+    wti = _price(snapshot.wti, snapshot.venue_quotes.get("WTI"))
+    spread = None if brent is None or wti is None else round(brent - wti, 4)
+    brent_change = None
+    if snapshot.brent and snapshot.brent.get("change") is not None:
+        brent_change = float(snapshot.brent["change"])
+
+    inventory_wow = None
+    crude = (snapshot.inventories or {}).get("series", {}).get("us_crude_ex_spr", {})
+    if crude.get("wow_change") is not None:
+        inventory_wow = float(crude["wow_change"])
+
+    headlines = (snapshot.news or {}).get("articles") or []
+    shock_hits = 0
+    for article in headlines:
+        title = str(article.get("title") or "").lower()
+        if any(word in title for word in SHOCK_KEYWORDS):
+            shock_hits += 1
+
+    shock = False
+    if brent_change is not None and abs(brent_change) >= 3.0:
+        shock = True
+        reasons.append(f"brent daily change {brent_change:.2f} >= 3")
+    if shock_hits >= 2:
+        shock = True
+        reasons.append(f"{shock_hits} shock headlines")
+
+    tight = False
+    if inventory_wow is not None and inventory_wow <= -2000:
+        tight = True
+        reasons.append(f"US crude draw {inventory_wow:.0f} kbbl")
+    if spread is not None and spread >= 8.0:
+        tight = True
+        reasons.append(f"Brent-WTI {spread:.2f} wide")
+
+    if shock:
+        name = "shock"
+    elif tight:
+        name = "tight"
+    else:
+        name = "quiet"
+        reasons.append("no shock or tightness trigger")
+
+    return RegimeState(
+        name=name,
+        shock=shock,
+        tight=tight,
+        brent_wti=spread,
+        brent_change=brent_change,
+        inventory_wow=inventory_wow,
+        news_shock_hits=shock_hits,
+        reasons=tuple(reasons),
+    )
+
+
+def _price(fred_block: dict[str, Any] | None, quote: dict[str, Any] | None) -> float | None:
+    if fred_block and fred_block.get("value") is not None:
+        return float(fred_block["value"])
+    if quote and quote.get("mid") is not None:
+        return float(quote["mid"])
+    if quote and quote.get("last") is not None:
+        return float(quote["last"])
+    return None

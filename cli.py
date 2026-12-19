@@ -38,6 +38,12 @@ from margin.sizing import SizingError, size_from_notional, size_from_underlying
 from margin.ws import MarginWebSocket
 from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_order_parsers
 from recording.commands import cmd_backfill_funding, cmd_record
+from energy.commands import (
+    cmd_energy_assess,
+    cmd_energy_route,
+    cmd_energy_snapshot,
+    cmd_venues,
+)
 from research.commands import cmd_backtest, cmd_paper, cmd_validate_research
 from research.run_commands import cmd_run, cmd_status
 
@@ -319,6 +325,34 @@ def build_parser() -> argparse.ArgumentParser:
         description="Kalshi margin futures — Phase 0–5 (orders default dry-run; research never sends)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("venues", help="List energy framework venues (Kalshi default)")
+
+    energy_snapshot = sub.add_parser(
+        "energy-snapshot",
+        help="Build a free-data oil snapshot (read-only; never sends orders)",
+    )
+    energy_snapshot.add_argument("--offline", action="store_true", help="Use tests/fixtures/energy/snapshot.json")
+    energy_snapshot.add_argument("--venue", default=None, help="kalshi|paper (default ENERGY_VENUE or kalshi)")
+    energy_snapshot.add_argument("--refresh", action="store_true", help="Bypass local HTTP cache")
+
+    energy_assess = sub.add_parser(
+        "energy-assess",
+        help="Oil-expert assessment from the snapshot (advisory only; never sends orders)",
+    )
+    energy_assess.add_argument("--offline", action="store_true")
+    energy_assess.add_argument("--venue", default=None)
+    energy_assess.add_argument("--refresh", action="store_true")
+    energy_assess.add_argument("--no-llm", action="store_true", help="Force the deterministic rules assessor")
+
+    energy_route = sub.add_parser(
+        "energy-route",
+        help="Choose a strategy sleeve from regime + assessment (never sends orders)",
+    )
+    energy_route.add_argument("--offline", action="store_true")
+    energy_route.add_argument("--venue", default=None)
+    energy_route.add_argument("--refresh", action="store_true")
+    energy_route.add_argument("--no-llm", action="store_true")
 
     markets = sub.add_parser("markets", help="Contract facts for energy tickers")
     markets.add_argument("tickers", nargs="*", help="Optional tickers (default: energy five)")
@@ -810,6 +844,24 @@ def main(argv: list[str] | None = None) -> int:
             return 0
     if args.command == "status":
         return cmd_status(state_dir=args.state_dir)
+    if args.command == "venues":
+        return cmd_venues()
+    if args.command == "energy-snapshot":
+        return cmd_energy_snapshot(offline=args.offline, venue=args.venue, refresh=args.refresh)
+    if args.command == "energy-assess":
+        return cmd_energy_assess(
+            offline=args.offline,
+            venue=args.venue,
+            refresh=args.refresh,
+            use_llm=not args.no_llm,
+        )
+    if args.command == "energy-route":
+        return cmd_energy_route(
+            offline=args.offline,
+            venue=args.venue,
+            refresh=args.refresh,
+            use_llm=not args.no_llm,
+        )
     parser.error(f"unknown command: {args.command}")
     return 2
 

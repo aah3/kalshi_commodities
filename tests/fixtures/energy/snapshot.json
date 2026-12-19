@@ -1,0 +1,106 @@
+{
+  "asof_utc": "2026-12-18T21:00:00Z",
+  "venue": "kalshi",
+  "brent": {
+    "series": "DCOILBRENTEU",
+    "date": "2026-12-17",
+    "value": 89.66,
+    "change": 3.48,
+    "history": [
+      {"date": "2026-12-16", "value": 86.18},
+      {"date": "2026-12-17", "value": 89.66}
+    ]
+  },
+  "wti": {
+    "series": "DCOILWTICO",
+    "date": "2026-12-17",
+    "value": 81.25,
+    "change": 1.10,
+    "history": [
+      {"date": "2026-12-16", "value": 80.15},
+      {"date": "2026-12-17", "value": 81.25}
+    ]
+  },
+  "venue_quotes": {
+    "BRENT": {
+      "venue_symbol": "KXBRENTFUTURE",
+      "bid": 0.889,
+      "ask": 0.891,
+      "last": 0.8901,
+      "mid": 0.890
+    },
+    "WTI": {
+      "venue_symbol": "KXWTIFUTURE",
+      "bid": 0.811,
+      "ask": 0.813,
+      "last": 0.812,
+      "mid": 0.812
+    }
+  },
+  "inventories": {
+    "available": true,
+    "series": {
+      "us_crude_ex_spr": {
+        "series": "WCESTUS1",
+        "period": "2026-12-11",
+        "value": 417800,
+        "units": "MBBL",
+        "wow_change": -3200,
+        "history": []
+      },
+      "cushing": {
+        "series": "W_EPC0_SAX_YCUOK_MBBL",
+        "period": "2026-12-11",
+        "value": 24000,
+        "units": "MBBL",
+        "wow_change": -400,
+        "history": []
+      },
+      "spr": {
+        "series": "WCSSTUS1",
+        "period": "2026-12-11",
+        "value": 390000,
+        "units": "MBBL",
+        "wow_change": 0,
+        "history": []
+      }
+    }
+  },
+  "positioning": {
+    "available": true,
+    "latest": {
+      "date": "2026-12-15",
+      "market": "CRUDE OIL, LIGHT SWEET - NEW YORK MERCANTILE EXCHANGE",
+      "open_interest": 1800000,
+      "managed_money_long": 280000,
+      "managed_money_short": 120000,
+      "managed_money_net": 160000
+    },
+    "wow_net_change": -15000,
+    "history": []
+  },
+  "news": {
+    "available": true,
+    "query": "fixture",
+    "articles": [
+      {
+        "title": "Tanker attack risk near Hormuz lifts Brent freight insurance",
+        "url": "https://example.test/hormuz",
+        "seendate": "20261218T120000Z",
+        "source": "example.test"
+      },
+      {
+        "title": "Iran shipping incidents keep crude traders on edge",
+        "url": "https://example.test/iran",
+        "seendate": "20261218T130000Z",
+        "source": "example.test"
+      }
+    ]
+  },
+  "freight": {
+    "available": false,
+    "reason": "no freight file",
+    "proxy": "Use EIA flows and news until a freight CSV or paid feed is added."
+  },
+  "errors": []
+}
