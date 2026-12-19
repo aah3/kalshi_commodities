@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<rss version="2.0">
+  <channel>
+    <title>Sample</title>
+    <item>
+      <title>Hormuz tanker risk lifts crude freight</title>
+      <link>https://example.test/hormuz</link>
+      <pubDate>Fri, 18 Dec 2026 12:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

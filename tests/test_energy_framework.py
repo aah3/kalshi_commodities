@@ -54,7 +54,7 @@ def test_parse_cot_and_gdelt():
         [
             {
                 "report_date_as_yyyy_mm_dd": "2026-12-15",
-                "market_and_exchange_names": "CRUDE OIL, LIGHT SWEET - NEW YORK MERCANTILE EXCHANGE",
+                "market_and_exchange_names": "WTI-PHYSICAL - NEW YORK MERCANTILE EXCHANGE",
                 "open_interest_all": "1800000",
                 "m_money_positions_long_all": "280000",
                 "m_money_positions_short_all": "120000",

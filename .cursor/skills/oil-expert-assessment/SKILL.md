@@ -11,7 +11,7 @@ Follow `docs/AGENTS.md` and `docs/RISK.md`.
 
 1. Load a snapshot: `python cli.py energy-snapshot --offline` or live ingest.
 2. Detect regime from prices, inventories, Brent-WTI, and shock headlines.
-3. Assess pricing gap: did the last jump fully price physical scarcity?
+3. Assess pricing gap: did the last jump fully price physical scarcity? Phase 1 evidence is in `docs/EVENT_STUDY_2026_IRAN.md`.
 4. Cite snapshot fields. Do not invent barrels, freight rates, or Dated Brent.
 5. If evidence conflicts, set `pricing_gap=unclear` and `recommended_posture=flat`.
 6. Never output an order. The router may veto; it may not upsize past risk caps.

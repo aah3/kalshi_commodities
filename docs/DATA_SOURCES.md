@@ -10,9 +10,11 @@ Register keys in `.env`. Do not commit secrets.
 |---|---|---|---|---|
 | Brent / WTI spot history | [FRED](https://fred.stlouisfed.org/) | Optional `FRED_API_KEY`; CSV works without a key | `DCOILBRENTEU`, `DCOILWTICO` | Daily, EIA-sourced. Lags a day or two. |
 | US crude stocks, Cushing, SPR | [EIA API v2](https://www.eia.gov/opendata/) | Free `EIA_API_KEY` | `petroleum/stoc/wstk`: `WCESTUS1`, `W_EPC0_SAX_YCUOK_MBBL`, `WCSSTUS1` | Weekly, Wednesday. Values often thousand barrels. |
+| US crude stocks history, keyless | [EIA hist page](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W) | None | `WCESTUS1` | Fallback when the API key is missing or EIA returns 403. Parser accepts the public HTML table. |
+| US crude stocks history, FRED | [FRED](https://fred.stlouisfed.org/) | None | `WCESTUS1` | Second fallback if the EIA hist page is blocked. |
 | US crude production, imports, exports | EIA API v2 | `EIA_API_KEY` | petroleum supply / move routes | Free physical-flow proxy. |
 | EIA STEO outlook | EIA API v2 | `EIA_API_KEY` | `steo` | Monthly balances and price outlook. |
-| CFTC positioning | [CFTC Socrata](https://publicreporting.cftc.gov/) | None | Disaggregated futures-only `72hh-3qpy` | Weekly. Managed money net is the speculative gauge. |
+| CFTC positioning | [CFTC Socrata](https://publicreporting.cftc.gov/) | None | Disaggregated futures-only `72hh-3qpy`, contract `067651` | Weekly. Query by contract code; the WTI market name string has changed. Managed money net is the speculative gauge. |
 | Headline flow | [GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | None | `api/v2/doc/doc` | Rate-limit ~1 req / 5s. Cache 30 min. |
 | Headlines | Public RSS | None | EIA, BBC Middle East, Google News query feeds | Deduplicate. Store URL, title, time. |
 | Kalshi book, funding, marks | Existing recorder | Kalshi keys | `KXBRENTFUTURE`, `KXWTIFUTURE`, products | Already in this repo. |
@@ -59,8 +61,12 @@ ENERGY_LLM_PROVIDER=openai
 ENERGY_LLM_MODEL=gpt-5.4
 ```
 
-FRED CSV ingest works without `FRED_API_KEY`. EIA ingest is skipped without
-`EIA_API_KEY`; the rest of the snapshot still builds.
+FRED CSV ingest works without `FRED_API_KEY`. EIA API ingest is skipped without
+`EIA_API_KEY`; `WCESTUS1` history still loads from the public EIA hist page or
+FRED. The rest of the snapshot still builds.
+
+History ingest writes JSON under `data/energy/history/`. Use
+`python cli.py energy-ingest` or `--loop --interval 3600` for a scheduled pull.
 
 ## Cache
 

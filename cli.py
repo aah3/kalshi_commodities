@@ -40,6 +40,8 @@ from margin.order_cli import ORDER_COMMANDS, dispatch_order_command, register_or
 from recording.commands import cmd_backfill_funding, cmd_record
 from energy.commands import (
     cmd_energy_assess,
+    cmd_energy_event_study,
+    cmd_energy_ingest,
     cmd_energy_route,
     cmd_energy_snapshot,
     cmd_venues,
@@ -353,6 +355,21 @@ def build_parser() -> argparse.ArgumentParser:
     energy_route.add_argument("--venue", default=None)
     energy_route.add_argument("--refresh", action="store_true")
     energy_route.add_argument("--no-llm", action="store_true")
+
+    energy_ingest = sub.add_parser(
+        "energy-ingest",
+        help="Ingest FRED/EIA/CFTC/GDELT/RSS history into data/energy (never sends orders)",
+    )
+    energy_ingest.add_argument("--refresh", action="store_true", help="Bypass local HTTP cache")
+    energy_ingest.add_argument("--loop", action="store_true", help="Repeat ingest on an interval")
+    energy_ingest.add_argument("--interval", type=float, default=3600.0, help="Loop interval seconds")
+
+    energy_study = sub.add_parser(
+        "energy-event-study",
+        help="Run the Iran-war pricing-gap, inventory, and news/vol study (never sends orders)",
+    )
+    energy_study.add_argument("--offline", action="store_true", help="Use tests/fixtures/energy/event_study.json")
+    energy_study.add_argument("--refresh", action="store_true")
 
     markets = sub.add_parser("markets", help="Contract facts for energy tickers")
     markets.add_argument("tickers", nargs="*", help="Optional tickers (default: energy five)")
@@ -862,6 +879,13 @@ def main(argv: list[str] | None = None) -> int:
             refresh=args.refresh,
             use_llm=not args.no_llm,
         )
+    if args.command == "energy-ingest":
+        try:
+            return cmd_energy_ingest(loop=args.loop, interval=args.interval, refresh=args.refresh)
+        except KeyboardInterrupt:
+            return 0
+    if args.command == "energy-event-study":
+        return cmd_energy_event_study(offline=args.offline, refresh=args.refresh)
     parser.error(f"unknown command: {args.command}")
     return 2
 
