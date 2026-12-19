@@ -75,7 +75,7 @@ This is a development plan, not a promise of profit.
 
 **Status.** Done. Report: [`COSTED_RESEARCH_PHASE2.md`](COSTED_RESEARCH_PHASE2.md). CLI: `energy-backtest`. No sleeve cleared the gate; stay in research.
 
-## Phase 3 — Paper routed book (weeks 10–18)
+## Phase 3 — Paper routed book (done)
 
 **Objective.** Run the router in paper on live Kalshi data.
 
@@ -87,6 +87,8 @@ This is a development plan, not a promise of profit.
 - Human review log: when the expert was wrong, and why
 
 **Exit gate.** Paper process is stable. Assessment is scored. No live orders.
+
+**Status.** Done. Report: [`PAPER_ROUTED_BOOK.md`](PAPER_ROUTED_BOOK.md). CLI: `energy-brief`, `energy-paper`, `energy-paper-replay`, `energy-review`. Process gate passed. Calibration is weak; stay in research.
 
 ## Phase 4 — Tiny live Kalshi (weeks 18–26)
 

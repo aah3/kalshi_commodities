@@ -56,6 +56,9 @@ Keep a scored log:
 
 A fluent paragraph with no track record is not an edge.
 
+Phase 3 stores the daily briefing and scores 1-session and 5-session hits.
+See [`PAPER_ROUTED_BOOK.md`](PAPER_ROUTED_BOOK.md).
+
 ## Hard rules
 
 - No order tools
