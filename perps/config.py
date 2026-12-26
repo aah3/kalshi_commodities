@@ -63,10 +63,12 @@ FUNDS = {
     "KXWTIFUTURE": "USO",
     "KXBRENTFUTURE": "BNO",
     "KXHHGASFUTURE": "UNG",
+    "KXRBOBFUTURE": "UGA",
     "KXGOLDPERP": "GLD",
     "KXSILVERPERP": "SLV",
 }
 BILL = "^IRX"  # 13-week Treasury bill, percent a year
+OVX = "^OVX"  # Cboe crude oil volatility index: 30-day, from options on USO, from 2007-05
 
 # What a hedged short holds instead of the asset: hourly history comes from Yahoo.
 HEDGES = {"KXGOLDPERP": "GLDM", "KXBTCPERP": "IBIT", "KXXRPPERP": "XRP"}

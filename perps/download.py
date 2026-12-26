@@ -120,10 +120,10 @@ def spot_history(client: Client, store: RawStore, now: int) -> None:
         fetch(client, store, f"spot/{name}/{_stamp(now)}", f"{config.SPOT}/{path}")
 
 
-def fund_history(client: Client, store: RawStore, now: int) -> None:
-    """Daily history of the commodity funds and the bill rate, from Yahoo."""
+def fund_history(client: Client, store: RawStore, now: int, symbols=None) -> None:
+    """Daily history of the commodity funds, the bill rate and OVX, from Yahoo."""
     client.session.headers["User-Agent"] = "Mozilla/5.0"  # Yahoo refuses the default
-    for symbol in [*config.FUNDS.values(), config.BILL]:
+    for symbol in symbols or [*config.FUNDS.values(), config.BILL, config.OVX]:
         fetch(client, store, f"yahoo/{symbol.strip('^')}/{_stamp(now)}", f"{config.YAHOO}/{symbol}",
               {"period1": _ts("2000-01-01"), "period2": now, "interval": "1d", "events": "div,split"})
 
