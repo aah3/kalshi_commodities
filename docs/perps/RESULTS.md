@@ -79,12 +79,33 @@ February 2024.
 **XRP. Fail.** It lost money after interest. The same liquidation count is 56 of 1,751
 windows, three of them in 2026, even with more collateral.
 
-**The verdict on gold and BTC rests on one unconfirmed fact.** The rule assumes Kalshi
-pays nothing on collateral. If it paid the 3.65% now quoted on its help pages for the
-whole period, gold would net 2.9% above bills (0.2% to 5.7%) and BTC 2.3% (0.5% to
-4.3%), and both would clear every condition. XRP would still fail. This case was
-declared in advance as one that does not decide; its ranges were added after the
-first run. Three to six months of history would still make it an estimate only.
+**With Kalshi's interest, gold and BTC would just clear.** The frozen rule assumes Kalshi
+pays nothing on collateral. Alfredo confirmed on 2026-12-26 that their account earns 3.65%
+APY on positions and cash. The verdicts above stay as frozen; this shows what the interest
+changes. Net a year above bills, on the whole account:
+
+| | No interest (frozen rule) | Rates seen quoted at the time | 3.65% throughout |
+|---|---|---|---|
+| Gold | 1.7% (-1.1% to 4.4%) | 2.9% (0.1% to 5.6%) | 2.9% (0.2% to 5.7%) |
+| BTC | 1.2% (-0.7% to 3.2%) | 2.0% (0.1% to 4.1%) | 2.3% (0.5% to 4.4%) |
+| XRP | -0.6% (-2.5% to 1.2%) | 0.3% (-1.6% to 2.2%) | 0.5% (-1.4% to 2.4%) |
+
+The rate was not 3.65% throughout. Public pages quoted about
+[3.25% on 5 August](https://coincodecap.com/kalshi-review),
+[3.5% on 20 October](https://pondletter.com/kalshi-7-percent-apy-perps-explained/) and
+[11 November](https://neonforecast.com/learn/kalshi-interest-on-cash), and 3.65% by
+[late December](https://help.kalshi.com/en/articles/13823847-apy-on-kalshi). The middle
+column uses each rate only from the first day it was seen, and nothing before 5 August.
+Kalshi publishes no rate history, so the exact change dates are unknown.
+
+In both interest columns gold and BTC also stay positive at 1.5 times the costs and
+without their best month. XRP fails either way. The interest is applied to the starting
+collateral, a third of the account, not to the size of the position. The temporary 7%
+offer is still left out.
+
+This was worked out after seeing the results, the ranges barely clear zero, and there are
+only three to six months of data. The fair check is the same rule, with the real interest,
+on data after 2026-12-23. BTC also keeps the liquidation risk described above.
 
 To rerun: `python -m perps.strategy2`. To test it on new data, download again and
 rerun the same rule; no recorder is needed, because Kalshi publishes its funding and

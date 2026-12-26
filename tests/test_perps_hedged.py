@@ -121,3 +121,8 @@ def test_hourly_fund_candles_drop_the_live_price_and_refuse_splits():
     assert yahoo_hourly_frame(body(result))["close"].tolist() == [1.0, 2.0]
     with pytest.raises(ValueError, match="split"):
         yahoo_hourly_frame(body({**result, "events": {"splits": {}}}))
+
+
+def test_kalshi_interest_starts_only_when_it_was_first_seen():
+    times = pd.DatetimeIndex(["2026-08-04 18:30", "2026-08-05 18:30", "2026-10-19 18:30", "2026-10-20 18:30"], tz="UTC")
+    assert strategy2.kalshi_rate(times).tolist() == [0.0, 0.0325, 0.0325, 0.0350]

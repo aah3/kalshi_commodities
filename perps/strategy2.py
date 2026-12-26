@@ -15,6 +15,17 @@ TABLES = config.REPORT_DIR / "tables"
 KALSHI_INTEREST = 0.0365  # quoted on perps cash, 2026-12-25; variable
 
 
+# Rate on perps cash and positions, from the first day a public page was seen quoting it.
+# None was found before 2026-08-05, when Kalshi perps were two months old.
+SEEN_INTEREST = {"2026-08-05": 0.0325, "2026-10-20": 0.0350, "2026-12-24": 0.0365}
+
+
+def kalshi_rate(times: pd.DatetimeIndex) -> np.ndarray:
+    """Interest Kalshi is known to have quoted at each time; zero before the first sighting."""
+    seen = pd.DatetimeIndex(SEEN_INTEREST).tz_localize(config.EASTERN).tz_convert("UTC")
+    return np.r_[0.0, list(SEEN_INTEREST.values())][seen.searchsorted(times, "right")]
+
+
 def bill_rate(times: pd.DatetimeIndex) -> np.ndarray:
     """Latest daily 13-week bill rate from before each day."""
     bills = pd.read_parquet(load.CLEAN / "funds" / "IRX.parquet")
@@ -22,7 +33,7 @@ def bill_rate(times: pd.DatetimeIndex) -> np.ndarray:
     return bills["close"].to_numpy()[bills["date"].searchsorted(days) - 1] / 100
 
 
-def above_bills(s: hedged.Setup, result: Result, on: pd.Series, kalshi_pays: float = 0.0) -> pd.Series:
+def above_bills(s: hedged.Setup, result: Result, on: pd.Series, kalshi_pays: float | np.ndarray = 0.0) -> pd.Series:
     """Equity at each decision, less the interest given up while in the trade."""
     times = on.index.append(result.equity.index[-1:])
     curve = result.equity.reindex(times)
@@ -140,6 +151,27 @@ def liquidation_check(ticker: str) -> list[dict]:
     return rows
 
 
+def interest_table() -> pd.DataFrame:
+    """The frozen rule beside two readings of the interest Kalshi pays. Changes no verdict."""
+    rows = []
+    for ticker in hedged.TERMS:
+        s = hedged.setup(ticker)
+        actions = hedged.decide(s.average, s.price, s.terms.hurdle_bp)
+        orders, on = hedged.targets(s, actions), hedged.held(actions)
+        result, dearer = (run(s.markets, orders, Config(cost_multiplier=k)) for k in (1.0, 1.5))
+        for name, rate in (("none (frozen rule)", 0.0), ("rates seen quoted", kalshi_rate(on.index)),
+                           ("3.65% throughout", KALSHI_INTEREST)):
+            curve = above_bills(s, result, on, rate)
+            low, high = yearly_range(curve)
+            months = by_period(curve, "M")
+            years = (curve.index[-1] - curve.index[0]) / pd.Timedelta(days=DAYS_A_YEAR)
+            rows.append({"ticker": ticker, "kalshi_interest": name, "net_dollars": curve.iloc[-1] - curve.iloc[0],
+                         "net_a_year": total(curve) / years, "low95": low, "high95": high,
+                         "total_1.5x_costs": total(above_bills(s, dearer, on, rate)),
+                         "total_without_best_month": (1 + months.drop(months.idxmax())).prod() - 1})
+    return pd.DataFrame(rows)
+
+
 def report() -> pd.DataFrame:
     """Statistics and chart for the frozen rule, above Treasury bills."""
     readings = []
@@ -159,7 +191,14 @@ def report() -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", action="store_true", help="only the statistics and the chart")
-    if parser.parse_args().report:
+    parser.add_argument("--interest", action="store_true", help="only what Kalshi's interest changes")
+    args = parser.parse_args()
+    if args.interest:
+        table = interest_table()
+        table.round(5).to_csv(TABLES / "strategy2_interest.csv", index=False)
+        print(table.round(4).to_string())
+        return
+    if args.report:
         print(tearsheet.markdown(report()))
         return
     rows, periods, checks = [], [], []
