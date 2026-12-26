@@ -24,6 +24,7 @@ TICKER, SYMBOL = "KXGOLDPERP", "XAUUSDT"
 FIRST_MONTH = "2026-09"  # Kalshi gold began on 2026-09-10
 TABLES = config.REPORT_DIR / "tables"
 SLIPPAGE_BP = 0.36
+CONTRACTS_AN_OUNCE = 1000  # a Kalshi contract is 0.001 oz; Binance quotes one ounce
 MIN_TRADES = 30
 COINS = 10_000
 KEYS = "binance_minute/"  # apart from the hourly files, which clean.py finds by prefix
@@ -48,10 +49,10 @@ def download(log=print) -> None:
 
 
 def reference() -> pd.Series:
-    """Binance's last price at the close of each minute."""
+    """Binance's last price at the close of each minute, for one Kalshi contract's worth."""
     store = RawStore(config.DATA_DIR / "raw")
     rows = binance_klines([store.read(k) for k in store.keys(KEYS)], minutes=1)
-    return rows.set_index("end")["close"]
+    return rows.set_index("end")["close"] / CONTRACTS_AN_OUNCE
 
 
 def signal(market) -> tuple[pd.DataFrame, pd.Series]:
@@ -98,10 +99,12 @@ def total(result: Result) -> float:
 
 def group_row(name: str, t: pd.DataFrame) -> dict:
     low, high = weekly_range(t, "opened", "net_bp")
+    closed = weekly_range(t, "opened", "gap_closed_bp")
     return {"group": name, "trades": len(t), "win_rate": (t["net_bp"] > 0).mean(),
             "gross_bp": t["gross_bp"].mean(), "cost_bp": t["cost_bp"].mean(),
             "funding_bp": t["funding_bp"].mean(), "net_bp": t["net_bp"].mean(),
             "net_low95": low, "net_high95": high, "gap_closed_bp": t["gap_closed_bp"].mean(),
+            "gap_closed_low95": closed[0], "gap_closed_high95": closed[1],
             "binance_bp": t["binance_bp"].mean(), "median_minutes": t["minutes"].median()}
 
 
@@ -122,7 +125,7 @@ def evaluate() -> tuple[dict, pd.DataFrame, pd.DataFrame, Result, dict[str, pd.S
     p, coins = result.parts(), coin_flips(trades)
     drifted = table["drift"].dropna()
     row = {
-        "from": result.equity.index[0], "to": result.equity.index[-1], "minutes_with_signal": len(drifted),
+        "from": result.equity.index[0].date(), "to": result.equity.index[-1].date(), "minutes_with_signal": len(drifted),
         "drift_std_bp": drifted.std(), "share_of_minutes_past_entry": (drifted.abs() >= gap.ENTRY_BP).mean(),
         "trades": len(trades), "timed_out_share": (trades["minutes"] >= 60).mean(),
         "gross_bp": trades["gross_bp"].mean(), "cost_bp": trades["cost_bp"].mean(),
@@ -162,7 +165,7 @@ def main() -> None:
     row, groups, trades, result, lines = evaluate()
     pd.DataFrame([row]).round(5).to_csv(TABLES / "strategy_gap.csv", index=False)
     groups.round(4).to_csv(TABLES / "strategy_gap_groups.csv", index=False)
-    trades.round(4).to_csv(TABLES / "strategy_gap_trades.csv", index=False)
+    trades.to_csv(TABLES / "strategy_gap_trades.csv", index=False, float_format="%.4f")
     reading = tearsheet.Reading("Gold gap snapback", result, lines=lines)
     tearsheet.save("strategy_gap", "Gold gap snapback: cumulative P&L, share of starting account", [reading])
     print(pd.Series(row).to_string(), "\n", groups.round(2).to_string())

@@ -17,6 +17,8 @@ def drift(kalshi: pd.Series, reference: pd.Series) -> pd.DataFrame:
     Minutes where either price is missing are left out.
     """
     both = pd.concat({"kalshi": kalshi, "reference": reference}, axis=1).dropna().sort_index()
+    if abs(np.log((both["kalshi"] / both["reference"]).median())) > 0.02:
+        raise ValueError("prices are more than 2% apart: are both for the same amount?")
     both["gap"] = (both["kalshi"] / both["reference"] - 1) * 1e4
     both["normal"] = both["gap"].rolling(NORMAL_WINDOW, min_periods=NORMAL_MINUTES).median()
     both["drift"] = both["gap"] - both["normal"]

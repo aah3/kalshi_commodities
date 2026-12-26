@@ -55,6 +55,12 @@ def test_normal_gap_needs_half_a_day_and_absorbs_a_steady_gap():
     assert table["normal"].iloc[-1] == pytest.approx(5, abs=2)
 
 
+def test_prices_in_different_units_are_refused():
+    ref, kalshi = noisy(1000)
+    with pytest.raises(ValueError, match="same amount"):
+        drift(kalshi / 1000, ref)
+
+
 def test_missing_minutes_are_left_out():
     ref, kalshi = noisy(1000)
     kalshi.iloc[900] = np.nan
