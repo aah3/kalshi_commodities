@@ -14,6 +14,7 @@ import pandas as pd
 from perps import config
 from perps.rawstore import RawStore
 from perps.sessions import minute_grid
+from perps.stats import few_weeks_range
 
 CLEAN = config.DATA_DIR / "clean"
 TABLES = config.REPORT_DIR / "tables"
@@ -61,7 +62,7 @@ def week_bootstrap(frame: pd.DataFrame, when: str, stat: Callable, draws: int = 
     rng = np.random.default_rng(0)
     values = [stat(pd.concat([groups[i] for i in rng.integers(0, len(groups), len(groups))]))
               for _ in range(draws)]
-    return tuple(np.nanpercentile(values, [2.5, 97.5]))
+    return few_weeks_range(np.array(values), stat(frame), len(groups))
 
 
 def coverage() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -222,6 +223,7 @@ def tracking() -> tuple[pd.DataFrame, pd.DataFrame]:
         daily["error"] = daily["kalshi"] - daily["binance"]
         corr = lambda f: f["kalshi"].corr(f["binance"])  # noqa: E731
         low, high = week_bootstrap(daily, "day", corr)
+        high = min(high, 1.0)  # a correlation cannot pass 1
         drift = week_bootstrap(daily, "day", lambda f: f["error"].mean() * 1e4)
         ours_f = pd.read_parquet(CLEAN / "funding" / f"{m.ticker}.parquet")
         other_f = pd.read_parquet(CLEAN / "binance" / f"{m.binance}_fundingRate.parquet")

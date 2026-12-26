@@ -1,7 +1,8 @@
 # Kalshi perps: data set and tests
 
 Question: does any strategy on Kalshi's energy, metals or crypto perps make
-money after all costs? This is Stage 1, the data. No strategy has been run.
+money after all costs? The data (Stage 1) and the backtester (Stage 2) are here. No
+strategy has been run.
 
 `perps/` is separate from the rest of the repository. It uses only public
 endpoints, reads no keys and does not import the order code in `margin/`.
@@ -11,6 +12,7 @@ python -m perps download   # resumable: finished windows are never fetched twice
 python -m perps snapshot   # instrument list and live books only
 python -m perps clean      # raw responses to parquet, about 30 seconds
 python -m perps report     # rebuilds docs/perps/tables
+python -m perps selfcheck  # the backtester's three checks, about 15 seconds
 ```
 
 Data lives in `data/perps/`, which git ignores. `raw/` holds each response
@@ -45,3 +47,22 @@ every raw file with its URL, fetch time and SHA-256.
 `funding_by_month`, `tracking`, `tracking_by_month`, `spot_check`,
 `instruments`, `manifest`. Ranges are 95%, from resampling whole weeks.
 Weekday 0 is Monday.
+
+## Backtester
+
+`perps/backtest.py` follows a table of target weights. No strategy is in it.
+
+- **Timing:** a decision at time T uses candles closed by T and trades at the open of the next candle.
+- **Prices:** buys pay the ask, sells get the bid, plus fees on each side and optional slippage. Quotes more than 50 bp apart count as missing, and the order waits. Outside prices are charged Kalshi's 90th-percentile spread.
+- **Funding:** paid by whoever held just before the funding time, cut down to $0.0001 a contract as Kalshi does. Outside data runs three ways: zero, the source's own, and stressed, where every position pays the 90th percentile of a Kalshi day's funding.
+- **Margin:** Kalshi liquidates at maintenance margin, which is initial margin divided by 1.3. The check uses the worst quote inside each candle and closes everything. Kalshi closes only part of a cross-margin account, so this is the harsher case. Leverage above 2x is refused.
+- **Resting orders:** `limit_orders` fills only when a trade goes through the price, and reports filled, missed and rejected orders with what happened next.
+- **Dated futures:** `perps/futures.py` builds returns one contract at a time. A roll charges both legs.
+- **Ranges:** `perps/stats.py` resamples whole weeks and widens the range when there are few of them.
+
+Known limits: margin rates are today's, not historical. Orders do not move the
+price, so size must stay small against the measured depth.
+
+`python -m perps selfcheck` runs the three checks on real Kalshi candles and
+writes `tables/selfcheck.csv`. The same checks on made-up prices are in
+`tests/test_perps_backtest.py`.

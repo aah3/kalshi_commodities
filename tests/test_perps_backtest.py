@@ -157,7 +157,7 @@ def test_leverage_is_capped_at_two():
     book = {"X": Market(flat, 0, 0.1), "Y": Market(flat, 0, 0.1)}
     want = pd.DataFrame({"X": [3.0], "Y": [-3.0]}, index=[T0 + HOUR])
     result = run(book, want, Config(capital=1000))
-    assert result.fills["quantity"].abs().sum() == pytest.approx(2000)
+    assert result.fills.query("reason == 'target'")["quantity"].abs().sum() == pytest.approx(2000)
     with pytest.raises(ValueError):
         Config(max_leverage=3)
 
@@ -194,6 +194,8 @@ def test_profit_adds_up_to_its_parts():
     assert parts["net"] == pytest.approx(
         parts["price_moves"] - parts["fees"] - parts["spread"] - parts["slippage"] - parts["funding"])
     assert parts["net"] == pytest.approx(result.equity.iloc[-1] - 10_000)
+    trades = trade_table(result)
+    assert (trades["net_bp"] * trades["size"] / 1e4).sum() == pytest.approx(parts["net"])
     dearer = run({"X": Market(data, 7, 0.1)}, targets([(1, 1.0), (2, 0.0)]),
                  Config(slippage_bp=1, cost_multiplier=1.5)).parts()
     normal = run({"X": Market(data, 7, 0.1)}, targets([(1, 1.0), (2, 0.0)]),
@@ -261,3 +263,15 @@ def test_summary_of_a_steady_gain():
     out = summary(equity)
     assert out["worst_fall"] == 0
     assert out["return_a_year"] == pytest.approx(1.0001 ** (24 * 365.25) - 1, rel=0.05)
+
+
+def test_ranges_from_few_weeks_hold_the_truth():
+    rng = np.random.default_rng(0)
+    days = pd.date_range(T0, periods=42, freq="D")
+    held = 0
+    for _ in range(300):
+        week = np.repeat(rng.normal(0, 1, 6), 7)
+        frame = pd.DataFrame({"t": days, "v": week + rng.normal(0, 1, 42)})
+        low, high = weekly_range(frame, "t", "v", draws=400)
+        held += low < 0 < high
+    assert held / 300 > 0.9
