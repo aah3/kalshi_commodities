@@ -7,7 +7,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from perps import config, hedged, load
+from perps import config, hedged, load, tearsheet
 from perps.backtest import Config, Result, run
 from perps.stats import DAYS_A_YEAR, by_period, daily_returns, summary, weekly_range
 
@@ -140,8 +140,28 @@ def liquidation_check(ticker: str) -> list[dict]:
     return rows
 
 
+def report() -> pd.DataFrame:
+    """Statistics and chart for the frozen rule, above Treasury bills."""
+    readings = []
+    for ticker, name in (("KXGOLDPERP", "gold"), ("KXBTCPERP", "BTC"), ("KXXRPPERP", "XRP")):
+        s = hedged.setup(ticker)
+        actions = hedged.decide(s.average, s.price, s.terms.hurdle_bp)
+        result, on = run(s.markets, hedged.targets(s, actions), Config()), hedged.held(actions)
+        times = on.index.append(result.equity.index[-1:])
+        readings.append(tearsheet.Reading(
+            f"Hedged funding, {name}", result, above_bills(s, result, on), paired=True,
+            lines={"Before giving up interest": result.equity.reindex(times),
+                   "If Kalshi paid 3.65% on collateral": above_bills(s, result, on, KALSHI_INTEREST)}))
+    return tearsheet.save("strategy2", "Strategy 2, hedged funding: cumulative P&L, share of starting account",
+                          readings, main="Net, above Treasury bills")
+
+
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", action="store_true", help="only the statistics and the chart")
+    if parser.parse_args().report:
+        print(tearsheet.markdown(report()))
+        return
     rows, periods, checks = [], [], []
     for ticker in hedged.TERMS:
         row, months = evaluate(ticker)
