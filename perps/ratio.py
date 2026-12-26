@@ -96,7 +96,7 @@ def trades(equity: pd.Series, side: pd.Series) -> pd.DataFrame:
         until = side.index[after] if closed else equity.index[-1]
         end = equity.index.searchsorted(until, "right") - 1 + (closed and not flips)
         end = min(end, len(equity) - 1)
-        rows.append({"decided": days.index[0], "ended": equity.index[end],
+        rows.append({"decided": days.index[0].date(), "ended": equity.index[end].date(),
                      "bet": "long gold, short silver" if days.iloc[0] > 0 else "long silver, short gold",
                      "days": (equity.index[end] - equity.index[start]) / pd.Timedelta(days=1),
                      "return": equity.iloc[end] / equity.iloc[start] - 1, "still_open": not closed})
