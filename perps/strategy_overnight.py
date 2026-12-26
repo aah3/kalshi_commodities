@@ -148,8 +148,15 @@ def report() -> None:
             overnight.RULES[rule], result, None, None if stage == "build" else CHECK_FROM,
             {"Before fees and spread": simulate(half, targets, cost=1e-9).equity,
              "Hold gold all the time": simulate(half, hold_targets(half)).equity}))
-    tearsheet.save(NAME, "Gold overnight against daytime: cumulative P&L, share of starting account", readings,
-                   main="Net of all costs")
+    table = tearsheet.save(NAME, "Gold overnight against daytime: cumulative P&L, share of starting account", readings,
+                           main="Net of all costs")
+    # The candles' clock times are made up, so anything measured in hours held is wrong.
+    timed = ["time_in_market", "median_days_held"]
+    table[timed] = np.nan
+    table.round(4).to_csv(TABLES / f"{NAME}_stats.csv", index=False)
+    page = config.REPORT_DIR / f"{NAME}-statistics.md"
+    labels = tuple(f"| {tearsheet.LABELS[k][0]} |" for k in timed)
+    page.write_text("".join(x for x in page.read_text().splitlines(keepends=True) if not x.startswith(labels)))
 
 
 def main() -> None:

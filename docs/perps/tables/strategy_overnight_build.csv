@@ -1,0 +1,3 @@
+rule,stage,from,to,dates,liquidations,gain_bp,gain_low95,gain_high95,cost_bp,gain_over_cost,return_a_year,total_return,mean_low95,mean_high95,sharpe,sharpe_low95,sharpe_high95,worst_fall,return_no_costs,return_1.5x_costs,return_stressed_funding,return_less_bills,hold_return,hold_sharpe,return_without_best_month,random_sharpe_median,random_beaten_pct,chance_if_no_edge
+N,build,2004-11-19,2023-12-29,4810,0,3.3651,1.2794,5.3905,3.4,0.9897,-0.0085,-0.1502,-0.0534,0.0499,-0.0072,-0.4347,0.4044,-0.5991,3.3611,-0.6249,-0.7838,-0.35,3.3067,0.5215,-0.2528,-0.69,100.0,0.6558
+B,build,2004-11-19,2023-12-29,4810,0,3.0975,0.2102,5.8461,6.8,0.4555,-0.1026,-0.8737,-0.1665,-0.0244,-0.552,-0.9806,-0.1403,-0.8783,2.3281,-0.9754,-0.9985,-0.9034,3.3067,0.5215,-0.8895,-0.7583,82.0,0.9972
