@@ -70,3 +70,11 @@ BILL = "^IRX"  # 13-week Treasury bill, percent a year
 
 # What a hedged short holds instead of the asset: hourly history comes from Yahoo.
 HEDGES = {"KXGOLDPERP": "GLDM", "KXBTCPERP": "IBIT", "KXXRPPERP": "XRP"}
+
+# Contract months behind the constant one-month indexes, nearest first, with the days
+# between their last trading days. Yahoo drops a contract once it expires, so save them.
+CURVE_PAIRS = {
+    "KXHHGASFUTURE": ("NGF27.NYM", "NGG27.NYM", 30, "2026-11-27"),
+    "KXBRENTFUTURE": ("BZG27.NYM", "BZH27.NYM", 29, "2026-12-01"),
+    "KXWTIFUTURE": ("CLG27.NYM", "CLH27.NYM", 31, "2026-12-21"),
+}

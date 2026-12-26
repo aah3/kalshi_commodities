@@ -136,6 +136,15 @@ def hedge_history(client: Client, store: RawStore, now: int) -> None:
               {"range": "1y", "interval": "1h", "events": "div,split"})
 
 
+def curve_history(client: Client, store: RawStore, now: int) -> None:
+    """Hourly candles of the futures months the energy indexes blend."""
+    client.session.headers["User-Agent"] = "Mozilla/5.0"
+    for near, far, *_ in config.CURVE_PAIRS.values():
+        for symbol in (near, far):
+            fetch(client, store, f"yahoo_curve/{symbol}/{_stamp(now)}", f"{config.YAHOO}/{symbol}",
+                  {"range": "60d", "interval": "1h"})
+
+
 def run(what: str = "all") -> None:
     client, store, now = Client(), RawStore(config.DATA_DIR / "raw"), int(time.time())
     if what in ("all", "snapshot"):
@@ -146,6 +155,8 @@ def run(what: str = "all") -> None:
         fund_history(Client(), store, now)
     if what in ("all", "hedges"):
         hedge_history(Client(), store, now)
+    if what in ("all", "curve"):
+        curve_history(Client(), store, now)
     if what in ("all", "outside"):
         binance_history(client, store)
         spot_history(client, store, now)

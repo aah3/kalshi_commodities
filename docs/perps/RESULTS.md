@@ -86,3 +86,23 @@ first run. Three to six months of history would still make it an estimate only.
 To rerun: `python -m perps.strategy2`. To test it on new data, download again and
 rerun the same rule; no recorder is needed, because Kalshi publishes its funding and
 quote history.
+
+## Strategy 3 so far: does energy funding equal the curve slope?
+
+**Not in December 2026.** This is a measurement, not a strategy, so it adds nothing to
+the count above. Later months were cheaper than near ones, so a one-month index loses
+value every day. Funding paid longs only part of that. In bp a day:
+
+| | Days | Slope takes | Funding gives | Share paid | Long perp behind dated futures by |
+|---|---|---|---|---|---|
+| Henry Hub gas | 26 | 44.8 | 38.8 | 87% | 12.6 |
+| Brent | 23 | 8.3 | 2.0 | 25% | 8.7 |
+| WTI | 3 | 3.5 | 0.4 | 11% | 7.9, too short to read |
+
+The perps did follow the index: the blend implied by Kalshi's price moved steadily from
+the first month to the second, as the filings say. This covers one month and one curve
+shape. If it holds, a long in energy carry earns less on Kalshi than on dated futures,
+and a short earns more, so a pass on dated futures alone would not carry over.
+
+`python -m perps.curve_check` rebuilds `tables/funding_vs_curve.csv`. Yahoo drops
+contracts once they expire, so the raw files have to be saved each month.

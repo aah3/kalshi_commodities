@@ -1,0 +1,4 @@
+ticker,near,next,from,to,days,next_month_weight_start,next_month_weight_end,curve_slope_bp_day,funding_to_longs_bp_day,share_of_slope_paid,long_perp_bp_day,dated_futures_bp_day,long_perp_shortfall_bp_day
+KXHHGASFUTURE,NGF27.NYM,NGG27.NYM,2026-11-27,2026-12-24,26.417,0.056,0.89,-44.764,38.812,0.867,1.061,13.631,12.57
+KXBRENTFUTURE,BZG27.NYM,BZH27.NYM,2026-12-01,2026-12-24,23.208,0.012,0.812,-8.286,2.035,0.246,-10.019,-1.279,8.739
+KXWTIFUTURE,CLG27.NYM,CLH27.NYM,2026-12-21,2026-12-24,3.208,0.0,0.072,-3.527,0.394,0.112,-16.552,-8.647,7.905
