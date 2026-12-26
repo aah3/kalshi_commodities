@@ -12,10 +12,12 @@ from __future__ import annotations
 import argparse
 import csv
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import pandas as pd
+import requests
 
 from perps import config, databento
 from perps.reopen import eastern
@@ -24,7 +26,7 @@ RAW = databento.RAW / "windows"
 LEDGER = RAW / "ledger.csv"
 SCHEMA = "bbo-1m"
 FIRST, LAST = "2010-06-07", "2026-12-24"
-WORKERS = 6
+WORKERS = 24  # Databento allows 100 connections and 20 cost questions a second
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,20 @@ def requests_for(name: str) -> list[tuple[str, dict]]:
     return out
 
 
+def patient(method: str, path: str, **kwargs) -> requests.Response:
+    """Ask again when Databento's servers fail, waiting longer each time."""
+    for wait in (2, 8, 20):
+        try:
+            return databento.call(method, path, **kwargs)
+        except (requests.ConnectionError, requests.Timeout):
+            pass
+        except requests.HTTPError as error:
+            if error.response.status_code < 500 and error.response.status_code != 429:
+                raise
+        time.sleep(wait)
+    return databento.call(method, path, **kwargs)
+
+
 def spent() -> float:
     return pd.read_csv(LEDGER, names=["file", "dollars"])["dollars"].sum() if LEDGER.exists() else 0.0
 
@@ -65,15 +81,20 @@ def buy(names: list[str], limit: float) -> None:
     def one(item):
         nonlocal total
         name, query = item
-        cost = float(databento.call("GET", "metadata.get_cost", params=query).text)
+        cost = float(patient("GET", "metadata.get_cost", params=query).text)
         with lock:
             if total + cost > limit:
                 return False
-            total += cost  # counted even if the download then fails, so the limit always holds
+            total += cost  # counted before the download, so a failed one can only make the total too high
             with LEDGER.open("a", newline="") as f:
                 csv.writer(f).writerow([name, cost])
-        body = databento.call("POST", "timeseries.get_range", data={
-            **query, "stype_out": "instrument_id", "encoding": "csv", "pretty_px": "true", "pretty_ts": "true"}).content
+        # Not retried here: a failed download may have been charged. Run buy again and it is counted again.
+        try:
+            body = databento.call("POST", "timeseries.get_range", data={
+                **query, "stype_out": "instrument_id", "encoding": "csv", "pretty_px": "true", "pretty_ts": "true"}).content
+        except requests.RequestException as error:
+            print(name, error)
+            return False
         target = RAW / name
         partial = target.with_suffix(".partial")
         partial.write_bytes(body)
