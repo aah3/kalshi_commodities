@@ -120,12 +120,22 @@ def spot_history(client: Client, store: RawStore, now: int) -> None:
         fetch(client, store, f"spot/{name}/{_stamp(now)}", f"{config.SPOT}/{path}")
 
 
+def fund_history(client: Client, store: RawStore, now: int) -> None:
+    """Daily history of the commodity funds and the bill rate, from Yahoo."""
+    client.session.headers["User-Agent"] = "Mozilla/5.0"  # Yahoo refuses the default
+    for symbol in [*config.FUNDS.values(), config.BILL]:
+        fetch(client, store, f"yahoo/{symbol.strip('^')}/{_stamp(now)}", f"{config.YAHOO}/{symbol}",
+              {"period1": _ts("2000-01-01"), "period2": now, "interval": "1d", "events": "div,split"})
+
+
 def run(what: str = "all") -> None:
     client, store, now = Client(), RawStore(config.DATA_DIR / "raw"), int(time.time())
     if what in ("all", "snapshot"):
         kalshi_snapshot(client, store, now)
     if what in ("all", "kalshi"):
         kalshi_history(client, store, now)
+    if what in ("all", "funds"):
+        fund_history(Client(), store, now)
     if what in ("all", "outside"):
         binance_history(client, store)
         spot_history(client, store, now)

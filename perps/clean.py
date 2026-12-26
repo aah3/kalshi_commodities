@@ -89,6 +89,24 @@ def _write(frame: pd.DataFrame, path: Path) -> None:
     frame.to_parquet(path, index=False)
 
 
+def yahoo_frame(body: bytes) -> pd.DataFrame:
+    """Daily bars with every price adjusted for splits and payouts."""
+    result = json.loads(body)["chart"]["result"][0]
+    frame = pd.DataFrame(result["indicators"]["quote"][0])[["open", "high", "low", "close"]]
+    stamps = pd.to_datetime(pd.Series(result["timestamp"]), unit="s", utc=True)
+    frame.insert(0, "date", stamps.dt.tz_convert(config.EASTERN).dt.tz_localize(None).dt.normalize())
+    factor = pd.Series(result["indicators"]["adjclose"][0]["adjclose"], dtype=float) / frame["close"]
+    for column in ("open", "high", "low", "close"):
+        frame[column] = frame[column] * factor
+    return frame.dropna().drop_duplicates("date", keep="last").reset_index(drop=True)
+
+
+def funds(store: RawStore, out: Path) -> None:
+    for symbol in [*config.FUNDS.values(), config.BILL]:
+        name = symbol.strip("^")
+        _write(yahoo_frame(store.read(store.keys(f"yahoo/{name}/")[-1])), out / "funds" / f"{name}.parquet")
+
+
 def instruments(store: RawStore, first_days: dict[str, str]) -> pd.DataFrame:
     """Latest instrument list, with the first day each studied market had a candle."""
     key = store.keys("kalshi/markets/")[-1]
@@ -134,4 +152,5 @@ def run() -> None:
         spot.columns = ["date", "price"]
         spot["date"] = pd.to_datetime(spot["date"])
         _write(spot, out / "spot" / f"{name}.parquet")
+    funds(store, out)
     _write(instruments(store, first_days), out / "instruments.parquet")

@@ -156,4 +156,6 @@ def assert_causal(signal: Callable[[pd.DataFrame], pd.DataFrame], frame: pd.Data
     full = signal(frame)
     for n in np.linspace(len(frame) // 3, len(frame) - 1, cuts, dtype=int):
         part = signal(frame.iloc[:n])
+        if part.empty:
+            continue
         pd.testing.assert_frame_equal(part, full.loc[: part.index[-1]], obj=f"signal at row {n}")

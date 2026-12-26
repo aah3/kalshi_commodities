@@ -89,9 +89,17 @@ def funding_against(times: pd.DataFrame, rate: float) -> pd.DataFrame:
 
 
 def random_direction(targets: pd.DataFrame, seed: int) -> pd.DataFrame:
-    """Same sizes and times, coin-flip side: what the rule's costs alone do."""
+    """Same sizes and times, coin-flip side: what the rule's costs alone do.
+
+    One flip covers each run of weeks on the same side, so turnover stays similar.
+    """
     rng = np.random.default_rng(seed)
-    return targets * rng.choice([-1.0, 1.0], targets.shape)
+    out = targets.copy()
+    for name in targets:
+        side = np.sign(targets[name].fillna(0.0))
+        spell = (side != side.shift()).cumsum().to_numpy() - 1
+        out[name] = targets[name].abs() * rng.choice([-1.0, 1.0], spell.max() + 1)[spell]
+    return out
 
 
 class _Side:

@@ -12,6 +12,7 @@ REPORT_DIR = ROOT / "docs" / "perps"  # committed
 KALSHI = "https://external-api.kalshi.com/trade-api/v2/margin"
 BINANCE = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 SPOT = "https://raw.githubusercontent.com/datasets"
+YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart"
 EASTERN = "America/New_York"
 
 # Lowest tier, trades cleared through an FCM member, basis points of notional a side.
@@ -56,3 +57,13 @@ SPOT_SERIES = {
     "brent": "oil-prices/main/data/brent-daily.csv",
     "henry_hub": "natural-gas/main/data/daily.csv",
 }
+
+# Funds that hold the futures or the metal: free, tradable, no roll jumps.
+FUNDS = {
+    "KXWTIFUTURE": "USO",
+    "KXBRENTFUTURE": "BNO",
+    "KXHHGASFUTURE": "UNG",
+    "KXGOLDPERP": "GLD",
+    "KXSILVERPERP": "SLV",
+}
+BILL = "^IRX"  # 13-week Treasury bill, percent a year
