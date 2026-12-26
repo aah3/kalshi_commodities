@@ -67,3 +67,6 @@ FUNDS = {
     "KXSILVERPERP": "SLV",
 }
 BILL = "^IRX"  # 13-week Treasury bill, percent a year
+
+# What a hedged short holds instead of the asset: hourly history comes from Yahoo.
+HEDGES = {"KXGOLDPERP": "GLDM", "KXBTCPERP": "IBIT", "KXXRPPERP": "XRP"}

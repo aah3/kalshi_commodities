@@ -128,6 +128,14 @@ def fund_history(client: Client, store: RawStore, now: int) -> None:
               {"period1": _ts("2000-01-01"), "period2": now, "interval": "1d", "events": "div,split"})
 
 
+def hedge_history(client: Client, store: RawStore, now: int) -> None:
+    """A year of hourly candles for the funds that can hedge a short perp."""
+    client.session.headers["User-Agent"] = "Mozilla/5.0"
+    for symbol in config.HEDGES.values():
+        fetch(client, store, f"yahoo_hourly/{symbol}/{_stamp(now)}", f"{config.YAHOO}/{symbol}",
+              {"range": "1y", "interval": "1h", "events": "div,split"})
+
+
 def run(what: str = "all") -> None:
     client, store, now = Client(), RawStore(config.DATA_DIR / "raw"), int(time.time())
     if what in ("all", "snapshot"):
@@ -136,6 +144,8 @@ def run(what: str = "all") -> None:
         kalshi_history(client, store, now)
     if what in ("all", "funds"):
         fund_history(Client(), store, now)
+    if what in ("all", "hedges"):
+        hedge_history(Client(), store, now)
     if what in ("all", "outside"):
         binance_history(client, store)
         spot_history(client, store, now)

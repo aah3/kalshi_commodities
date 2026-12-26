@@ -107,6 +107,25 @@ def funds(store: RawStore, out: Path) -> None:
         _write(yahoo_frame(store.read(store.keys(f"yahoo/{name}/")[-1])), out / "funds" / f"{name}.parquet")
 
 
+def yahoo_hourly_frame(body: bytes) -> pd.DataFrame:
+    """Hourly candles in US hours. The last one, 15:30, covers only half an hour."""
+    result = json.loads(body)["chart"]["result"][0]
+    if result.get("events"):
+        raise ValueError(f"{result['meta']['symbol']}: a split or payout needs adjusting for")
+    frame = pd.DataFrame(result["indicators"]["quote"][0])[["open", "high", "low", "close"]]
+    frame.insert(0, "start", pd.to_datetime(pd.Series(result["timestamp"]), unit="s", utc=True))
+    frame.insert(1, "end", frame["start"] + pd.Timedelta(hours=1))
+    # A quote stamped off the half hour is the live price, not a candle.
+    frame = frame[frame["start"].dt.minute.eq(30) & frame["start"].dt.second.eq(0)]
+    return frame.dropna().drop_duplicates("start", keep="last").reset_index(drop=True)
+
+
+def hedges(store: RawStore, out: Path) -> None:
+    for symbol in config.HEDGES.values():
+        body = store.read(store.keys(f"yahoo_hourly/{symbol}/")[-1])
+        _write(yahoo_hourly_frame(body), out / "hedges" / f"{symbol}.parquet")
+
+
 def instruments(store: RawStore, first_days: dict[str, str]) -> pd.DataFrame:
     """Latest instrument list, with the first day each studied market had a candle."""
     key = store.keys("kalshi/markets/")[-1]
@@ -153,4 +172,5 @@ def run() -> None:
         spot["date"] = pd.to_datetime(spot["date"])
         _write(spot, out / "spot" / f"{name}.parquet")
     funds(store, out)
+    hedges(store, out)
     _write(instruments(store, first_days), out / "instruments.parquet")
