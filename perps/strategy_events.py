@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
@@ -21,7 +22,7 @@ from perps.clean import binance_klines, yahoo_frame
 from perps.download import _stamp, _ts, fetch, list_s3
 from perps.http import Client
 from perps.rawstore import RawStore
-from perps.stats import best_of_many, by_period, daily_returns, part, summary, trade_table, weekly_range
+from perps.stats import best_of_many, daily_returns, part, summary, trade_table, weekly_range
 from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, simulate, without_best_month
 
 NAME = "strategy_events"
@@ -36,6 +37,8 @@ READINGS = {
 }
 DRAWS = 2000
 HORIZONS = (1, 3, 5, 10, 20)
+SPANS = {"build": {"before 2024": None}, "check": {"2024-2025": CHECK_FROM},
+         "final": {"2026": FINAL_FROM, "2024-2026": CHECK_FROM}}
 
 
 def download(log=print) -> None:
@@ -203,7 +206,7 @@ def ordinary_draws(events_: pd.DataFrame, ordinary: pd.DataFrame, seed: int = 0)
     return total / count
 
 
-def judge(test, start: pd.Timestamp | None, stage: str) -> dict:
+def judge(test, start: pd.Timestamp | None) -> dict:
     result = test.simulate()
     trades, equity = trade_table(result), result.equity
     first = trades["opened"].min()
@@ -239,28 +242,32 @@ def judge(test, start: pd.Timestamp | None, stage: str) -> dict:
     return row
 
 
+def one(job: tuple[str, str]) -> tuple[list[dict], pd.DataFrame, pd.Series]:
+    """A reading at one stage: its numbers, its trades and its daily returns."""
+    reading, stage = job
+    test = make(reading, stage)
+    result = test.simulate()
+    trades = trade_table(result).assign(reading=reading)
+    rows = [{"reading": reading, "period": name, **judge(test, start)} for name, start in SPANS[stage].items()]
+    since = trades["opened"].min() if stage == "build" else CHECK_FROM
+    return rows, trades, daily_returns(part(result.equity, since))
+
+
 def stage_run(stage: str, readings: list[str]) -> None:
-    spans = {"build": {"before 2024": None}, "check": {"2024-2025": CHECK_FROM},
-             "final": {"2026": FINAL_FROM, "2024-2026": CHECK_FROM}}[stage]
-    rows, periods, listing, returns = [], [], [], {}
-    for reading in readings:
-        test = make(reading, stage)
-        result = test.simulate()
-        for name, start in spans.items():
-            rows.append({"reading": reading, "period": name, **judge(test, start, stage)})
-        trades = trade_table(result).assign(reading=reading)
-        since = trades["opened"].min() if stage == "build" else CHECK_FROM
-        listing.append(trades)
-        returns[reading] = daily_returns(part(result.equity, since))
-        years = by_period(part(result.equity, since), "Y" if stage == "build" else "Q")
-        periods += [{"reading": reading, "period": str(k), "return": v} for k, v in years.items()]
-        print(reading, "done", flush=True)
-    table = pd.DataFrame(rows)
+    with ProcessPoolExecutor() as pool:
+        done = dict(zip(readings, pool.map(one, [(r, stage) for r in readings]), strict=True))
+    table = pd.DataFrame([row for rows, _, _ in done.values() for row in rows])
     if stage == "final":
-        chance = best_of_many(pd.DataFrame(returns).fillna(0.0), len(READINGS))
-        table["chance_with_no_edge"] = table["reading"].map(chance)
-    for frame, name in ((table, ""), (pd.DataFrame(periods), "_periods"), (pd.concat(listing), "_trades")):
-        merge(frame, TABLES / f"{NAME}_{stage}{name}.csv", readings)
+        returns = pd.DataFrame({r: d for r, (_, _, d) in done.items()}).fillna(0.0)
+        table["chance_with_no_edge"] = table["reading"].map(best_of_many(returns, len(READINGS)))
+    periods = []
+    for reading, (_, _, returns) in done.items():
+        label = returns.index.tz_localize(None).to_period("Y" if stage == "build" else "Q")
+        periods += [{"reading": reading, "period": str(k), "return": v}
+                    for k, v in ((1 + returns).groupby(label).prod() - 1).items()]
+    merge(table, TABLES / f"{NAME}_{stage}.csv", readings)
+    merge(pd.DataFrame(periods), TABLES / f"{NAME}_{stage}_periods.csv", readings)
+    merge(pd.concat([t for _, t, _ in done.values()]), TABLES / f"{NAME}_{stage}_trades.csv", readings)
     print(table.round(3).T.to_string())
 
 
