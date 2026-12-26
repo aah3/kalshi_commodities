@@ -22,9 +22,11 @@ from perps.backtest import Config, Market, Result, bars_from_prices, run
 from perps.clean import binance_klines, yahoo_frame
 from perps.download import _stamp, _ts, fetch, list_s3
 from perps.http import Client
+from perps.intraday import Quotes
 from perps.rawstore import RawStore
 from perps.stats import best_of_many, daily_returns, part, summary, trade_table, weekly_range
 from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, simulate, without_best_month
+from perps.strategy_intraday import trading_days
 
 NAME = "strategy_events"
 TABLES = config.REPORT_DIR / "tables"
@@ -72,6 +74,29 @@ def download(log=print) -> None:
         frame.insert(0, "start", frame["end"] - STEP)
         frame.to_parquet(load.CLEAN / "binance" / f"{symbol}_5m.parquet", index=False)
         log(f"{symbol}: {len(frame)} five-minute candles")
+
+
+WTI_CLOCK = ((8, 25), (9, 0), (9, 55), (10, 30), (13, 55), (14, 30), (16, 0))
+
+
+def wti_candles(end: pd.Timestamp) -> pd.DataFrame:
+    """Flat five-minute candles at the moments rule I needs, from the held contract's quotes.
+
+    Each moment also gets the candle before it, because the backtester sizes an order on the last
+    price seen. Prices between these moments are not bought, so a fall inside a trade is not seen.
+    """
+    oil, news = (Quotes.load(n, "CL", end) for n in ("oil", "oilnews"))
+    rows = []
+    for day in trading_days("CL", end):
+        held = oil.contract(day)
+        for clock in WTI_CLOCK:
+            time_ = announce.eastern(day, *clock)
+            found = (news if clock[0] in (8, 9, 13, 14) and clock != (9, 55) else oil).at(held, time_)
+            if found:
+                rows += [(time_ - STEP, found[1]), (time_, found[1])]
+    out = pd.DataFrame(rows, columns=["start", "open"]).drop_duplicates("start", keep="last")
+    out["end"] = out["start"] + STEP
+    return out.assign(high=out["open"], low=out["open"], close=out["open"]).sort_values("start", ignore_index=True)
 
 
 def event_table(family: str) -> pd.DataFrame:
@@ -139,7 +164,7 @@ class Intraday:
         self.markets = {"gold": [GOLD], "crypto": list(FIVE_MINUTES), "wti": [WTI]}[name]
         table, self.trades, self.quiet, self.bars = events.scheduled(), {}, {}, {}
         for m in self.markets:
-            candles = self.candles(m)
+            candles = self.candles(m, STAGE_END[stage])
             candles = candles[candles["end"] < STAGE_END[stage]].reset_index(drop=True)
             prices = candles.rename(columns={"start": "time", "open": "price"})
             trades, self.quiet[m] = events.intraday_signals(prices, table)
@@ -151,12 +176,12 @@ class Intraday:
         self.signals = self.gains(self.trades)
 
     @staticmethod
-    def candles(market: str) -> pd.DataFrame:
+    def candles(market: str, end: pd.Timestamp) -> pd.DataFrame:
         if market == GOLD:
             from perps.strategy_announcements import token_prices
             return token_prices()
         if market == WTI:
-            return pd.read_parquet(load.CLEAN / "databento" / "events_wti_5m.parquet")
+            return wti_candles(end)
         return pd.read_parquet(load.CLEAN / "binance" / f"{FIVE_MINUTES[market]}_5m.parquet")
 
     def gains(self, trades: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -354,8 +379,10 @@ def report(families: list[str]) -> None:
 TITLES = {"scheduled": "scheduled news", "geopolitical": "geopolitical shocks", "selloff": "share-market selloffs"}
 # The last stage each reading reached.
 REACHED = {"F-scheduled-energy": "build", "F-scheduled-metals": "build", "F-scheduled-crypto": "build",
-           "L-scheduled": "build", "I-gold": "build", "I-crypto": "build",
-           "F-selloff-energy": "check", "F-selloff-metals": "build", "F-selloff-crypto": "build", "L-selloff": "final"}
+           "L-scheduled": "build", "I-gold": "build", "I-crypto": "build", "I-wti": "build",
+           "F-selloff-energy": "check", "F-selloff-metals": "build", "F-selloff-crypto": "build", "L-selloff": "final",
+           "F-geopolitical-energy": "check", "F-geopolitical-metals": "check", "F-geopolitical-crypto": "build",
+           "L-geopolitical": "check"}
 
 
 def main() -> None:

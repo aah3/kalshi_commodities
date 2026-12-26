@@ -18,6 +18,7 @@ python -m perps.databento quote     # dated futures; buying is a separate step
 python -m perps.strategy3 report    # energy carry, needs that data
 python -m perps.strategy_intraday report   # gas report day, oil's last half hour
 python -m perps.strategy5           # Sunday oil reopen, a few seconds
+python -m perps.strategy_events report     # after major events: Fed, CPI, jobs, wars, selloffs
 ```
 
 Data lives in `data/perps/`, which git ignores. `raw/` holds each response
