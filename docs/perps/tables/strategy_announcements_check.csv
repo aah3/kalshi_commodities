@@ -1,0 +1,2 @@
+rule,period,from,to,trades,news_windows,win_rate,gross_bp,cost_bp,funding_bp,gain_over_cost,net_bp,net_low95,net_high95,news_move_bp,ordinary_move_bp,beats_random_windows_pct,total_return,return_a_year,sharpe,sharpe_low95,sharpe_high95,worst_fall,return_zero_funding,return_stressed_funding,return_1.5x_costs,return_without_best_month,return_without_best_trade,liquidations
+D,2024-2025,2023-12-29,2025-12-31,38,38,0.4737,4.2699,3.4007,2.5612,0.7162,-1.692,-35.3986,31.4477,4.2699,16.0389,24.96,-0.0083,-0.0042,-0.073,-1.5428,1.2964,-0.0552,0.0014,-0.0223,-0.0195,-0.0422,-0.0314,0

@@ -281,7 +281,7 @@ def main() -> None:
 
 
 # The last stage each rule reached.
-REACHED = {"F": "build", "D": "build"}
+REACHED = {"F": "build", "D": "check"}
 
 
 if __name__ == "__main__":

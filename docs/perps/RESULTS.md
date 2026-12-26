@@ -352,3 +352,38 @@ version and its result without the best month were both negative too.
 
 To rerun: `python -m perps.strategy_gasoline build`, then `check --rules D T`, then
 `final --rules T`, then `report` for the chart.
+
+## Gold around Fed and inflation news (approved by Alfredo, outside the original six)
+
+Hold gold in a fixed window around scheduled news. **Two rules, 0 passed.** The frozen rule is in
+[rules/strategy-announcements.md](rules/strategy-announcements.md). Provisional data (PAX Gold and the
+fund GLD). Neither is in the count at the top of this page. Averages a trade, in bp:
+
+| Rule | Period | Trades (won) | Gold's move | Ordinary windows | Costs and funding | Net (95% range) | Net total | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| F, before the Fed: 2 PM the day before to 1:55 PM | Sept 2020-2023 | 27 (48%) | 4.0 | 1.4 | 6.0 | -1.9 (-30.3 to 27.4) | -0.6% | Fail: cost check |
+| D, day of the news: close to close | 2004-2023 | 350 (55%) | 13.8 | 2.9 | 6.1 | 7.7 (-4.9 to 20.2) | +27.8% | Cleared the cost check |
+| D, day of the news: close to close | 2024-2025 | 38 (47%) | 4.3 | 16.0 | 6.0 | -1.7 (-35.4 to 31.4) | -0.8% | Fail: lost money |
+
+Cumulative P&L chart and the full statistics: [gold around the news](strategy_announcements-statistics.md).
+
+**F. Fail.** The move was two thirds of its cost, and random windows did as well 44% of the time. With
+27 trades this shows only that the share-market effect is not visible in gold.
+
+**D. Fail.** Before 2024, news days looked better than ordinary ones, and better than 97% of random picks of
+days. In 2024-2025 that reversed: gold rose 16 bp on an ordinary day and 4 bp on a news day, so 75% of
+random picks did better.
+
+**Fed and inflation days apart, information only.** Before 2024 gold rose 18 bp on Fed days and 14 bp on
+inflation days. In 2024-2025 it was -9 and +15 bp, the second about the same as any ordinary day.
+
+**Costs were not the main reason.** With zero funding D made 0.1% in 2024-2025, which would have let it go on to
+2026. It would still have needed to beat 97.5% of random picks, and it beat 25%.
+
+**2026 was not opened as a test.** Kalshi's own quotes since 10 September, information only: F made 39 bp a trade on three Fed
+days, all from one of them. D lost 100 bp a trade on six. The stand-ins gave 28 and -102 bp, so they are a fair
+match. September to December 2026 is now used for both rules.
+
+A separate recalculation from the raw files gave the same moves and totals: +27.8%, -0.8% and -0.6%.
+
+To rerun: `python -m perps.strategy_announcements download`, then `build`, `check --rules D`, `kalshi` and `report`.
