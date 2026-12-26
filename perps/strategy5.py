@@ -171,7 +171,7 @@ def main() -> None:
     table = pd.DataFrame(rows)
     table.round(3).to_csv(TABLES / "strategy5.csv", index=False)
     pd.DataFrame(verdicts).round(3).to_csv(TABLES / "strategy5_verdicts.csv", index=False)
-    pd.concat(listing).round(5).to_csv(TABLES / "strategy5_trades.csv", index=False)
+    pd.concat(listing).to_csv(TABLES / "strategy5_trades.csv", index=False, float_format="%.5f")
     stats = tearsheet.save("strategy5", "Strategy 5, Sunday oil reopen: cumulative P&L, share of starting account",
                            readings, main="Net of all costs")
     print(table.round(2).T.to_string(), pd.DataFrame(verdicts).round(2).T.to_string(),
