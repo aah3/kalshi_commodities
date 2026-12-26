@@ -72,9 +72,10 @@ def spent() -> float:
     return pd.read_csv(LEDGER, names=["file", "dollars"])["dollars"].sum() if LEDGER.exists() else 0.0
 
 
-def buy(names: list[str], limit: float) -> None:
+def buy(names: list[str], limit: float, until: str = LAST) -> None:
     lock, total = threading.Lock(), spent()
-    todo = [(f, q) for n in names for f, q in requests_for(n) if not (RAW / f).exists()]
+    todo = [(f, q) for n in names for f, q in requests_for(n)
+            if not (RAW / f).exists() and q["start"][:10] <= until]
     for n in names:
         (RAW / n).mkdir(parents=True, exist_ok=True)
 
@@ -126,9 +127,10 @@ def main() -> None:
     parser.add_argument("step", choices=["buy", "clean"])
     parser.add_argument("names", nargs="+", choices=list(PLANS))
     parser.add_argument("--max", type=float, default=0.0, help="most dollars to spend in all, past windows included")
+    parser.add_argument("--until", default=LAST, help="last day to buy, so later years can wait for the cost check")
     args = parser.parse_args()
     if args.step == "buy":
-        buy(args.names, args.max)
+        buy(args.names, args.max, args.until)
     else:
         for name in args.names:
             print(name, len(clean(name)), "quotes")

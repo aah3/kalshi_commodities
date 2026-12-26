@@ -16,6 +16,7 @@ python -m perps.strategy1 report    # statistics and P&L chart, no new test
 python -m perps.strategy2 --report
 python -m perps.databento quote     # dated futures; buying is a separate step
 python -m perps.strategy3 report    # energy carry, needs that data
+python -m perps.strategy_intraday report   # gas report day, oil's last half hour
 python -m perps.strategy5           # Sunday oil reopen, a few seconds
 ```
 
