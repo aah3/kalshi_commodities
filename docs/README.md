@@ -18,6 +18,7 @@ framework that sits on top of the existing Kalshi margin CLI.
 | [TINY_LIVE_PHASE4.md](TINY_LIVE_PHASE4.md) | Phase 4 dry-run intents, kill-switch drill, and weekly risk report |
 | [RESEARCH_FIXES.md](RESEARCH_FIXES.md) | Free-data bug fixes after Phase 4 and the re-scored paper book |
 | [EXPERT_QUIET_REBUILD.md](EXPERT_QUIET_REBUILD.md) | Rebuilt oil expert and quiet-week sleeve rules |
+| [perps/](perps/README.md) | Public perps data set, checked facts and Stage 1 measurements |
 
 Start with the roadmap, then architecture. Implementation lives in `energy/`.
 The original Kalshi CLI, recorder, and research runners remain the execution

@@ -4,5 +4,9 @@ aiohttp>=3.9.0
 websockets>=12.0
 tzdata>=2024.1
 pytest>=8.0.0
+# perps/ data download and research
+requests>=2.32
+pandas>=2.2
+pyarrow>=17
 # Optional oil-expert LLM stack. Rules assessor works without this.
 # strands-agents[openai]>=1.0.0

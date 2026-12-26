@@ -1,0 +1,4 @@
+ticker,spot,spot_first,spot_last,days,daily_corr
+KXWTIFUTURE,wti,1986-01-02,2026-12-22,47,0.906
+KXBRENTFUTURE,brent,1987-05-20,2026-12-22,24,0.616
+KXHHGASFUTURE,henry_hub,1997-01-07,2026-12-22,24,0.217
