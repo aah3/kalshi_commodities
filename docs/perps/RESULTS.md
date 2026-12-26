@@ -30,7 +30,7 @@ the position at a bad day's level, it would have lost 22%.
 month it lost money over 2024-2026.
 
 **A, energy. Fail, provisional data.** It worked before 2024, with a Sharpe ratio of 0.42, then lost
-34% in 2024 and 2025. Prices kept reversing, so nearly every switch lost.
+34% in 2024 and 2025, worse than all 200 versions with random direction.
 
 **A, metals. Fail, provisional data.** Price gains before 2024 were negative, so there
 was nothing for costs to eat into. Later years were not opened on their own.

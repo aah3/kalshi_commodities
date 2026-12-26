@@ -3,7 +3,6 @@
 Question: does any strategy on Kalshi's energy, metals or crypto perps make
 money after all costs? Results so far are in [RESULTS.md](RESULTS.md).
 
-
 `perps/` is separate from the rest of the repository. It uses only public
 endpoints, reads no keys and does not import the order code in `margin/`.
 
