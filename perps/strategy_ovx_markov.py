@@ -24,8 +24,8 @@ DRAWS = 5000
 READINGS = [(r, g, f) for r in ("spikes only", "always") for g in fear.GROUPS for f in ("daily", "weekly")]
 TRIES = 34  # 18 median readings, 8 comparisons, 8 readings here
 RANDOM = 200
-# How far each reading got; filled in after each stage, for the report.
-REACHED: dict[tuple[str, str, str], str] = {}
+# These stopped at the cost check, before 2024. The rest stopped after 2024-2025.
+STOPPED_EARLY = {("always", "oil", "daily"), ("always", "energy", "daily")}
 
 
 def changes() -> pd.Series:
@@ -131,7 +131,7 @@ def regime_chart() -> None:
 
     blue, orange, _ = tearsheet.SERIES
     index = fear.ovx()
-    titles = {"lasting": "Lasting regimes (fat-tailed errors)", "spikes": "Spikes (normal errors)"}
+    titles = {"lasting": "Lasting regimes", "spikes": "Spikes"}
     with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 9, "text.color": tearsheet.INK,
                          "xtick.color": tearsheet.QUIET, "ytick.color": tearsheet.QUIET}):
         figure, axes = plt.subplots(2, 2, figsize=(13, 7), facecolor=tearsheet.SURFACE, sharex=True)
@@ -146,13 +146,15 @@ def regime_chart() -> None:
             row[0].minorticks_off()
             row[0].fill_between(level.index, 0, 1, where=on, transform=row[0].get_xaxis_transform(),
                                 color=orange, alpha=0.25, lw=0, step="post")
-            row[0].set_title(f"{titles[name]}: OVX, shaded when stress is likelier than not", loc="left",
+            row[0].set_title(f"{titles[name]}: OVX, stressed days shaded", loc="left",
                              fontsize=10, weight="bold")
             held = next_moves(fear.GROUPS["oil"], CHECK_FROM)["held"].reindex(ahead.index).fillna(0)
-            for keep, color, word in ((~on, blue, "calm days"), (on, orange, "stressed days")):
-                total = held.where(keep, 0).cumsum()
+            totals = [held.where(keep, 0).cumsum() for keep in (~on, on)]
+            higher = totals[0].iloc[-1] > totals[1].iloc[-1]
+            for total, color, word, lift in ((totals[0], blue, "calm days", 5 if higher else -5),
+                                             (totals[1], orange, "stressed days", -5 if higher else 5)):
                 row[1].plot(total.index, total, color=color, lw=1.6)
-                row[1].annotate(f"{word} {total.iloc[-1]:+.0%}", (total.index[-1], total.iloc[-1]), xytext=(5, 0),
+                row[1].annotate(f"{word} {total.iloc[-1]:+.0%}", (total.index[-1], total.iloc[-1]), xytext=(5, lift),
                                 textcoords="offset points", va="center", color=color, weight="bold")
             row[1].yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0%}"))
             row[1].axhline(0, color="#b0b0b0", lw=1, zorder=0)
@@ -230,8 +232,10 @@ def evaluate(job) -> tuple[dict, list[dict], pd.Series]:
         else:
             turn = np.random.default_rng(seed).integers(1, len(sides))
             moved = pd.DataFrame(np.roll(sides.fillna(0).to_numpy(), turn, axis=0), sides.index, sides.columns)
-        others.append(sharpe(daily_returns(result(wanted=moved)), draws=1)[0])
-    row["random_sharpe_median"] = np.nanmedian(others)
+        returns = daily_returns(result(wanted=moved))
+        if returns.std() > 0:  # a draw that never trades says nothing
+            others.append(sharpe(returns, draws=1)[0])
+    row["random_sharpe_median"] = np.median(others)
     row["random_beaten_pct"] = np.mean([row["sharpe"] > s for s in others]) * 100
     if stage == "final":
         for word, piece in (("2024_2025", part(equity, None, FINAL_FROM)), ("2026", part(equity, FINAL_FROM))):
@@ -258,7 +262,7 @@ def report() -> None:
     """Statistics and charts of what was already opened. Runs no new stage."""
     readings = []
     for reading in READINGS:
-        stage = REACHED.get(reading, "build")
+        stage = "build" if reading in STOPPED_EARLY else "check"
         days, stress, sides = setup(reading, stage)
         targets = follow_targets(sides, days)
         hold = follow_targets(sides.notna().astype(float).where(sides.notna()), days)

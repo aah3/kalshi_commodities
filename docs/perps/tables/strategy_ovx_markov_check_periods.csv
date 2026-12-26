@@ -1,0 +1,49 @@
+rule,group,frequency,stage,period,return
+spikes only,oil,daily,check,2024Q1,0.0
+spikes only,oil,daily,check,2024Q2,0.0
+spikes only,oil,daily,check,2024Q3,-0.0817
+spikes only,oil,daily,check,2024Q4,-0.0284
+spikes only,oil,daily,check,2025Q1,-0.0979
+spikes only,oil,daily,check,2025Q2,0.0399
+spikes only,oil,daily,check,2025Q3,-0.0461
+spikes only,oil,daily,check,2025Q4,-0.0177
+spikes only,oil,weekly,check,2024Q1,0.0
+spikes only,oil,weekly,check,2024Q2,0.0
+spikes only,oil,weekly,check,2024Q3,-0.0075
+spikes only,oil,weekly,check,2024Q4,-0.0591
+spikes only,oil,weekly,check,2025Q1,-0.0338
+spikes only,oil,weekly,check,2025Q2,-0.0328
+spikes only,oil,weekly,check,2025Q3,-0.0259
+spikes only,oil,weekly,check,2025Q4,0.0769
+spikes only,energy,daily,check,2024Q1,0.0
+spikes only,energy,daily,check,2024Q2,0.0
+spikes only,energy,daily,check,2024Q3,-0.0754
+spikes only,energy,daily,check,2024Q4,-0.0346
+spikes only,energy,daily,check,2025Q1,-0.0693
+spikes only,energy,daily,check,2025Q2,0.049
+spikes only,energy,daily,check,2025Q3,-0.0461
+spikes only,energy,daily,check,2025Q4,-0.0132
+spikes only,energy,weekly,check,2024Q1,0.0
+spikes only,energy,weekly,check,2024Q2,0.0
+spikes only,energy,weekly,check,2024Q3,-0.0191
+spikes only,energy,weekly,check,2024Q4,-0.0528
+spikes only,energy,weekly,check,2025Q1,-0.0168
+spikes only,energy,weekly,check,2025Q2,0.0232
+spikes only,energy,weekly,check,2025Q3,-0.0203
+spikes only,energy,weekly,check,2025Q4,0.0318
+always,oil,weekly,check,2024Q1,0.0965
+always,oil,weekly,check,2024Q2,-0.1298
+always,oil,weekly,check,2024Q3,0.0448
+always,oil,weekly,check,2024Q4,-0.1809
+always,oil,weekly,check,2025Q1,0.017
+always,oil,weekly,check,2025Q2,0.2038
+always,oil,weekly,check,2025Q3,-0.1083
+always,oil,weekly,check,2025Q4,-0.1973
+always,energy,weekly,check,2024Q1,-0.0176
+always,energy,weekly,check,2024Q2,-0.0872
+always,energy,weekly,check,2024Q3,0.1092
+always,energy,weekly,check,2024Q4,-0.1038
+always,energy,weekly,check,2025Q1,0.0463
+always,energy,weekly,check,2025Q2,0.1144
+always,energy,weekly,check,2025Q3,-0.0242
+always,energy,weekly,check,2025Q4,-0.1268
