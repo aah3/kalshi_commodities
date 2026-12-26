@@ -143,24 +143,18 @@ def grown(equity: pd.Series) -> float:
     return equity.iloc[-1] / equity.iloc[0] - 1
 
 
-def judge(test: Test, start: pd.Timestamp | None, end: pd.Timestamp | None = None) -> dict:
-    """Every number the pass mark needs, for trades opened in [start, end)."""
-    result = test.simulate()
-
-    def within(frame, column):
-        times = frame[column]
-        return frame[(times >= start if start is not None else True) & (times < end if end is not None else True)]
-
-    trades = within(trade_table(result), "opened")
-    equity = part(result.equity, start, end)
-    windows = test.windows()
-    windows = windows[windows["day"].ge(start.tz_localize(None) if start is not None else windows["day"].iloc[0])
-                      & (windows["day"].lt(end.tz_localize(None)) if end is not None else True)]
+def judge(test: Test, start: pd.Timestamp | None) -> dict:
+    """Every number the pass mark needs, for trades opened from ``start`` on."""
+    result, windows = test.simulate(), test.windows()
+    trades, equity = trade_table(result), part(result.equity, start)
+    if start is not None:
+        trades = trades[trades["opened"] >= start]
+        windows = windows[windows["day"] >= start.tz_localize(None)]
     others, news = random_windows(windows), windows.loc[windows["news"], "move_bp"]
     low, high = weekly_range(trades, "opened", "net_bp")
     months, best = by_period(equity, "M"), trades["net_bp"].max() / 1e4
     s = summary(equity)
-    alternatives = {name: grown(part(test.simulate(**o).equity, start, end)) for name, o in
+    alternatives = {name: grown(part(test.simulate(**o).equity, start)) for name, o in
                     {"zero_funding": {"funding": "zero"}, "stressed_funding": {"funding": "stressed"},
                      "1.5x_costs": {"cost": 1.5}}.items()}
     return {
@@ -198,15 +192,15 @@ def stage_run(stage: str, rules: list[str]) -> None:
     rows, split, listing = [], [], []
     for rule in rules:
         test = Test(rule, stage)
-        spans = {"build": {"before 2024": (None, None)}, "check": {"2024-2025": (CHECK_FROM, None)},
-                 "final": {"2026": (FINAL_FROM, None), "2024-2026": (CHECK_FROM, None)}}[stage]
-        rows += [{"rule": rule, "period": name, **judge(test, *span)} for name, span in spans.items()]
+        spans = {"build": {"before 2024": None}, "check": {"2024-2025": CHECK_FROM},
+                 "final": {"2026": FINAL_FROM, "2024-2026": CHECK_FROM}}[stage]
+        rows += [{"rule": rule, "period": name, **judge(test, start)} for name, start in spans.items()]
         split += by_event(test, stage)
         listing.append(trade_table(test.simulate()).assign(rule=rule))
     table = pd.DataFrame(rows)
     table.round(4).to_csv(TABLES / f"{NAME}_{stage}.csv", index=False)
     pd.DataFrame(split).round(3).to_csv(TABLES / f"{NAME}_{stage}_events.csv", index=False)
-    pd.concat(listing).round(3).to_csv(TABLES / f"{NAME}_{stage}_trades.csv", index=False)
+    pd.concat(listing).to_csv(TABLES / f"{NAME}_{stage}_trades.csv", index=False, float_format="%.3f")
     print(table.round(3).T.to_string())
     print(pd.DataFrame(split).round(1).to_string())
 
@@ -250,7 +244,7 @@ def kalshi_window() -> None:
         near = near[near["opened"] >= real["opened"].iloc[0] - DAY].assign(source="stand-in")
         rows.append(pd.concat([real, near]).assign(rule=rule))
     table = pd.concat(rows)
-    table.round(3).to_csv(TABLES / f"{NAME}_kalshi.csv", index=False)
+    table.to_csv(TABLES / f"{NAME}_kalshi.csv", index=False, float_format="%.3f")
     print(table.round(2).to_string())
     print(table.groupby(["rule", "source"])[["gross_bp", "cost_bp", "funding_bp", "net_bp"]].agg(["mean"]).round(2))
 
