@@ -1,0 +1,4 @@
+rule,orders,average_side,kalshi_return,price_moves,fees_and_spread,funding_paid,fund_return,liquidations
+R,4,-0.3733,-0.0157,-0.0177,0.0003,-0.0023,-0.024,0
+G,8,0.2422,0.0255,0.0261,0.0002,0.0004,0.027,0
+"always long silver, short gold",4,-1.0,-0.0818,-0.0851,0.0003,-0.0036,-0.0886,0

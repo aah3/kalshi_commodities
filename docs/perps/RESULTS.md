@@ -227,6 +227,54 @@ against -51% and -46% here.
 To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`,
 then `report` for the charts.
 
+## Gold against silver (Alfredo's request, outside the original six)
+
+When the gold/silver price ratio stretches far from normal, buy the cheap metal, short the
+dear one and wait for the ratio to return. Two rules, **2 readings, 0 passed.** The frozen rule
+is in [rules/strategy-gold-silver.md](rules/strategy-gold-silver.md). Provisional data (funds GLD
+and SLV). Neither reading is in the count at the top of this page.
+
+| Reading | Period judged | Net a year | Sharpe (range) | Worst fall | Trades (won) | 2024-25 | 2026 | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Ratio stretch, the idea as asked | 2007-2023 | -0.8% | -0.03 (-0.57 to 0.50) | -47% | 17 (53%) | not opened | not opened | Fail: cost check |
+| Published pairs rule | 2024-2026 | 4.5% | 0.30 (-0.72 to 1.09) | -36% | 8 (75%) | +12% | +2% | Fail: range includes zero |
+
+Cumulative P&L chart and the full statistics: [gold against silver](strategy_gold_silver-statistics.md).
+Every trade is listed in `tables/strategy_gold_silver_*_trades.csv`.
+
+**Ratio stretch. Fail.** It lost money on prices alone before 2024, so costs did not matter. Most
+trades made or lost 6% or less, and one lost 28%: short silver from October 2010 to September 2011,
+while silver more than doubled before May. Betting at random did as well about half the time.
+
+**Published pairs rule. Fail.** It cleared the cost check narrowly (gains 2.08 times costs), but made only
+0.8% in total over 16 years. It was positive in both later periods, at 1.5 times the
+costs, and without its best month or best trade. It failed on the other two marks: the yearly mean ranged from
+-12% to +27%, and a rule with no edge would do this well 48% of the time.
+
+**One day made the later profit.** On 30 January 2026 silver fell 29% and gold 10%, and
+the account gained 27%. Without that day, 2024-2026 is a loss of 9.9%. The rule had been short silver
+since late November and was down 36% from its peak two days earlier.
+
+**The ratio does come back, but too late and too unevenly.** Most trades won a little. The losers came
+when silver ran away, in 2010-11 and 2025-26, and nothing limits that loss. In both runs total
+positions grew past the 2x cap and were cut near the worst point.
+
+**Costs are not the reason.** Fees and spread took less than 0.1% a year.
+
+**Comparisons.** Over 2024-2026, holding both metals at the same total size made 57% (Sharpe 0.64), and always
+holding silver against gold made 6%. The pairs rule beat 92% of versions with random direction. If both legs
+paid a bad day's funding every day it would have lost 14%.
+
+**Kalshi's own prices, information only.** 2026-09-10 to 12-26: the pairs rule made 2.6% (2.7% on
+the funds) and the ratio stretch lost 1.6% (2.4% on the funds). Fees and spread took 0.03% or less, and funding moved
+results by at most 0.2%. The funds are a fair stand-in for the perps here.
+
+An independent recalculation found the same ratio stretch trades on the same days. It left out the 2x
+cap and gave -2.5% and +8.9% before 2024, against -12.1% and +0.8% here. The whole gap for the ratio stretch
+is the cap cutting the 2011 position. It changes neither cost-check decision.
+
+2024-2026 is now used up for the pairs rule. To rerun: `python -m perps.strategy_gold_silver build`, then
+`check --readings G`, `final --readings G`, `kalshi`, and `report` for the chart.
 ## Gold gap snapback (Claude's idea, outside the original six)
 
 When Kalshi's gold perp drifts 8.2 bp or more from its normal gap to Binance's, trade

@@ -1,0 +1,9 @@
+decided,ended,bet,days,return,still_open,rule,stage
+2023-12-29,2024-01-02,"long gold, short silver",4.0,0.0003,False,G,check
+2024-01-02,2024-05-17,"long silver, short gold",136.0,0.0634,False,G,check
+2024-05-17,2024-07-26,"long gold, short silver",70.0,0.0515,False,G,check
+2024-08-05,2024-10-22,"long silver, short gold",78.0,0.0443,False,G,check
+2024-10-22,2024-11-21,"long gold, short silver",30.0,0.0012,False,G,check
+2024-11-21,2025-10-13,"long silver, short gold",326.0,0.0769,False,G,check
+2025-10-13,2025-11-04,"long gold, short silver",22.0,-0.0006,False,G,check
+2025-11-26,2025-12-31,"long gold, short silver",35.0,-0.1079,True,G,check
