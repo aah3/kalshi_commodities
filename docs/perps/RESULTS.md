@@ -20,6 +20,9 @@ Treasury bills**, on the whole account.
 | Hedged funding, BTC | 2026-06-18 to 12-23 | 1.2% (-0.7% to 3.2%) | 1.58 (-0.92 to 4.05) | -0.4% | 10% | +0.5% in total | Fail: range includes zero |
 | Hedged funding, XRP | 2026-06-18 to 12-23 | -0.6% (-2.5% to 1.2%) | -0.72 (-2.78 to 1.33) | -0.7% | 30% | -0.6% in total | Fail: lost money |
 
+Cumulative P&L charts and the full statistics:
+[strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md).
+
 The frozen strategy 1 rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
 numbers by quarter are in `tables/strategy1_*.csv`.
 

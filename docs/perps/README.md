@@ -12,6 +12,8 @@ python -m perps snapshot   # instrument list and live books only
 python -m perps clean      # raw responses to parquet, about 30 seconds
 python -m perps report     # rebuilds docs/perps/tables
 python -m perps selfcheck  # the backtester's three checks, about 15 seconds
+python -m perps.strategy1 report    # statistics and P&L chart, no new test
+python -m perps.strategy2 --report
 ```
 
 Data lives in `data/perps/`, which git ignores. `raw/` holds each response
@@ -65,3 +67,9 @@ price, so size must stay small against the measured depth.
 `python -m perps selfcheck` runs the three checks on real Kalshi candles and
 writes `tables/selfcheck.csv`. The same checks on made-up prices are in
 `tests/test_perps_backtest.py`.
+
+## Reporting a strategy
+
+`perps/tearsheet.py` gives every strategy the same statistics and chart. Build one
+`Reading` per line of the results table and call `tearsheet.save(name, title, readings)`.
+`report()` in `perps/strategy1.py` is the example to copy.
