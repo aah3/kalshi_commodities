@@ -14,8 +14,8 @@ from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, active, measure, 
 from perps.strategy_ovx import grown, years
 
 TABLES = config.REPORT_DIR / "tables"
-# The last stage each rule reached. Filled in once the verdicts are known.
-REPORTED: dict[str, str] = {}
+# The last stage each rule reached.
+REPORTED = {"D": "check", "T": "final", "S": "build"}
 
 
 def load_pair(stage: str, crude: str = gasoline.WTI) -> dict[str, pd.DataFrame]:

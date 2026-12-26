@@ -1,0 +1,13 @@
+rule,stage,period,return
+T,final,2024Q1,0.0018
+T,final,2024Q2,0.0673
+T,final,2024Q3,-0.0067
+T,final,2024Q4,-0.0144
+T,final,2025Q1,0.0027
+T,final,2025Q2,0.0994
+T,final,2025Q3,0.003
+T,final,2025Q4,-0.0227
+T,final,2026Q1,-0.0002
+T,final,2026Q2,-0.0827
+T,final,2026Q3,-0.0138
+T,final,2026Q4,-0.0154
