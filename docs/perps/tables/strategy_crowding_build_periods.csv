@@ -1,0 +1,8 @@
+rule,stage,period,return
+D,build,2020,0.0674
+D,build,2021,-0.5413
+D,build,2022,-0.1165
+D,build,2023,0.2127
+W,build,2021,-0.4623
+W,build,2022,-0.2459
+W,build,2023,-0.1986
