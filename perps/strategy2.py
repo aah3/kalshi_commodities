@@ -51,6 +51,13 @@ def total(curve: pd.Series) -> float:
     return curve.iloc[-1] / curve.iloc[0] - 1
 
 
+def yearly_range(curve: pd.Series) -> tuple[float, float]:
+    """95% range of the mean return, scaled to a year."""
+    returns = daily_returns(curve)
+    low, high = weekly_range(pd.DataFrame({"day": returns.index, "r": returns.to_numpy()}), "day", "r")
+    return low * DAYS_A_YEAR, high * DAYS_A_YEAR
+
+
 def evaluate(ticker: str) -> tuple[dict, pd.Series]:
     s = hedged.setup(ticker)
     actions = hedged.decide(s.average, s.price, s.terms.hurdle_bp)
@@ -63,8 +70,10 @@ def evaluate(ticker: str) -> tuple[dict, pd.Series]:
     curve = above_bills(s, result, on)
     p, stats = result.parts(), summary(curve)
     years = (curve.index[-1] - curve.index[0]) / pd.Timedelta(days=DAYS_A_YEAR)
-    returns = daily_returns(curve)
-    low, high = weekly_range(pd.DataFrame({"day": returns.index, "r": returns.to_numpy()}), "day", "r")
+    low, high = yearly_range(curve)
+    # Added after the first run: the range for the case that pays interest on collateral.
+    paid = above_bills(s, result, on, KALSHI_INTEREST)
+    paid_low, paid_high = yearly_range(paid)
     months = by_period(curve, "M")
     trading = p["fees"] + p["spread"]
     yearly = lambda dollars: dollars / Config().capital / years  # noqa: E731
@@ -75,7 +84,7 @@ def evaluate(ticker: str) -> tuple[dict, pd.Series]:
         "entries": int((on & ~on.shift(fill_value=False)).sum()), "resets": int(moves.sum() - (on & ~on.shift(fill_value=False)).sum()),
         "exits": int((moves == 0).sum()),
         "net_a_year": yearly(curve.iloc[-1] - curve.iloc[0]),
-        "mean_low95": low * DAYS_A_YEAR, "mean_high95": high * DAYS_A_YEAR,
+        "mean_low95": low, "mean_high95": high,
         "sharpe": stats["sharpe"], "sharpe_low95": stats["sharpe_low95"], "sharpe_high95": stats["sharpe_high95"],
         "worst_fall": stats["worst_fall"],
         "funding_a_year": yearly(-p["funding"]), "price_gap_a_year": yearly(p["price_moves"]),
@@ -87,7 +96,9 @@ def evaluate(ticker: str) -> tuple[dict, pd.Series]:
     }
     dearer = run(s.markets, orders, Config(cost_multiplier=1.5))
     row["net_total_1.5x_costs"] = total(above_bills(s, dearer, on))
-    row["net_total_kalshi_pays_3.65"] = total(above_bills(s, result, on, KALSHI_INTEREST))
+    row["net_total_kalshi_pays_3.65"] = total(paid)
+    row["net_a_year_kalshi_pays_3.65"] = yearly(paid.iloc[-1] - paid.iloc[0])
+    row["low95_kalshi_pays_3.65"], row["high95_kalshi_pays_3.65"] = paid_low, paid_high
     always = pd.Series(np.nan, index=actions.index)
     always.iloc[0] = 1.0
     since = s.price.iloc[0]

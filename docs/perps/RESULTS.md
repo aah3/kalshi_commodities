@@ -1,6 +1,6 @@
 # Results so far
 
-Rules tried: 2, giving 5 readings. Passed: 0. Returns are after fees, spread and
+Strategies finished: 2 of 6. Rules tried: 3, giving 8 readings. Passed: 0. Returns are after fees, spread and
 funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 
 | Reading | Period judged | Net a year | Sharpe (range) | Worst fall | Costs' share of gain | 2024-25 | 2026 | Verdict |
@@ -11,7 +11,16 @@ funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 | A trend, energy | 2024-2025 | -18.4% | -0.85 (-2.37 to 0.62) | -42% | no gain | -34% | not opened | Fail: lost in 2024-25 |
 | A trend, metals | before 2024 | -4.4% | -0.03 (-0.52 to 0.42) | -86% | no gain | not opened | not opened | Fail: cost check |
 
-The frozen rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
+Strategy 2 has too little history for separate periods. Its returns are **above
+Treasury bills**, on the whole account.
+
+| Reading | Period | Net a year (range) | Sharpe (range) | Worst fall | Costs' share of funding | At 1.5x costs | Verdict |
+|---|---|---|---|---|---|---|---|
+| Hedged funding, gold | 2026-09-25 to 12-23 | 1.7% (-1.1% to 4.4%) | 2.95 (-1.81 to 7.97) | -0.1% | 2% | +0.4% in total | Fail: range includes zero, loses without its best month |
+| Hedged funding, BTC | 2026-06-18 to 12-23 | 1.2% (-0.7% to 3.2%) | 1.58 (-0.92 to 4.05) | -0.4% | 10% | +0.5% in total | Fail: range includes zero |
+| Hedged funding, XRP | 2026-06-18 to 12-23 | -0.6% (-2.5% to 1.2%) | -0.72 (-2.78 to 1.33) | -0.7% | 30% | -0.6% in total | Fail: lost money |
+
+The frozen strategy 1 rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
 numbers by quarter are in `tables/strategy1_*.csv`.
 
 ## Strategy 1: trend following
@@ -39,3 +48,41 @@ Energy and metals use funds (USO, BNO, UNG, GLD, SLV) in place of dated futures.
 
 To rerun: `python -m perps.strategy1 build`, then `check`, then `final`, with
 `--readings` naming those still alive.
+
+## Strategy 2: hedged funding
+
+Short the perp, hold a fund with the same asset. The frozen rule is in
+[rules/strategy-2-hedged-funding.md](rules/strategy-2-hedged-funding.md). Numbers are
+in `tables/strategy2*.csv`.
+
+**Where the money goes.** The funding is real, but most of it only replaces the
+interest the cash would have earned in Treasury bills. Percent a year of the account:
+
+| | Funding | Perp against fund | Trading costs | Interest given up | Net |
+|---|---|---|---|---|---|
+| Gold | 6.2 | -0.2 | -0.1 | -4.1 | 1.7 |
+| BTC | 5.5 | 0.0 | -0.6 | -3.7 | 1.2 |
+| XRP | 3.6 | -0.3 | -1.1 | -2.9 | -0.6 |
+
+**Gold. Fail, the closest of the three.** All of its profit came in November. It never
+came near liquidation, and no rise in GLD since 2004 would have caused one.
+
+**BTC. Fail.** The filter barely acted: one entry, no exits. Funding averaged 0.2 bp a
+day over the last 14 days, far less than bills pay. With this collateral, the price
+rose far enough to liquidate the short before cash could arrive in 24 of 1,753
+two-trading-day windows since 2020, if it had already drifted up 10%. The last was in
+February 2024.
+
+**XRP. Fail.** It lost money after interest. The same liquidation count is 56 of 1,751
+windows, three of them in 2026, even with more collateral.
+
+**The verdict on gold and BTC rests on one unconfirmed fact.** The rule assumes Kalshi
+pays nothing on collateral. If it paid the 3.65% now quoted on its help pages for the
+whole period, gold would net 2.9% above bills (0.2% to 5.7%) and BTC 2.3% (0.5% to
+4.3%), and both would clear every condition. XRP would still fail. This case was
+declared in advance as one that does not decide; its ranges were added after the
+first run. Three to six months of history would still make it an estimate only.
+
+To rerun: `python -m perps.strategy2`. To test it on new data, download again and
+rerun the same rule; no recorder is needed, because Kalshi publishes its funding and
+quote history.
