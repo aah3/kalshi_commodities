@@ -219,3 +219,47 @@ made no trades because the two prices were in different units (Kalshi's contract
 That was a code fix; the rule did not change.
 
 To rerun: `python -m perps.strategy_gap download`, then `run`.
+
+## Gasoline against crude by season (approved by Alfredo, outside the original six)
+
+Hold gasoline and short WTI in equal dollars in some months, and the reverse in others.
+**Three rules, 0 passed.** The frozen rule is in
+[rules/strategy-gasoline.md](rules/strategy-gasoline.md). Provisional data (funds UGA and
+USO). None of these is in the count at the top of this page.
+
+| Rule | Before 2024, total | Sharpe before 2024 (range) | 2024-25 | 2026 | Verdict |
+|---|---|---|---|---|---|
+| D, driving season: long gasoline February to April, short September and October | +20% | 0.16 (-0.35 to 0.67) | -0.3% | not opened | Fail: lost in 2024-25 |
+| T, Teetor's months: short gasoline May and June, long November and December | +9% | 0.11 (-0.38 to 0.64) | +13% | -11% | Fail: lost in 2026 |
+| S, the side that worked in the same month of past years | -59% | -0.36 (-1.01 to 0.28) | not opened | not opened | Fail: cost check |
+
+D starts in 2008, T in 2009 and S in 2013. The cumulative P&L chart and full statistics are in
+[strategy_gasoline-statistics.md](strategy_gasoline-statistics.md).
+
+**D, the idea as asked. Fail.** Over 15 years before 2024 it earned about 1.2% a year with a
+worst fall of 38%. Its calendar beat only 7 of its 11 copies shifted by one to eleven months,
+so the season itself added little. In 2024-2025 it was flat: spring made 8% and autumn lost 8%.
+With Brent in place of WTI it lost 20% before 2024.
+
+**T, the published months. Fail.** This was the fairest test, since every result comes after
+the rule was published. It beat all 11 shifted copies in 2024-2025, then lost 11% in 2026. Over the
+three years it made 0.7% in total (Sharpe 0.07, range -1.14 to 1.18). It lost 5% without its
+best month and 10% with Brent.
+
+**S. Fail.** It lost before any cost was charged, so past months did not repeat.
+
+**Costs are not the reason.** They took about 0.5% a year for D and T. The seasonal edge was too
+small to see against swings of about 8% a year. A likely explanation is that futures prices already
+include the season everyone knows about; this test does not prove that.
+
+**A trap in the chart.** Holding gasoline against crude all the time made 377% from 2008 to 2023,
+then lost 18% from 2024 to 2026. It was a comparison, not a rule under test, and it would
+also have failed.
+
+A recalculation outside the backtester matched: D +21% and T +8% before 2024, D -0.6% in
+2024-2025, T +0.5% for 2024-2026. D's 2024-2025 result is so close to zero that
+rebalancing daily makes it +0.4%. That does not rescue it, because its Brent
+version and its result without the best month were both negative too.
+
+To rerun: `python -m perps.strategy_gasoline build`, then `check --rules D T`, then
+`final --rules T`, then `report` for the chart.
