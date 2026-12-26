@@ -52,6 +52,9 @@ MARKETS = (
 )
 BY_TICKER = {m.ticker: m for m in MARKETS}
 
+# Binance contracts also stored minute by minute, for the Sunday reopen.
+MINUTE_SYMBOLS = ("CLUSDT", "BZUSDT")
+
 SPOT_SERIES = {
     "wti": "oil-prices/main/data/wti-daily.csv",
     "brent": "oil-prices/main/data/brent-daily.csv",

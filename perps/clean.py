@@ -65,7 +65,7 @@ def _zip_csv(body: bytes) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(raw), header=header)
 
 
-def binance_klines(bodies: list[bytes]) -> pd.DataFrame:
+def binance_klines(bodies: list[bytes], minutes: int = 60) -> pd.DataFrame:
     parts = []
     for body in bodies:
         part = _zip_csv(body)
@@ -74,7 +74,7 @@ def binance_klines(bodies: list[bytes]) -> pd.DataFrame:
     frame = pd.concat(parts, ignore_index=True)
     start = pd.to_datetime(frame["open_time"], unit="ms", utc=True)
     out = frame[["open", "high", "low", "close", "volume", "quote_volume"]].astype(float)
-    out.insert(0, "end", start + pd.Timedelta(hours=1))
+    out.insert(0, "end", start + pd.Timedelta(minutes=minutes))
     return add_eastern(out.drop_duplicates("end").sort_values("end"), "end").reset_index(drop=True)
 
 
@@ -82,6 +82,17 @@ def binance_funding(bodies: list[bytes]) -> pd.DataFrame:
     frame = pd.concat([_zip_csv(b).set_axis(["time", "hours", "rate"], axis=1) for b in bodies])
     frame["time"] = pd.to_datetime(frame["time"], unit="ms", utc=True).dt.floor("s")
     return add_eastern(frame.drop_duplicates("time").sort_values("time"), "time").reset_index(drop=True)
+
+
+def binance_files(store: RawStore, folder: str) -> list[bytes]:
+    keys = [k for span in ("monthly", "daily") for k in store.keys(f"binance/{span}/{folder}/")]
+    return [store.read(k) for k in keys]
+
+
+def minutes(store: RawStore, out: Path) -> None:
+    for symbol in config.MINUTE_SYMBOLS:
+        frame = binance_klines(binance_files(store, f"klines/{symbol}/1m"), 1)
+        _write(frame, out / "binance" / f"{symbol}_minutes.parquet")
 
 
 def _write(frame: pd.DataFrame, path: Path) -> None:
@@ -161,16 +172,16 @@ def run() -> None:
         _write(funding_frame(rows), out / "funding" / f"{t}.parquet")
         if market.binance:
             s = market.binance
-            for kind, parse in (("klines", binance_klines), ("fundingRate", binance_funding)):
-                keys = store.keys(f"binance/monthly/{kind}/{s}/") + store.keys(
-                    f"binance/daily/{kind}/{s}/")
-                _write(parse([store.read(k) for k in keys]), out / "binance" / f"{s}_{kind}.parquet")
+            _write(binance_klines(binance_files(store, f"klines/{s}/1h")), out / "binance" / f"{s}_klines.parquet")
+            _write(binance_funding(binance_files(store, f"fundingRate/{s}")),
+                   out / "binance" / f"{s}_fundingRate.parquet")
         print(f"{t}: clean")
     for name in config.SPOT_SERIES:
         spot = pd.read_csv(io.BytesIO(store.read(store.keys(f"spot/{name}/")[-1])))
         spot.columns = ["date", "price"]
         spot["date"] = pd.to_datetime(spot["date"])
         _write(spot, out / "spot" / f"{name}.parquet")
+    minutes(store, out)
     funds(store, out)
     hedges(store, out)
     _write(instruments(store, first_days), out / "instruments.parquet")

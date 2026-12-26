@@ -92,16 +92,13 @@ def list_s3(client: Client, prefix: str) -> dict[str, str]:
         marker = rows[-1][0]
 
 
-def binance_history(client: Client, store: RawStore, log=print) -> None:
-    """Hourly klines and funding: monthly files, then daily files for the newest month."""
+def binance_history(client: Client, store: RawStore, log=print, symbols=None, interval="1h") -> None:
+    """Klines and funding: monthly files, then daily files for the newest month."""
     base = "data/futures/um"
-    for market in config.MARKETS:
-        symbol = market.binance
-        if not symbol:
-            continue
-        monthly = list_s3(client, f"{base}/monthly/klines/{symbol}/1h/")
+    for symbol in symbols or [m.binance for m in config.MARKETS if m.binance]:
+        monthly = list_s3(client, f"{base}/monthly/klines/{symbol}/{interval}/")
         newest = max(re.search(r"(\d{4}-\d{2})\.zip$", k).group(1) for k in monthly)
-        daily = {k: v for k, v in list_s3(client, f"{base}/daily/klines/{symbol}/1h/").items()
+        daily = {k: v for k, v in list_s3(client, f"{base}/daily/klines/{symbol}/{interval}/").items()
                  if re.search(r"(\d{4}-\d{2})-\d{2}\.zip$", k).group(1) > newest}
         funding = list_s3(client, f"{base}/monthly/fundingRate/{symbol}/")
         for key, etag in {**monthly, **daily, **funding}.items():
@@ -160,3 +157,5 @@ def run(what: str = "all") -> None:
     if what in ("all", "outside"):
         binance_history(client, store)
         spot_history(client, store, now)
+    if what in ("all", "minutes"):
+        binance_history(client, store, symbols=config.MINUTE_SYMBOLS, interval="1m")
