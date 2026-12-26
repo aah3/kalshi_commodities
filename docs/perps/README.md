@@ -14,6 +14,7 @@ python -m perps report     # rebuilds docs/perps/tables
 python -m perps selfcheck  # the backtester's three checks, about 15 seconds
 python -m perps.strategy1 report    # statistics and P&L chart, no new test
 python -m perps.strategy2 --report
+python -m perps.strategy5           # Sunday oil reopen, a few seconds
 ```
 
 Data lives in `data/perps/`, which git ignores. `raw/` holds each response

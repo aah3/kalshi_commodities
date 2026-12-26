@@ -1,6 +1,6 @@
 # Results so far
 
-Strategies finished: 2 of 6. Rules tried: 3, giving 8 readings. Passed: 0. Returns are after fees, spread and
+Strategies finished: 3 of 6. Rules tried: 4, giving 10 readings. Passed: 0. Returns are after fees, spread and
 funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 
 | Reading | Period judged | Net a year | Sharpe (range) | Worst fall | Costs' share of gain | 2024-25 | 2026 | Verdict |
@@ -21,7 +21,8 @@ Treasury bills**, on the whole account.
 | Hedged funding, XRP | 2026-06-18 to 12-23 | -0.6% (-2.5% to 1.2%) | -0.72 (-2.78 to 1.33) | -0.7% | 30% | -0.6% in total | Fail: lost money |
 
 Cumulative P&L charts and the full statistics:
-[strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md).
+[strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md),
+[strategy 5](strategy5-statistics.md).
 
 The frozen strategy 1 rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
 numbers by quarter are in `tables/strategy1_*.csv`.
@@ -131,6 +132,46 @@ and a short earns more, so a pass on dated futures alone would not carry over.
 `python -m perps.curve_check` rebuilds `tables/funding_vs_curve.csv`. Yahoo drops
 contracts once they expire, so the raw files have to be saved each month.
 
+## Strategy 5: Sunday oil reopen
+
+Follow Binance's weekend move in oil from 6:01 PM ET on Sunday, out after 60 minutes. The
+frozen rule is in [rules/strategy-5-sunday-reopen.md](rules/strategy-5-sunday-reopen.md).
+Average per weekend, in bp of the position:
+
+| | Weekends | Move in our favor | Costs | Net (95% range) | Net above zero | Verdict |
+|---|---|---|---|---|---|---|
+| WTI, Binance stand-in, April to 11 October | 28 | -31.3 | 10.9 | -42.2 (-76.2 to -10.7) | 36% | Fail: cost check |
+| WTI, Kalshi's own quotes, from 18 October | 10 | 2.7 | 8.4 | -5.7 (-33.5 to 17.5) | 50% | Fail: lost money |
+| Brent, Binance stand-in, April to 8 November | 32 | -22.6 | 12.5 | -35.1 (-65.7 to -8.4) | 41% | Fail: cost check |
+| Brent, Kalshi's own quotes, from 22 November | 3 | -22.3 | 10.9 | -33.2 (too few) | 33% | Fail: lost money |
+
+**Why it failed.** After 6:01 PM, oil more often gave back part of the weekend move than added to it.
+It lost before any costs, so cheaper trading would not help. The paper's continuation shows
+up only in the first minutes: WTI was 2 bp ahead after five minutes and 22 bp behind after an
+hour. That is far below a 10 bp round trip. The loss is not one bad night: without its two worst
+weekends the WTI stand-in still lost 26 bp a weekend.
+
+**Kalshi's WTI does not reopen late.** At 6:01 PM its quote had already made the same jump from
+Friday as Binance, and on average 6 bp more, so there was no stale price to pick up. Three Brent weekends are too few to say. The
+6:00 PM candle does open on Friday's leftover orders, 47 to 1,121 bp wide in WTI. A backtest that
+fills there would show profits nobody could have earned.
+
+**The weekend price was a weak guide this autumn.** On the 10 Kalshi weekends, Binance's
+6 PM price had the direction of Kalshi's reopening gap right 5 times. The paper counted 28 of 28 using
+Hyperliquid to 25 October. Most of these weekend moves were under 0.3%.
+
+**Do not flip it.** Betting on a reversal would have made 20 bp a weekend on the WTI stand-in, but
+its range includes zero, it lost 11 bp a weekend on Kalshi's WTI quotes, and it was only noticed after
+seeing these results. It would need a new frozen rule and new weekends.
+
+Two Brent weekends had no move to follow, and one, 6 December, had quotes about 200 bp
+wide for the first half hour, so it was skipped. A separate recalculation of all entries and exits matched.
+
+No recorder is needed: Kalshi publishes its minute quotes, so any later weekend can be added
+by downloading again. Only the order-book size at the reopen is not kept.
+
+To rerun: `python -m perps.strategy5`. It needs `raw-2026-12-26-oil-minutes.tar` or a fresh download.
+
 ## OVX risk-on/risk-off (Alfredo's request, outside the original six)
 
 Hold energy when OVX, the market's expected oil volatility, is calm; go short or flat when
@@ -234,3 +275,80 @@ is the cap cutting the 2011 position. It changes neither cost-check decision.
 
 2024-2026 is now used up for the pairs rule. To rerun: `python -m perps.strategy_gold_silver build`, then
 `check --readings G`, `final --readings G`, `kalshi`, and `report` for the chart.
+## Gold gap snapback (Claude's idea, outside the original six)
+
+When Kalshi's gold perp drifts 8.2 bp or more from its normal gap to Binance's, trade
+Kalshi toward Binance, for at most an hour. **1 rule, 1 reading, 0 passed.** The frozen rule is in
+[rules/strategy-gold-gap.md](rules/strategy-gold-gap.md). Not in the count at the top of this page.
+
+| | Trades | Price gain a trade | Cost a trade | Net total | Range of net a year | Sharpe (range) | Worst fall |
+|---|---|---|---|---|---|---|---|
+| As frozen | 28 | 10.6 bp | 4.6 bp | +1.6% | -8% to 18% | 1.66 (-2.71 to 5.30) | -1.3% |
+| Every order one minute later | 30 | 0.1 bp | 4.3 bp | -1.4% | not computed | not computed | not computed |
+
+2026-09-10 to 2026-12-26, $10,000, no leverage. **Fail: the range includes zero, and it loses if
+every order is one minute later.** It also made 28 trades, under the 30 the rule asked for. It did
+pass the cost check, the 1.5 times costs test (+0.9%) and the best month test (+0.2%).
+
+Cumulative P&L chart and the full statistics: [gold gap](strategy_gap-statistics.md).
+
+**The snapback barely pays for itself.** Of the 10.6 bp gained a trade, about 5.6 bp (1.7 to 10.9)
+came from the gap closing, against 4.6 bp of costs. The rest was gold itself moving
+the right way while the trade was open, which the rule does not predict. In 19 of 28 trades the
+gap had not closed after an hour.
+
+**It rests on three trades.** Without the best three the average trade lost 2.8 bp.
+
+**By month,** average net a trade: September +9.0 bp (9 trades), October +6.8 (4), November
++12.5 (11), December -21.4 (4). A coin-flip side did worse 94% of the time. Holding gold lost 18%.
+
+There is no separate test period, and this window is now used. A separate recalculation from the
+raw files gave the same result: 28 trades and +1.59%, and 30 trades and -1.35% a minute later. The first run
+made no trades because the two prices were in different units (Kalshi's contract is 0.001 oz).
+That was a code fix; the rule did not change.
+
+To rerun: `python -m perps.strategy_gap download`, then `run`.
+
+## Gasoline against crude by season (approved by Alfredo, outside the original six)
+
+Hold gasoline and short WTI in equal dollars in some months, and the reverse in others.
+**Three rules, 0 passed.** The frozen rule is in
+[rules/strategy-gasoline.md](rules/strategy-gasoline.md). Provisional data (funds UGA and
+USO). None of these is in the count at the top of this page.
+
+| Rule | Before 2024, total | Sharpe before 2024 (range) | 2024-25 | 2026 | Verdict |
+|---|---|---|---|---|---|
+| D, driving season: long gasoline February to April, short September and October | +20% | 0.16 (-0.35 to 0.67) | -0.3% | not opened | Fail: lost in 2024-25 |
+| T, Teetor's months: short gasoline May and June, long November and December | +9% | 0.11 (-0.38 to 0.64) | +13% | -11% | Fail: lost in 2026 |
+| S, the side that worked in the same month of past years | -59% | -0.36 (-1.01 to 0.28) | not opened | not opened | Fail: cost check |
+
+D starts in 2008, T in 2009 and S in 2013. The cumulative P&L chart and full statistics are in
+[strategy_gasoline-statistics.md](strategy_gasoline-statistics.md).
+
+**D, the idea as asked. Fail.** Over 15 years before 2024 it earned about 1.2% a year with a
+worst fall of 38%. Its calendar beat only 7 of its 11 copies shifted by one to eleven months,
+so the season itself added little. In 2024-2025 it was flat: spring made 8% and autumn lost 8%.
+With Brent in place of WTI it lost 20% before 2024.
+
+**T, the published months. Fail.** This was the fairest test, since every result comes after
+the rule was published. It beat all 11 shifted copies in 2024-2025, then lost 11% in 2026. Over the
+three years it made 0.7% in total (Sharpe 0.07, range -1.14 to 1.18). It lost 5% without its
+best month and 10% with Brent.
+
+**S. Fail.** It lost before any cost was charged, so past months did not repeat.
+
+**Costs are not the reason.** They took about 0.5% a year for D and T. The seasonal edge was too
+small to see against swings of about 8% a year. A likely explanation is that futures prices already
+include the season everyone knows about; this test does not prove that.
+
+**A trap in the chart.** Holding gasoline against crude all the time made 377% from 2008 to 2023,
+then lost 18% from 2024 to 2026. It was a comparison, not a rule under test, and it would
+also have failed.
+
+A recalculation outside the backtester matched: D +21% and T +8% before 2024, D -0.6% in
+2024-2025, T +0.5% for 2024-2026. D's 2024-2025 result is so close to zero that
+rebalancing daily makes it +0.4%. That does not rescue it, because its Brent
+version and its result without the best month were both negative too.
+
+To rerun: `python -m perps.strategy_gasoline build`, then `check --rules D T`, then
+`final --rules T`, then `report` for the chart.
