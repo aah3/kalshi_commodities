@@ -123,7 +123,7 @@ on dated futures from Databento. The frozen rule is in
 data was bought. Numbers are in `tables/strategy3_*.csv`.
 
 **WTI, Brent and gas. Fail.** Price gains before 2024 were 1.4 times the trading costs; the
-rule needs 2. Nearly all the profit came from 2015, and from 2018 to 2023 it lost 47%. It
+rule needs 2. Without 2015 it would have lost a third, and from 2018 to 2023 it lost 47%. It
 beat 75% of versions with random direction.
 
 **All five markets. Fail.** Gasoline and diesel made it worse: price gains were negative.
