@@ -1,0 +1,7 @@
+rule,group,frequency,stage,from,to,orders,liquidations,return_a_year,total_return,mean_low95,mean_high95,sharpe,sharpe_low95,sharpe_high95,worst_fall,return_1.5x_costs,return_no_costs,return_stressed_funding,return_without_best_month,worst_left_out,return_worst_left_out,random_sharpe_median,random_beaten_pct,chance_if_no_edge
+spikes only,oil,daily,check,2023-12-29,2025-12-31,583,0,-0.1141,-0.2158,-0.319,0.1029,-0.595,-1.8168,0.614,-0.3093,-0.2348,-0.1764,-0.2807,-0.3055,KXWTIFUTURE,-0.2282,-0.1339,26.5,1.0
+spikes only,oil,weekly,check,2023-12-29,2025-12-31,211,0,-0.043,-0.0845,-0.2049,0.1579,-0.1603,-1.2636,0.8389,-0.2525,-0.0935,-0.0663,-0.1607,-0.1499,KXBRENTFUTURE,-0.1008,-0.1206,45.641,1.0
+spikes only,energy,daily,check,2023-12-29,2025-12-31,1181,0,-0.094,-0.1797,-0.2537,0.0627,-0.6744,-1.8736,0.4767,-0.2366,-0.2015,-0.1345,-0.2847,-0.244,KXHHGASFUTURE,-0.2047,-0.232,23.5,1.0
+spikes only,energy,weekly,check,2023-12-29,2025-12-31,420,0,-0.0279,-0.0552,-0.1613,0.1225,-0.1457,-1.3181,0.8605,-0.1697,-0.0657,-0.034,-0.174,-0.1275,KXRBOBFUTURE,-0.0676,-0.0446,41.0256,1.0
+always,oil,weekly,check,2023-12-29,2025-12-31,435,0,-0.1536,-0.2845,-0.6168,0.4453,-0.2296,-1.6079,1.094,-0.4088,-0.3,-0.2523,-0.5692,-0.4537,KXBRENTFUTURE,-0.3536,0.019,28.5,1.0
+always,energy,weekly,check,2023-12-29,2025-12-31,857,0,-0.0587,-0.1143,-0.465,0.4216,-0.0493,-1.5541,1.363,-0.2769,-0.1349,-0.0716,-0.6063,-0.2758,KXHHGASFUTURE,-0.314,0.0233,45.0,1.0

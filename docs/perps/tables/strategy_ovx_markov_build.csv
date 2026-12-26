@@ -1,0 +1,9 @@
+rule,group,frequency,stage,from,to,orders,liquidations,return_a_year,total_return,mean_low95,mean_high95,sharpe,sharpe_low95,sharpe_high95,worst_fall,gain_over_cost,return_1.5x_costs,return_no_costs,return_stressed_funding,return_without_best_month,worst_left_out,return_worst_left_out,random_sharpe_median,random_beaten_pct,chance_if_no_edge
+spikes only,oil,daily,build,2011-05-02,2023-12-29,451,0,0.0639,1.1916,0.0,0.1513,0.5468,0.0001,1.0925,-0.3974,6.3839,1.0355,1.5404,0.8131,0.6789,KXWTIFUTURE,1.0429,-0.0348,98.5,0.6426
+spikes only,oil,weekly,build,2011-05-06,2023-12-29,155,0,0.0461,0.7684,-0.0256,0.1501,0.3501,-0.1753,0.8024,-0.3431,12.588,0.7255,0.8575,0.4504,-0.005,KXWTIFUTURE,0.6043,0.1183,81.0,1.0
+spikes only,energy,daily,build,2011-05-02,2023-12-29,917,0,0.0407,0.6565,-0.0117,0.108,0.4592,-0.1311,1.0421,-0.2874,3.7967,0.5116,0.9889,0.0734,0.3106,KXWTIFUTURE,0.46,-0.1398,98.0,1.0
+spikes only,energy,weekly,build,2011-05-06,2023-12-29,307,0,0.0233,0.3388,-0.0316,0.1016,0.2458,-0.2957,0.7058,-0.2931,5.9941,0.3,0.42,-0.1561,-0.1335,KXWTIFUTURE,0.1554,0.0457,76.5,1.0
+always,oil,daily,build,2011-05-02,2023-12-29,685,0,0.0259,0.3823,-0.1129,0.3149,0.2562,-0.3043,0.8253,-0.6887,1.836,0.1354,1.0464,-0.9271,-0.1493,KXBRENTFUTURE,-0.2371,-0.1259,93.0,1.0
+always,oil,weekly,build,2011-05-06,2023-12-29,360,0,0.1022,2.4234,-0.0422,0.3855,0.4455,-0.1141,0.9996,-0.6401,8.7896,2.1291,3.0967,-0.8175,1.176,KXWTIFUTURE,1.7362,-0.134,96.5,0.918
+always,energy,daily,build,2011-05-02,2023-12-29,1368,0,-0.0053,-0.0651,-0.1289,0.2122,0.129,-0.4378,0.7091,-0.5988,0.8333,-0.2654,0.514,-0.9987,-0.3584,KXBRENTFUTURE,-0.4108,-0.1514,82.0,1.0
+always,energy,weekly,build,2011-05-06,2023-12-29,717,0,0.0414,0.6712,-0.0713,0.2518,0.2847,-0.2434,0.8495,-0.6538,3.9935,0.49,1.1018,-0.9977,0.1313,KXBRENTFUTURE,0.0669,-0.1095,88.0,1.0

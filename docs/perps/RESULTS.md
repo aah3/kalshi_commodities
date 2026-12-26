@@ -227,6 +227,57 @@ against -51% and -46% here.
 To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`,
 then `report` for the charts.
 
+## OVX regimes from a Markov switching model (Alfredo's request, outside the original six)
+
+The same idea with a better regime signal. A two-state Markov switching model reads OVX's daily
+changes and gives the chance that tomorrow is stressed, refitted monthly on the past 1,000
+trading days and using nothing later. **8 comparisons and 8 readings, 0 passed.** With the 18
+above, that is 34 tries on OVX. The frozen rule and its amendment are in
+[rules/strategy-ovx-markov.md](rules/strategy-ovx-markov.md). Provisional data (funds).
+
+### Do energy markets behave differently by regime?
+
+![OVX regimes and what oil earned in each](charts/strategy_ovx_markov_regimes.png)
+
+May 2011 to 2023, oil (WTI and Brent), next day, at equal risk, before costs, in bp a day:
+
+| Version | Share of days stressed | Holding: calm | Holding: stressed | Gap (range) | Going with the past month: calm | Stressed | Gap (range) |
+|---|---|---|---|---|---|---|---|
+| Lasting regimes | 38% | -2 | -10 | -8 (-29 to 12) | 5 | 8 | 3 (-17 to 23) |
+| Spikes | 7% | -3 | -40 | -37 (-77 to 3) | 3 | 47 | 43 (3 to 83) |
+
+- **In hindsight, yes, strongly.** On the same day, with regimes drawn from the whole history, oil lost 68 to 116 bp on stressed days and gained about 6 on calm ones. That cannot be traded: OVX jumps because oil is already falling.
+- **From the next morning, mostly no.** With lasting regimes the gaps in return are too small to tell from zero. A true gap under about 29 bp a day could be missed.
+- **Risk does differ.** Even after sizing for past volatility, swings were 20% larger on stressed days (5% to 40%) in oil with lasting regimes. That says how much to hold, not which way.
+- **One lead.** After spikes, moves kept going in the direction of the past month, in oil and in energy as a whole. With 8 comparisons, a range that only just clears zero is weak evidence.
+
+### The strategy it pointed to: follow the past month after OVX spikes
+
+| Reading | 2011-2023 total | Sharpe (range) | 2024-25 total | Verdict |
+|---|---|---|---|---|
+| Spikes only, oil, daily | +119% | 0.55 (0.00 to 1.09) | -22% | Fail |
+| Spikes only, oil, weekly | +77% | 0.35 (-0.18 to 0.80) | -8% | Fail |
+| Spikes only, energy, daily | +66% | 0.46 (-0.13 to 1.04) | -18% | Fail |
+| Spikes only, energy, weekly | +34% | 0.25 (-0.30 to 0.71) | -6% | Fail |
+| Always, oil, daily | +38% | 0.26 (-0.30 to 0.83) | not opened | Fail: cost check |
+| Always, oil, weekly | +242% | 0.45 (-0.11 to 1.00) | -28% | Fail |
+| Always, energy, daily | -7% | 0.13 (-0.44 to 0.71) | not opened | Fail: cost check |
+| Always, energy, weekly | +67% | 0.29 (-0.24 to 0.85) | -11% | Fail |
+
+Cumulative P&L charts and the full statistics: [OVX Markov regimes](strategy_ovx_markov-statistics.md).
+
+**Why it failed.** Before 2024 most of the gain came in 2018 to 2020, around two oil crashes. In
+2024-2025 all six readings opened lost money, also with no trading costs. The spike days chosen by
+the model did worse than most sets of days chosen at random. 2026 was not opened.
+
+"Always" exists because the average was positive in both regimes, so the rule as first written
+ignored the regime. "Spikes only" was added, and counted, before any strategy result.
+
+The model was checked against statsmodels (same likelihood, chances within 0.004). An
+independent recalculation of the first reading gave -22.0% for 2024-2025, against -21.6% here.
+
+To rerun: `python -m perps.strategy_ovx_markov regimes`, then `compare`, `build`, `check`, `report`.
+
 ## Gold against silver (Alfredo's request, outside the original six)
 
 When the gold/silver price ratio stretches far from normal, buy the cheap metal, short the
@@ -400,6 +451,41 @@ shorts when they pass the cap. Neither decision changes.
 
 To rerun: `python -m perps.strategy_crowding build`, then `kalshi`, then
 `report --reached D:build W:build` for the chart.
+
+## Gold around Fed and inflation news (approved by Alfredo, outside the original six)
+
+Hold gold in a fixed window around scheduled news. **Two rules, 0 passed.** The frozen rule is in
+[rules/strategy-announcements.md](rules/strategy-announcements.md). Provisional data (PAX Gold and the
+fund GLD). Neither is in the count at the top of this page. Averages a trade, in bp:
+
+| Rule | Period | Trades (won) | Gold's move | Ordinary windows | Costs and funding | Net (95% range) | Net total | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| F, before the Fed: 2 PM the day before to 1:55 PM | Sept 2020-2023 | 27 (48%) | 4.0 | 1.4 | 6.0 | -1.9 (-30.3 to 27.4) | -0.6% | Fail: cost check |
+| D, day of the news: close to close | 2004-2023 | 350 (55%) | 13.8 | 2.9 | 6.1 | 7.7 (-4.9 to 20.2) | +27.8% | Cleared the cost check |
+| D, day of the news: close to close | 2024-2025 | 38 (47%) | 4.3 | 16.0 | 6.0 | -1.7 (-35.4 to 31.4) | -0.8% | Fail: lost money |
+
+Cumulative P&L chart and the full statistics: [gold around the news](strategy_announcements-statistics.md).
+
+**F. Fail.** The move was two thirds of its cost, and random windows did as well 44% of the time. With
+27 trades this shows only that the share-market effect is not visible in gold.
+
+**D. Fail.** Before 2024, news days looked better than ordinary ones, and better than 97% of random picks of
+days. In 2024-2025 that reversed: gold rose 16 bp on an ordinary day and 4 bp on a news day, so 75% of
+random picks did better.
+
+**Fed and inflation days apart, information only.** Before 2024 gold rose 18 bp on Fed days and 14 bp on
+inflation days. In 2024-2025 it was -9 and +15 bp, the second about the same as any ordinary day.
+
+**Costs were not the main reason.** With zero funding D made 0.1% in 2024-2025, which would have let it go on to
+2026. It would still have needed to beat 97.5% of random picks, and it beat 25%.
+
+**2026 was not opened as a test.** Kalshi's own quotes since 10 September, information only: F made 39 bp a trade on three Fed
+days, all from one of them. D lost 100 bp a trade on six. The stand-ins gave 28 and -102 bp, so they are a fair
+match. September to December 2026 is now used for both rules.
+
+A separate recalculation from the raw files gave the same moves and totals: +27.8%, -0.8% and -0.6%.
+
+To rerun: `python -m perps.strategy_announcements download`, then `build`, `check --rules D`, `kalshi` and `report`.
 ## Gold overnight against daytime (approved by Alfredo, outside the original six)
 
 Hold gold only from 4:00 PM to 9:30 AM ET, when it has historically done better. **Two rules, 0
