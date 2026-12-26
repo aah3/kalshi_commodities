@@ -112,6 +112,27 @@ def laggards(seen: pd.DataFrame, need: int) -> pd.DataFrame:
     return out[out["side"] != 0].assign(side=lambda d: np.sign(d["side"])).reset_index(drop=True)
 
 
+def ordinary_laggards(z: pd.DataFrame, need: int) -> pd.DataFrame:
+    """Rule L on a long run of ordinary days, each judged on the ordinary days before it."""
+    v = z[ALL].to_numpy(dtype=float)
+    size = np.where(np.isnan(v), -1.0, np.abs(v))
+    leader = size.argmax(axis=1)
+    rows = []
+    for a in range(len(ALL)):
+        mine = (leader == a) & (size[:, a] >= LEADER)
+        for b in range(len(ALL)):
+            if a == b:
+                continue
+            both = ~np.isnan(v[:, a]) & ~np.isnan(v[:, b])
+            x, y = np.where(both, v[:, a], 0.0), np.where(both, v[:, b], 0.0)
+            before = [np.r_[0.0, np.cumsum(c)[:-1]] for c in (x * y, x * x, both)]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                expected = before[0] / before[1] * v[:, a]
+                hit = mine & (before[2] >= need) & (np.abs(expected) >= EXPECTED) & (v[:, b] / expected < DONE)
+            rows += [(z["row"].iloc[i], ALL[b], float(np.sign(expected[i]))) for i in np.flatnonzero(hit)]
+    return pd.DataFrame(rows, columns=["row", "market", "side"]).sort_values(["row", "market"], ignore_index=True)
+
+
 def targets(signals: pd.DataFrame, days: dict[str, pd.DataFrame], calendar: pd.DatetimeIndex, hold: int,
             markets: list[str]) -> pd.DataFrame:
     """Account shares at each decision. The newest signal wins; each lasts ``hold`` trading days.

@@ -121,7 +121,7 @@ class Daily:
         table = pd.DataFrame({"date": dates, "kind": "ordinary", "since": dates})
         seen = events.reactions(table, self.close)
         if self.rule == "L":
-            raise NotImplementedError("needed only if a laggard reading reaches the final stage")
+            return self.gains(events.ordinary_laggards(seen, events.PAST[self.family]))
         return self.gains(events.follow(seen, self.markets))
 
 
@@ -232,13 +232,12 @@ def judge(test, start: pd.Timestamp | None) -> dict:
     rng = np.random.default_rng(0)
     others = [grown(part(test.flipped(rng).equity, since)) for _ in range(100)]
     row["random_side_beaten_pct"] = np.mean([row["total_return"] > o for o in others]) * 100
-    if not isinstance(test, Daily) or test.rule == "F":
-        signals = test.signals if isinstance(test, Intraday) else test.gains(test.signals)
-        signals, ordinary = signals[signals["time"] >= since], test.ordinary()
-        ordinary = ordinary[ordinary["time"] >= since]
-        draws = ordinary_draws(signals, ordinary)
-        row["event_gain_bp"], row["ordinary_gain_bp"] = signals["move"].mean(), ordinary["move"].mean()
-        row["beats_ordinary_days_pct"] = (signals["move"].mean() > draws).mean() * 100
+    signals = test.signals if isinstance(test, Intraday) else test.gains(test.signals)
+    signals, ordinary = signals[signals["time"] >= since], test.ordinary()
+    ordinary = ordinary[ordinary["time"] >= since]
+    draws = ordinary_draws(signals, ordinary)
+    row["event_gain_bp"], row["ordinary_gain_bp"] = signals["move"].mean(), ordinary["move"].mean()
+    row["beats_ordinary_days_pct"] = (signals["move"].mean() > draws).mean() * 100
     return row
 
 
@@ -277,7 +276,7 @@ def merge(frame: pd.DataFrame, path, readings: list[str]) -> None:
         old = pd.read_csv(path)
         frame = pd.concat([old[~old["reading"].isin(readings)], frame])
     order = {r: i for i, r in enumerate(READINGS)}
-    frame.sort_values("reading", key=lambda s: s.map(order), kind="stable").round(4).to_csv(path, index=False)
+    frame.sort_values("reading", key=lambda s: s.map(order), kind="stable").to_csv(path, index=False, float_format="%.4f")
 
 
 def reaction_map(families: list[str]) -> pd.DataFrame:
@@ -316,9 +315,46 @@ def reaction_map(families: list[str]) -> pd.DataFrame:
     return out
 
 
+def always_held(test: Daily, result: Result) -> pd.Series:
+    """The reading's markets in equal parts, held throughout at the rule's average exposure. No costs."""
+    index, fills = result.equity.index, result.fills
+    size = pd.DataFrame({m: (f["quantity"].cumsum() * f["mid"]).set_axis(f["time"])[lambda x: ~x.index.duplicated(keep="last")]
+                         .reindex(index, method="ffill") for m, f in fills.groupby("market")}).fillna(0.0)
+    share = (size.abs().sum(axis=1) / result.equity).mean()
+    moves = pd.DataFrame({m: d.set_index("end")["close"].pct_change() for m, d in test.days.items()}).mean(axis=1)
+    return (1 + share * moves.reindex(index).fillna(0.0)).cumprod() * result.equity.iloc[0]
+
+
+def report(families: list[str]) -> None:
+    """Statistics and charts of what was already opened. Runs no new stage."""
+    for family in families:
+        sheet = []
+        for reading in READINGS:
+            stage = REACHED.get(reading)
+            if stage is None or (f"-{family}" not in reading and not (family == "scheduled" and reading[0] == "I")):
+                continue
+            test = make(reading, stage)
+            result = test.simulate()
+            began = part(result.equity, trade_table(result)["opened"].min())
+            lines = {"Before costs": part(test.simulate(cost=1e-9).equity, began.index[0])}
+            if isinstance(test, Daily):
+                lines["Markets held all the time, same average exposure"] = part(always_held(test, result), began.index[0])
+            sheet.append(tearsheet.Reading(READINGS[reading], result, equity=began,
+                                           start=None if stage == "build" else CHECK_FROM, lines=lines))
+        tearsheet.save(f"{NAME}_{family}", f"Trading after {TITLES[family]}: cumulative P&L, share of starting account",
+                       sheet, main="Net of all costs")
+
+
+TITLES = {"scheduled": "scheduled news", "geopolitical": "geopolitical shocks", "selloff": "share-market selloffs"}
+# The last stage each reading reached.
+REACHED = {"F-scheduled-energy": "build", "F-scheduled-metals": "build", "F-scheduled-crypto": "build",
+           "L-scheduled": "build", "I-gold": "build", "I-crypto": "build",
+           "F-selloff-energy": "check", "F-selloff-metals": "build", "F-selloff-crypto": "build", "L-selloff": "final"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["download", "map", *STAGE_END])
+    parser.add_argument("command", choices=["download", "map", *STAGE_END, "report"])
     parser.add_argument("--readings", nargs="+", choices=list(READINGS), default=list(READINGS))
     parser.add_argument("--families", nargs="+", choices=list(events.FAMILIES), default=list(events.FAMILIES))
     args = parser.parse_args()
@@ -326,6 +362,8 @@ def main() -> None:
         download()
     elif args.command == "map":
         print(reaction_map(args.families).round(2).to_string())
+    elif args.command == "report":
+        report(args.families)
     else:
         stage_run(args.command, args.readings)
 

@@ -76,6 +76,15 @@ def test_laggard_uses_only_the_past_and_the_usual_link():
     assert events.laggards(seen_table([*linked[:7], (2.0, 0.1)]), 8).empty  # too few earlier events
 
 
+def test_fast_laggards_match_the_slow_ones():
+    rng = np.random.default_rng(3)
+    z = pd.DataFrame(rng.multivariate_normal(np.zeros(7), 0.5 + 0.8 * np.eye(7), 60), columns=events.ALL)
+    z = z.assign(kind="x", row=range(60))
+    slow, fast = events.laggards(z, 8), events.ordinary_laggards(z, 8)
+    assert len(slow) > 5
+    pd.testing.assert_frame_equal(slow, fast, check_dtype=False)
+
+
 def test_newest_signal_replaces_the_old_one():
     cal = calendar()
     days = {"KXGOLDPERP": pd.DataFrame({"end": cal, "close": prices(cal)["KXGOLDPERP"].to_numpy()})}
