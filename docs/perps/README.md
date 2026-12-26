@@ -1,8 +1,8 @@
 # Kalshi perps: data set and tests
 
 Question: does any strategy on Kalshi's energy, metals or crypto perps make
-money after all costs? The data (Stage 1) and the backtester (Stage 2) are here. No
-strategy has been run.
+money after all costs? Results so far are in [RESULTS.md](RESULTS.md).
+
 
 `perps/` is separate from the rest of the repository. It uses only public
 endpoints, reads no keys and does not import the order code in `margin/`.
@@ -50,7 +50,7 @@ Weekday 0 is Monday.
 
 ## Backtester
 
-`perps/backtest.py` follows a table of target weights. No strategy is in it.
+`perps/backtest.py` follows a table of target weights. Strategies live in their own files.
 
 - **Timing:** a decision at time T uses candles closed by T and trades at the open of the next candle.
 - **Prices:** buys pay the ask, sells get the bid, plus fees on each side and optional slippage. Quotes more than 50 bp apart count as missing, and the order waits. Outside prices are charged Kalshi's 90th-percentile spread.
