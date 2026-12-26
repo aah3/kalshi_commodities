@@ -72,7 +72,9 @@ def binance_klines(bodies: list[bytes], minutes: int = 60) -> pd.DataFrame:
         part.columns = KLINE_COLUMNS
         parts.append(part)
     frame = pd.concat(parts, ignore_index=True)
-    start = pd.to_datetime(frame["open_time"], unit="ms", utc=True)
+    opened = frame["open_time"].astype("int64")
+    # Binance's spot files count microseconds from 2025 on.
+    start = pd.to_datetime(opened.where(opened < 10**14, opened // 1000), unit="ms", utc=True)
     out = frame[["open", "high", "low", "close", "volume", "quote_volume"]].astype(float)
     out.insert(0, "end", start + pd.Timedelta(minutes=minutes))
     return add_eastern(out.drop_duplicates("end").sort_values("end"), "end").reset_index(drop=True)
