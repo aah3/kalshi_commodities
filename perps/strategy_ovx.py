@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from perps import config, fear, load, trend
-from perps.backtest import Config, run
+from perps.backtest import run
 from perps.stats import best_of_many, by_period, daily_returns, sharpe, summary
 from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, active, measure, part, simulate, without_best_month
 
@@ -52,8 +52,7 @@ def evaluate(job: tuple[str, str, str, str]) -> tuple[dict, list[dict], pd.Serie
     costs = p["fees"] + p["spread"]
     row = {**name, "from": (start or targets.index[0]).date(), "to": equity.index[-1].date(),
            "orders": len(main.fills), "side_changes": turns, "risk_on_pct": (side > 0).mean() * 100,
-           "liquidations": main.liquidations, **measure(equity),
-           "cost_a_year": costs / config_years(main.equity) / Config().capital}
+           "liquidations": main.liquidations, **measure(equity)}
     if stage == "build":
         row["gain_over_cost"] = p["price_moves"] / costs
         row["return_after_paper"] = grown(part(equity, PAPER_END))
@@ -62,6 +61,7 @@ def evaluate(job: tuple[str, str, str, str]) -> tuple[dict, list[dict], pd.Serie
     row["return_stressed_funding"] = grown(result("stressed"))
     row["return_1.5x_costs"] = grown(result(cost=1.5))
     row["return_no_costs"] = grown(result(cost=1e-9))
+    row["cost_a_year"] = np.log((1 + row["return_no_costs"]) / (1 + row["total_return"])) / years(equity)
     hold = result(wanted=pd.Series(1.0, index=side.index))
     row["hold_return"], row["hold_sharpe"] = grown(hold), summary(hold)["sharpe"]
     row["return_without_best_month"] = without_best_month(equity)
@@ -79,7 +79,7 @@ def evaluate(job: tuple[str, str, str, str]) -> tuple[dict, list[dict], pd.Serie
     return row, periods, daily_returns(equity).rename("/".join(job[:3]))
 
 
-def config_years(equity: pd.Series) -> float:
+def years(equity: pd.Series) -> float:
     return (equity.index[-1] - equity.index[0]) / pd.Timedelta(days=365.25)
 
 
