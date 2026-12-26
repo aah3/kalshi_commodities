@@ -400,3 +400,45 @@ shorts when they pass the cap. Neither decision changes.
 
 To rerun: `python -m perps.strategy_crowding build`, then `kalshi`, then
 `report --reached D:build W:build` for the chart.
+## Gold overnight against daytime (approved by Alfredo, outside the original six)
+
+Hold gold only from 4:00 PM to 9:30 AM ET, when it has historically done better. **Two rules, 0
+passed.** The frozen rule is in [rules/strategy-overnight.md](rules/strategy-overnight.md). Provisional
+data (GLD). Neither is in the count at the top of this page.
+
+| Rule, November 2004 to 2023 | Price gain a day (range) | Trading cost a day | Needed | Net total | Net a year | Sharpe (range) | Worst fall | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Overnight only, the idea as asked | 3.4 bp (1.3 to 5.4) | 3.4 bp | 6.8 bp | -15% | -0.8% | -0.01 (-0.43 to 0.40) | -60% | Fail: cost check |
+| Long overnight, short in the day, as published | 3.1 bp (0.2 to 5.8) | 6.8 bp | 13.6 bp | -87% | -10.3% | -0.55 (-0.98 to -0.14) | -88% | Fail: cost check |
+| Holding gold all the time, for comparison | | | | +331% | | 0.52 | | |
+
+2024-2026 was not opened for either rule, apart from the Kalshi window below. Cumulative P&L chart and the
+full statistics: [gold overnight](strategy_overnight-statistics.md).
+
+**The pattern was real, but trading it costs as much as it earns.** Before costs, nights alone made 336%, about
+all of gold's rise, while the average day was close to zero (0.3 bp). Trading in and out every day cost 8.6% a year.
+
+**It also faded.** Nights averaged 6.1 bp (2.6 to 9.7) up to 2012, the years the 2014 paper studied, and
+1.4 bp (-1.1 to 3.9) from 2013 to 2023. After publication, it can no longer be told apart from zero.
+
+**Cheaper trading would not rescue it.** At the 9:30 AM and 4:00 PM quotes, a round trip on Kalshi really cost
+2.3 bp, below the 3.4 bp assumed. That would need 4.6 bp a night, still more than the 3.4 bp earned.
+
+**Other checks.** At 1.5 times the costs the overnight rule lost 62%, with Treasury bill interest taken off 35%, and
+without its best month 25%. With a bad day's funding on every weekend and holiday it lost 78%. It beat
+all 200 coin-flip versions, which paid the same costs without the pattern.
+
+**Kalshi's own prices, information only.** 73 nights, 2026-09-11 to 12-24, while gold fell:
+
+| | Net | Price moves | Fees and spread | Funding |
+|---|---|---|---|---|
+| Overnight only | -10.8% | -8.8% | -1.6% | -0.5% |
+| Long overnight, short in the day | -3.1% | -1.2% | -3.4% | +1.5% |
+| Holding gold | -18.6% | -16.4% | -0.03% | -2.3% |
+
+Kalshi matched GLD over the same hours (-8.8% against -8.6% for nights). Funding is paid at 10:00 AM ET, so being
+out in the day avoids most of it, but fees and spread took back about as much. These weeks are now used for
+overnight rules.
+
+A separate recalculation from the raw file gave the same -15.0% and -87.4%. To rerun:
+`python -m perps.strategy_overnight build`, then `kalshi`, then `report` for the chart.
