@@ -8,9 +8,9 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 
-from perps import config, trend
+from perps import config, tearsheet, trend
 from perps.backtest import Config, random_direction, run
-from perps.stats import by_period, daily_returns, sharpe, summary, weekly_range
+from perps.stats import by_period, daily_returns, part, sharpe, summary, weekly_range
 
 CHECK_FROM = pd.Timestamp("2024-01-01", tz="UTC")
 FINAL_FROM = pd.Timestamp("2026-01-01", tz="UTC")
@@ -33,13 +33,6 @@ def simulate(days, targets, funding="source", cost_multiplier=1.0):
 
 def rule_targets(rule: str, days) -> pd.DataFrame:
     return trend.trend_targets(days) if rule == "A" else trend.donchian_targets(days)
-
-
-def part(equity: pd.Series, start=None, end=None) -> pd.Series:
-    """Equity over a period, beginning with the last value before it."""
-    if start is not None:
-        equity = equity[max(equity.index.searchsorted(start, "right") - 1, 0):]
-    return equity if end is None else equity[equity.index <= end]
 
 
 def measure(equity: pd.Series) -> dict:
@@ -113,12 +106,36 @@ def evaluate(rule: str, group: str, stage: str) -> tuple[dict, list[dict]]:
     return row, periods
 
 
+REPORTED = {("A", "crypto"): "final", ("A", "together"): "final", ("B", "crypto"): "final",
+            ("A", "energy"): "check", ("A", "metals"): "build"}  # the last stage each one reached
+NAMES = {"A": "Trend", "B": "Donchian"}
+
+
+def report() -> pd.DataFrame:
+    """Statistics and chart of what was already opened. Runs no new stage."""
+    readings = []
+    for (rule, group), stage in REPORTED.items():
+        days = load_days(group, stage)
+        targets, hold = rule_targets(rule, days), trend.trend_targets(days, long_only=True)
+        main = simulate(days, targets)
+        readings.append(tearsheet.Reading(
+            f"{NAMES[rule]}, {'all eight markets' if group == 'together' else group}", main, active(main, targets),
+            None if stage == "build" else CHECK_FROM,
+            {"Before fees and spread": active(simulate(days, targets, cost_multiplier=1e-9), targets),
+             "Buy and hold at the same risk": active(simulate(days, hold), hold)}))
+    return tearsheet.save("strategy1", "Strategy 1, trend following: cumulative P&L, share of starting account",
+                          readings, main="Net of all costs")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=list(STAGE_END))
+    parser.add_argument("stage", choices=[*STAGE_END, "report"])
     parser.add_argument("--readings", nargs="+", metavar="RULE:GROUP",
                         help="readings still alive; default all")
     args = parser.parse_args()
+    if args.stage == "report":
+        print(tearsheet.markdown(report()))
+        return
     chosen = [tuple(r.split(":")) for r in args.readings] if args.readings else READINGS
     rows, periods = [], []
     for rule, group in chosen:

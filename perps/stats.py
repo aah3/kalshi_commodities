@@ -84,6 +84,13 @@ def sharpe(returns: pd.Series, draws: int = 2000, seed: int = 0) -> tuple[float,
     return point, *few_weeks_range(ratio(*sums.T), point, count_weeks(returns.index))
 
 
+def part(equity: pd.Series, start=None, end=None) -> pd.Series:
+    """Equity over a period, beginning with the last value before it."""
+    if start is not None:
+        equity = equity[max(equity.index.searchsorted(start, "right") - 1, 0):]
+    return equity if end is None else equity[equity.index <= end]
+
+
 def summary(equity: pd.Series) -> dict[str, float]:
     returns = daily_returns(equity)
     years = (equity.index[-1] - equity.index[0]) / pd.Timedelta(days=DAYS_A_YEAR)

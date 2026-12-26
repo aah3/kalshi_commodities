@@ -8,5 +8,6 @@ pytest>=8.0.0
 requests>=2.32
 pandas>=2.2
 pyarrow>=17
+matplotlib>=3.9
 # Optional oil-expert LLM stack. Rules assessor works without this.
 # strands-agents[openai]>=1.0.0
