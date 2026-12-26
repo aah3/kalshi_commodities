@@ -1,6 +1,6 @@
 # Results so far
 
-Strategies finished: 2 of 6. Rules tried: 3, giving 8 readings. Passed: 0. Returns are after fees, spread and
+Strategies finished: 3 of 6. Rules tried: 4, giving 10 readings. Passed: 0. Returns are after fees, spread and
 funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 
 | Reading | Period judged | Net a year | Sharpe (range) | Worst fall | Costs' share of gain | 2024-25 | 2026 | Verdict |
@@ -21,7 +21,8 @@ Treasury bills**, on the whole account.
 | Hedged funding, XRP | 2026-06-18 to 12-23 | -0.6% (-2.5% to 1.2%) | -0.72 (-2.78 to 1.33) | -0.7% | 30% | -0.6% in total | Fail: lost money |
 
 Cumulative P&L charts and the full statistics:
-[strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md).
+[strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md),
+[strategy 5](strategy5-statistics.md).
 
 The frozen strategy 1 rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
 numbers by quarter are in `tables/strategy1_*.csv`.
@@ -130,6 +131,46 @@ and a short earns more, so a pass on dated futures alone would not carry over.
 
 `python -m perps.curve_check` rebuilds `tables/funding_vs_curve.csv`. Yahoo drops
 contracts once they expire, so the raw files have to be saved each month.
+
+## Strategy 5: Sunday oil reopen
+
+Follow Binance's weekend move in oil from 6:01 PM ET on Sunday, out after 60 minutes. The
+frozen rule is in [rules/strategy-5-sunday-reopen.md](rules/strategy-5-sunday-reopen.md).
+Average per weekend, in bp of the position:
+
+| | Weekends | Move in our favor | Costs | Net (95% range) | Net above zero | Verdict |
+|---|---|---|---|---|---|---|
+| WTI, Binance stand-in, April to 11 October | 28 | -31.3 | 10.9 | -42.2 (-76.2 to -10.7) | 36% | Fail: cost check |
+| WTI, Kalshi's own quotes, from 18 October | 10 | 2.7 | 8.4 | -5.7 (-33.5 to 17.5) | 50% | Fail: lost money |
+| Brent, Binance stand-in, April to 8 November | 32 | -22.6 | 12.5 | -35.1 (-65.7 to -8.4) | 41% | Fail: cost check |
+| Brent, Kalshi's own quotes, from 22 November | 3 | -22.3 | 10.9 | -33.2 (too few) | 33% | Fail: lost money |
+
+**Why it failed.** After 6:01 PM, oil more often gave back part of the weekend move than added to it.
+It lost before any costs, so cheaper trading would not help. The paper's continuation shows
+up only in the first minutes: WTI was 2 bp ahead after five minutes and 22 bp behind after an
+hour. That is far below a 10 bp round trip. The loss is not one bad night: without its two worst
+weekends the WTI stand-in still lost 26 bp a weekend.
+
+**Kalshi's WTI does not reopen late.** At 6:01 PM its quote had already made the same jump from
+Friday as Binance, and on average 6 bp more, so there was no stale price to pick up. Three Brent weekends are too few to say. The
+6:00 PM candle does open on Friday's leftover orders, 47 to 1,121 bp wide in WTI. A backtest that
+fills there would show profits nobody could have earned.
+
+**The weekend price was a weak guide this autumn.** On the 10 Kalshi weekends, Binance's
+6 PM price had the direction of Kalshi's reopening gap right 5 times. The paper counted 28 of 28 using
+Hyperliquid to 25 October. Most of these weekend moves were under 0.3%.
+
+**Do not flip it.** Betting on a reversal would have made 20 bp a weekend on the WTI stand-in, but
+its range includes zero, it lost 11 bp a weekend on Kalshi's WTI quotes, and it was only noticed after
+seeing these results. It would need a new frozen rule and new weekends.
+
+Two Brent weekends had no move to follow, and one, 6 December, had quotes about 200 bp
+wide for the first half hour, so it was skipped. A separate recalculation of all entries and exits matched.
+
+No recorder is needed: Kalshi publishes its minute quotes, so any later weekend can be added
+by downloading again. Only the order-book size at the reopen is not kept.
+
+To rerun: `python -m perps.strategy5`. It needs `raw-2026-12-26-oil-minutes.tar` or a fresh download.
 
 ## OVX risk-on/risk-off (Alfredo's request, outside the original six)
 
