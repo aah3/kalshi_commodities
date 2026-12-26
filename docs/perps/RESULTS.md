@@ -227,6 +227,57 @@ against -51% and -46% here.
 To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`,
 then `report` for the charts.
 
+## OVX regimes from a Markov switching model (Alfredo's request, outside the original six)
+
+The same idea with a better regime signal. A two-state Markov switching model reads OVX's daily
+changes and gives the chance that tomorrow is stressed, refitted monthly on the past 1,000
+trading days and using nothing later. **8 comparisons and 8 readings, 0 passed.** With the 18
+above, that is 34 tries on OVX. The frozen rule and its amendment are in
+[rules/strategy-ovx-markov.md](rules/strategy-ovx-markov.md). Provisional data (funds).
+
+### Do energy markets behave differently by regime?
+
+![OVX regimes and what oil earned in each](charts/strategy_ovx_markov_regimes.png)
+
+May 2011 to 2023, oil (WTI and Brent), next day, at equal risk, before costs, in bp a day:
+
+| Version | Share of days stressed | Holding: calm | Holding: stressed | Gap (range) | Going with the past month: calm | Stressed | Gap (range) |
+|---|---|---|---|---|---|---|---|
+| Lasting regimes | 38% | -2 | -10 | -8 (-29 to 12) | 5 | 8 | 3 (-17 to 23) |
+| Spikes | 7% | -3 | -40 | -37 (-77 to 3) | 3 | 47 | 43 (3 to 83) |
+
+- **In hindsight, yes, strongly.** On the same day, with regimes drawn from the whole history, oil lost 68 to 116 bp on stressed days and gained about 6 on calm ones. That cannot be traded: OVX jumps because oil is already falling.
+- **From the next morning, mostly no.** With lasting regimes the gaps in return are too small to tell from zero. A true gap under about 29 bp a day could be missed.
+- **Risk does differ.** Even after sizing for past volatility, swings were 20% larger on stressed days (5% to 40%) in oil with lasting regimes. That says how much to hold, not which way.
+- **One lead.** After spikes, moves kept going in the direction of the past month, in oil and in energy as a whole. With 8 comparisons, a range that only just clears zero is weak evidence.
+
+### The strategy it pointed to: follow the past month after OVX spikes
+
+| Reading | 2011-2023 total | Sharpe (range) | 2024-25 total | Verdict |
+|---|---|---|---|---|
+| Spikes only, oil, daily | +119% | 0.55 (0.00 to 1.09) | -22% | Fail |
+| Spikes only, oil, weekly | +77% | 0.35 (-0.18 to 0.80) | -8% | Fail |
+| Spikes only, energy, daily | +66% | 0.46 (-0.13 to 1.04) | -18% | Fail |
+| Spikes only, energy, weekly | +34% | 0.25 (-0.30 to 0.71) | -6% | Fail |
+| Always, oil, daily | +38% | 0.26 (-0.30 to 0.83) | not opened | Fail: cost check |
+| Always, oil, weekly | +242% | 0.45 (-0.11 to 1.00) | -28% | Fail |
+| Always, energy, daily | -7% | 0.13 (-0.44 to 0.71) | not opened | Fail: cost check |
+| Always, energy, weekly | +67% | 0.29 (-0.24 to 0.85) | -11% | Fail |
+
+Cumulative P&L charts and the full statistics: [OVX Markov regimes](strategy_ovx_markov-statistics.md).
+
+**Why it failed.** Before 2024 most of the gain came in 2018 to 2020, around two oil crashes. In
+2024-2025 all six readings opened lost money, also with no trading costs. The spike days chosen by
+the model did worse than most sets of days chosen at random. 2026 was not opened.
+
+"Always" exists because the average was positive in both regimes, so the rule as first written
+ignored the regime. "Spikes only" was added, and counted, before any strategy result.
+
+The model was checked against statsmodels (same likelihood, chances within 0.004). An
+independent recalculation of the first reading gave -22.0% for 2024-2025, against -21.6% here.
+
+To rerun: `python -m perps.strategy_ovx_markov regimes`, then `compare`, `build`, `check`, `report`.
+
 ## Gold against silver (Alfredo's request, outside the original six)
 
 When the gold/silver price ratio stretches far from normal, buy the cheap metal, short the
@@ -387,3 +438,45 @@ match. September to December 2026 is now used for both rules.
 A separate recalculation from the raw files gave the same moves and totals: +27.8%, -0.8% and -0.6%.
 
 To rerun: `python -m perps.strategy_announcements download`, then `build`, `check --rules D`, `kalshi` and `report`.
+## Gold overnight against daytime (approved by Alfredo, outside the original six)
+
+Hold gold only from 4:00 PM to 9:30 AM ET, when it has historically done better. **Two rules, 0
+passed.** The frozen rule is in [rules/strategy-overnight.md](rules/strategy-overnight.md). Provisional
+data (GLD). Neither is in the count at the top of this page.
+
+| Rule, November 2004 to 2023 | Price gain a day (range) | Trading cost a day | Needed | Net total | Net a year | Sharpe (range) | Worst fall | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Overnight only, the idea as asked | 3.4 bp (1.3 to 5.4) | 3.4 bp | 6.8 bp | -15% | -0.8% | -0.01 (-0.43 to 0.40) | -60% | Fail: cost check |
+| Long overnight, short in the day, as published | 3.1 bp (0.2 to 5.8) | 6.8 bp | 13.6 bp | -87% | -10.3% | -0.55 (-0.98 to -0.14) | -88% | Fail: cost check |
+| Holding gold all the time, for comparison | | | | +331% | | 0.52 | | |
+
+2024-2026 was not opened for either rule, apart from the Kalshi window below. Cumulative P&L chart and the
+full statistics: [gold overnight](strategy_overnight-statistics.md).
+
+**The pattern was real, but trading it costs as much as it earns.** Before costs, nights alone made 336%, about
+all of gold's rise, while the average day was close to zero (0.3 bp). Trading in and out every day cost 8.6% a year.
+
+**It also faded.** Nights averaged 6.1 bp (2.6 to 9.7) up to 2012, the years the 2014 paper studied, and
+1.4 bp (-1.1 to 3.9) from 2013 to 2023. After publication, it can no longer be told apart from zero.
+
+**Cheaper trading would not rescue it.** At the 9:30 AM and 4:00 PM quotes, a round trip on Kalshi really cost
+2.3 bp, below the 3.4 bp assumed. That would need 4.6 bp a night, still more than the 3.4 bp earned.
+
+**Other checks.** At 1.5 times the costs the overnight rule lost 62%, with Treasury bill interest taken off 35%, and
+without its best month 25%. With a bad day's funding on every weekend and holiday it lost 78%. It beat
+all 200 coin-flip versions, which paid the same costs without the pattern.
+
+**Kalshi's own prices, information only.** 73 nights, 2026-09-11 to 12-24, while gold fell:
+
+| | Net | Price moves | Fees and spread | Funding |
+|---|---|---|---|---|
+| Overnight only | -10.8% | -8.8% | -1.6% | -0.5% |
+| Long overnight, short in the day | -3.1% | -1.2% | -3.4% | +1.5% |
+| Holding gold | -18.6% | -16.4% | -0.03% | -2.3% |
+
+Kalshi matched GLD over the same hours (-8.8% against -8.6% for nights). Funding is paid at 10:00 AM ET, so being
+out in the day avoids most of it, but fees and spread took back about as much. These weeks are now used for
+overnight rules.
+
+A separate recalculation from the raw file gave the same -15.0% and -87.4%. To rerun:
+`python -m perps.strategy_overnight build`, then `kalshi`, then `report` for the chart.
