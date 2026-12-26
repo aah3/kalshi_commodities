@@ -1,6 +1,6 @@
 # Results so far
 
-Strategies finished: 4 of 6. Rules tried: 6, giving 13 readings. Passed: 0. Returns are after fees, spread and
+Strategies finished: 6 of 6. Rules tried: 9, giving 16 readings. Passed: 0. Returns are after fees, spread and
 funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 
 | Reading | Period judged | Net a year | Sharpe (range) | Worst fall | Costs' share of gain | 2024-25 | 2026 | Verdict |
@@ -13,6 +13,9 @@ funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 | C carry, WTI, Brent and gas | 2010-2023 | 0.9% | 0.17 (-0.33 to 0.68) | -57% | 73% | not opened | not opened | Fail: cost check |
 | C carry, all five energy markets | 2010-2023 | -5.5% | -0.11 (-0.61 to 0.39) | -68% | no gain | not opened | not opened | Fail: cost check |
 | G gas slope against its usual level | 2013-2023 | -15.9% | -0.16 (-0.74 to 0.44) | -94% | no gain | not opened | not opened | Fail: cost check |
+| Gas, storage report day | 2019-2023 | -5.4% | -0.34 (-1.21 to 0.59) | -37% | 241% | not opened | not opened | Fail: cost check |
+| Oil W, last half hour, report days | 2010-2023 | -4.3% | -2.46 (-2.92 to -2.00) | -45% | no gain | not opened | not opened | Fail: cost check |
+| Oil O, last half hour, other days | 2010-2023 | -13.3% | -4.24 (-5.39 to -3.24) | -86% | over 3,000% | not opened | not opened | Fail: cost check |
 
 Strategy 2 has too little history for separate periods. Its returns are **above
 Treasury bills**, on the whole account.
@@ -25,7 +28,8 @@ Treasury bills**, on the whole account.
 
 Cumulative P&L charts and the full statistics:
 [strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md),
-[strategy 3](strategy3-statistics.md), [strategy 5](strategy5-statistics.md).
+[strategy 3](strategy3-statistics.md), [strategies 4 and 6](strategy_intraday-statistics.md),
+[strategy 5](strategy5-statistics.md).
 
 The frozen strategy 1 rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
 numbers by quarter are in `tables/strategy1_*.csv`.
@@ -163,6 +167,17 @@ and a short earns more, so a pass on dated futures alone would not carry over.
 `python -m perps.curve_check` rebuilds `tables/funding_vs_curve.csv`. Yahoo drops
 contracts once they expire, so the raw files have to be saved each month.
 
+## Strategy 4: gas on storage report day
+
+Short from 9 to 11 AM ET on days with the weekly EIA report at 10:30, on CME quotes from
+Databento with Kalshi's costs added. The rule is in
+[rules/strategy-4-gas-storage.md](rules/strategy-4-gas-storage.md).
+
+**Fail.** Over 2019 to 2023, after the paper's data ends, 240 trades gained 6.7 bp each before
+costs. A round trip costs 16.2 bp and the rule needed 32.4. In the paper's own years, from June
+2010 to 2018, the gain was 18.4 bp and beat 98% of versions with random sides, so the effect
+shows up there, but it would have barely covered Kalshi's costs.
+
 ## Strategy 5: Sunday oil reopen
 
 Follow Binance's weekend move in oil from 6:01 PM ET on Sunday, out after 60 minutes. The
@@ -202,6 +217,22 @@ No recorder is needed: Kalshi publishes its minute quotes, so any later weekend 
 by downloading again. Only the order-book size at the reopen is not kept.
 
 To rerun: `python -m perps.strategy5`. It needs `raw-2026-12-26-oil-minutes.tar` or a fresh download.
+
+## Strategy 6: oil intraday momentum
+
+WTI from 3:30 to 4:00 PM ET, on the side an earlier half hour took. The rule is in
+[rules/strategy-6-oil-intraday.md](rules/strategy-6-oil-intraday.md).
+
+**Both readings fail.** Before costs, report days averaged -1.2 bp over 602 trades and other days
++0.2 bp over 2,330. The rule needed 17 bp. WTI moves only about 14 bp in that half hour on
+average, so even always guessing right would not have passed.
+
+The paper's clock times were not in the abstract I could read. The last half hour is inferred
+from its remark that 10:30 starts the third one.
+
+For both strategies 2024 to 2026 was not opened, and a separate calculation from the quotes gives
+the same picture. To rerun: `python -m perps.windows buy --max 2 --until 2023-12-31 gas oil`,
+`clean gas oil`, then `python -m perps.strategy_intraday build` and `report`.
 
 ## OVX risk-on/risk-off (Alfredo's request, outside the original six)
 
