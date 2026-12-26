@@ -1,0 +1,40 @@
+reading,stage,period,return
+C main three,build,2010,-0.1295
+C main three,build,2011,0.2465
+C main three,build,2012,0.0903
+C main three,build,2013,-0.1382
+C main three,build,2014,0.1734
+C main three,build,2015,0.6868
+C main three,build,2016,-0.2032
+C main three,build,2017,0.3209
+C main three,build,2018,-0.1595
+C main three,build,2019,0.0226
+C main three,build,2020,-0.366
+C main three,build,2021,-0.0147
+C main three,build,2022,0.1128
+C main three,build,2023,-0.114
+C all five,build,2010,-0.1182
+C all five,build,2011,0.0996
+C all five,build,2012,0.0602
+C all five,build,2013,-0.3231
+C all five,build,2014,-0.0451
+C all five,build,2015,0.4769
+C all five,build,2016,-0.1234
+C all five,build,2017,0.2603
+C all five,build,2018,-0.1705
+C all five,build,2019,0.0419
+C all five,build,2020,-0.5221
+C all five,build,2021,-0.0321
+C all five,build,2022,0.2
+C all five,build,2023,-0.0961
+G gas,build,2013,-0.0686
+G gas,build,2014,-0.3732
+G gas,build,2015,0.1442
+G gas,build,2016,-0.2087
+G gas,build,2017,-0.5211
+G gas,build,2018,0.4237
+G gas,build,2019,-0.6273
+G gas,build,2020,-0.3415
+G gas,build,2021,0.9894
+G gas,build,2022,0.0662
+G gas,build,2023,-0.1355

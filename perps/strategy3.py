@@ -19,7 +19,7 @@ GAS = "KXHHGASFUTURE"
 READINGS = {"C main three": ("C", carry.MAIN), "C all five": ("C", FIVE), "G gas": ("G", [GAS])}
 SHOWN = {f"C {carry.ROOTS[t]} alone": ("C", [t]) for t in FIVE}  # decide nothing
 RULES = {"C": carry.carry_side, "G": carry.seasonal_side}
-REPORTED: dict[str, str] = {}  # the last stage each reading reached
+REPORTED = dict.fromkeys(READINGS, "build")  # all stopped at the cost check
 
 
 def load_curves(tickers: list[str], stage: str) -> dict[str, carry.Curve]:
@@ -108,7 +108,7 @@ def report() -> pd.DataFrame:
             {"C main three": "Carry, WTI, Brent and gas", "C all five": "Carry, all five energy markets",
              "G gas": "Gas slope against its usual level"}[name], result, equity,
             None if stage == "build" else CHECK_FROM,
-            {"If Kalshi funding left the slope unpaid as in December 2026": test(curves, sides, kalshi_case=True)[1],
+            {"If funding fell short as on Kalshi in December 2026": test(curves, sides, kalshi_case=True)[1],
              "Buy and hold at the same risk": test(curves, hold)[1]}))
     return tearsheet.save("strategy3", "Strategy 3, energy carry: cumulative P&L, share of starting account",
                           readings, main="Net of all costs")

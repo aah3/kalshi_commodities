@@ -1,6 +1,6 @@
 # Results so far
 
-Strategies finished: 3 of 6. Rules tried: 4, giving 10 readings. Passed: 0. Returns are after fees, spread and
+Strategies finished: 4 of 6. Rules tried: 6, giving 13 readings. Passed: 0. Returns are after fees, spread and
 funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 
 | Reading | Period judged | Net a year | Sharpe (range) | Worst fall | Costs' share of gain | 2024-25 | 2026 | Verdict |
@@ -10,6 +10,9 @@ funding on a $10,000 account. Ranges are 95%, from resampling whole weeks.
 | B Donchian, crypto | 2024-2026 | 2.4% | 0.27 (-0.87 to 1.42) | -13% | 28% | +11% | -4% | Fail: lost in 2026 |
 | A trend, energy | 2024-2025 | -18.4% | -0.85 (-2.37 to 0.62) | -42% | no gain | -34% | not opened | Fail: lost in 2024-25 |
 | A trend, metals | before 2024 | -4.4% | -0.03 (-0.52 to 0.42) | -86% | no gain | not opened | not opened | Fail: cost check |
+| C carry, WTI, Brent and gas | 2010-2023 | 0.9% | 0.17 (-0.33 to 0.68) | -57% | 73% | not opened | not opened | Fail: cost check |
+| C carry, all five energy markets | 2010-2023 | -5.5% | -0.11 (-0.61 to 0.39) | -68% | no gain | not opened | not opened | Fail: cost check |
+| G gas slope against its usual level | 2013-2023 | -15.9% | -0.16 (-0.74 to 0.44) | -94% | no gain | not opened | not opened | Fail: cost check |
 
 Strategy 2 has too little history for separate periods. Its returns are **above
 Treasury bills**, on the whole account.
@@ -22,7 +25,7 @@ Treasury bills**, on the whole account.
 
 Cumulative P&L charts and the full statistics:
 [strategy 1](strategy1-statistics.md), [strategy 2](strategy2-statistics.md),
-[strategy 5](strategy5-statistics.md).
+[strategy 3](strategy3-statistics.md), [strategy 5](strategy5-statistics.md).
 
 The frozen strategy 1 rule is in [rules/strategy-1-trend.md](rules/strategy-1-trend.md). Full
 numbers by quarter are in `tables/strategy1_*.csv`.
@@ -112,7 +115,35 @@ To rerun: `python -m perps.strategy2`. To test it on new data, download again an
 rerun the same rule; no recorder is needed, because Kalshi publishes its funding and
 quote history.
 
-## Strategy 3 so far: does energy funding equal the curve slope?
+## Strategy 3: energy carry
+
+Long when the nearer futures month is dearer than the next, short when it is cheaper,
+on dated futures from Databento. The frozen rule is in
+[rules/strategy-3-energy-carry.md](rules/strategy-3-energy-carry.md), committed before the
+data was bought. Numbers are in `tables/strategy3_*.csv`.
+
+**WTI, Brent and gas. Fail.** Price gains before 2024 were 1.4 times the trading costs; the
+rule needs 2. Nearly all the profit came from 2015, and from 2018 to 2023 it lost 47%. It
+beat 75% of versions with random direction.
+
+**All five markets. Fail.** Gasoline and diesel made it worse: price gains were negative.
+
+**Gas against its usual slope for the month. Fail.** Price gains were negative, and random
+direction did better 72% of the time.
+
+2024 to 2026 was not opened for any of them, as the rule says. A separate calculation
+straight from the settlements, without the backtester, gives the same picture: the average
+month was between -1.1% and +0.4% for each market before costs, none of it distinguishable
+from zero.
+
+Kalshi would have been worse. Carry needs funding to pay the slope, and in December 2026 it
+paid only part (next section). With that shortfall, the main three lose 62% instead of
+gaining 12%.
+
+To rerun: `python -m perps.databento` for the data, which costs about $3, then
+`python -m perps.strategy3 build --shown` and `report`.
+
+## Strategy 3, separate check: does energy funding equal the curve slope?
 
 **Not in December 2026.** This is a measurement, not a strategy, so it adds nothing to
 the count above. Later months were cheaper than near ones, so a one-month index loses
