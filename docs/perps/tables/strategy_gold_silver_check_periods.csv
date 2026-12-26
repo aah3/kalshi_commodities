@@ -1,0 +1,9 @@
+rule,stage,period,return
+G,check,2024Q1,0.0028
+G,check,2024Q2,0.0864
+G,check,2024Q3,0.0504
+G,check,2024Q4,0.0128
+G,check,2025Q1,0.0002
+G,check,2025Q2,0.0444
+G,check,2025Q3,0.0358
+G,check,2025Q4,-0.1048
