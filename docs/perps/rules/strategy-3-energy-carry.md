@@ -74,3 +74,8 @@ random direction (200 draws).
 - The paper's commodity sample ends in September 2012, so nearly all of this data is after it.
 - Prices to December 2026 were seen in other tests in this repository (trend, gasoline, oil volatility), though not the slope. One month of December 2026 slopes was seen in the funding check.
 - Three to five related markets are far fewer than the paper's basket. The paper's Sharpe ratio for timing commodities on the zero reference was 0.40, which three years of data cannot tell from zero. A fail means "not shown to work".
+
+## Notes added after the data arrived, before any result
+
+- 0 held days had no settlement. One stray Sunday row in crude (2014-02-23) is dropped.
+- Brent moved its expiry from mid-month to month-end in January 2016. The contract held that month settled for good on the decision day, so it ends at that settlement and the new one is taken a day later. The rule is unchanged.

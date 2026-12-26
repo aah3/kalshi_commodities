@@ -54,6 +54,18 @@ def test_a_month_with_no_settlement_on_one_day_keeps_the_whole_move():
         np.exp(0.001 * (len(settle) - 1 - settle.index.get_loc(pd.Timestamp("2020-02-03")))))
 
 
+def test_a_contract_that_expires_on_the_decision_day_ends_at_its_last_settlement():
+    settle, last_day = made_up(growth=0.001)
+    # The contract held in March stops on 31 March, the day the next one is chosen.
+    last_day[3] = pd.Timestamp("2020-03-31")
+    settle.loc[settle.index > last_day[3], 3] = np.nan
+    c = carry.build(settle, settle, settle, last_day)
+    close = c.days.set_index(c.days["end"].dt.tz_localize(None).dt.normalize())["close"]
+    assert c.gaps == 0
+    assert close["2020-04-01"] == close["2020-03-31"]
+    assert close["2020-04-02"] / close["2020-04-01"] == pytest.approx(np.exp(0.001))
+
+
 def test_sides():
     month_ends = pd.date_range("2015-01-31", periods=60, freq="ME", tz="UTC")
     slope = pd.Series(np.tile(np.arange(12.0), 5) - 5.5, month_ends)

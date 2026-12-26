@@ -68,6 +68,7 @@ def settlements(rows: pd.DataFrame) -> pd.DataFrame:
     rows = rows[rows["stat_type"] == SETTLEMENT].dropna(subset=["ts_ref", "price"])
     rows = rows.assign(day=pd.to_datetime(rows["ts_ref"], utc=True).dt.tz_localize(None).dt.normalize(),
                        final=(rows["stat_flags"].astype(int) & 1) > 0)
+    rows = rows[rows["day"].dt.dayofweek < 5]  # one stray Sunday in crude, 2014-02-23
     rows = rows.sort_values(["final", "ts_recv"], kind="stable").drop_duplicates(["instrument_id", "day"], keep="last")
     return rows.rename(columns={"instrument_id": "id"})[["day", "id", "price"]]
 
@@ -120,6 +121,10 @@ def build(settle: pd.DataFrame, low: pd.DataFrame, high: pd.DataFrame, last_day:
         if old == old:
             old = int(old)
             now = settle.at[day, old]
+            if now != now and last_day[old] < day and old != new:
+                # Brent moved its expiry to month-end in January 2016, so one contract
+                # settled for good the day before it was due to be swapped.
+                now = last_price[old]
             if now != now:
                 gaps += 1  # no settlement, no candle: orders wait and the next return spans the gap
                 continue
