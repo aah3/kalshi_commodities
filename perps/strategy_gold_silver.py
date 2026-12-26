@@ -19,7 +19,7 @@ from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, active, measure, 
 DRAWS = 200
 TABLES = config.REPORT_DIR / "tables"
 NAME = "strategy_gold_silver"
-KALSHI_FROM = pd.Timestamp("2026-09-10", tz="UTC")
+KALSHI_FROM = pd.Timestamp("2026-09-10 21:00", tz="UTC")
 
 
 def load_stage(stage: str):
@@ -82,6 +82,8 @@ def evaluate(rule: str, stage: str, pool) -> tuple[dict, list[dict], pd.Series, 
             "best_trade": bets["return"].max(), "worst_trade": bets["return"].min(),
             "median_days": bets["days"].median(), "longest_days": bets["days"].max(),
             "return_without_best_month": without_best_month(equity),
+            "best_day": daily_returns(equity).idxmax().date(),
+            "return_without_best_day": (1 + grown(equity)) / (1 + daily_returns(equity).max()) - 1,
             "return_without_best_trade": (1 + grown(equity)) / (1 + bets["return"].max()) - 1}
     others = list(pool.map(_draw, [(days, side, s, start) for s in range(DRAWS)], chunksize=10))
     row["random_sharpe_median"] = np.median(others)
@@ -99,7 +101,8 @@ def kalshi_window() -> pd.DataFrame:
     days, prices = load_stage("final")
     real = {t: load.kalshi_market(t) for t in days}
     last = min(m.bars["end"].iloc[-1] for m in real.values())
-    window = {t: d[(d["end"] > KALSHI_FROM) & (d["end"] <= last)] for t, d in days.items()}
+    # One candle earlier, so there is a price to size the first order.
+    window = {t: d[(d["end"] >= KALSHI_FROM) & (d["end"] <= last)] for t, d in days.items()}
     rows = []
     for name in (*ratio.RULES, "always long silver, short gold"):
         side = ratio.side_for(name, prices) if name in ratio.RULES else pd.Series(-1.0, index=prices.index)
@@ -123,12 +126,11 @@ def report(reached: dict[str, str]) -> None:
     for rule, stage in reached.items():
         days, prices = load_stage(stage)
         side = ratio.side_for(rule, prices)
-        targets, hold = ratio.targets(side), hold_targets(side, ratio.LEG, ratio.LEG)
+        targets, always = ratio.targets(side), hold_targets(side, -ratio.LEG, ratio.LEG)
         result = simulate(days, targets, "zero")
         readings.append(tearsheet.Reading(
             ratio.RULES[rule], result, active(result, targets), None if stage == "build" else CHECK_FROM,
-            {"Before fees and spread": curve(days, targets, cost=1e-9),
-             "Holding both metals, same total size": curve(days, hold)}, paired=True))
+            {"Always long silver, short gold": curve(days, always)}, paired=True))
     tearsheet.save(NAME, "Gold against silver: cumulative P&L, share of starting account", readings,
                    main="Net of all costs")
 
@@ -161,7 +163,7 @@ def main() -> None:
 
 
 # The last stage each rule reached.
-REACHED = {"R": "build", "G": "build"}
+REACHED = {"R": "build", "G": "final"}
 
 
 if __name__ == "__main__":
