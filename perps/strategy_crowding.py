@@ -141,13 +141,12 @@ def report(reached: dict[str, str]) -> pd.DataFrame:
     """Statistics and chart of what was already opened. Runs no new stage."""
     readings = []
     for rule, stage in reached.items():
-        zero, _, _, rates = load_stage(stage)
+        zero, source, _, rates = load_stage(stage)
         wanted = crowding.targets(crowding.sides(rule, rates))
-        hold = pd.DataFrame(crowding.LEG, index=wanted.index[:1], columns=wanted.columns)
         main = run(zero, wanted)
         readings.append(tearsheet.Reading(
             crowding.RULES[rule], main, active(main, wanted), None if stage == "build" else CHECK_FROM,
-            {"Before fees and spread": curve(zero, wanted, 1e-9), "Holding BTC and ETH": curve(zero, hold)}))
+            {"Before fees and spread": curve(zero, wanted, 1e-9), "With Binance's funding added": curve(source, wanted)}))
     return tearsheet.save(NAME, "Betting against crowded crypto: cumulative P&L, share of starting account",
                           readings, main="Net of all costs")
 
@@ -182,7 +181,7 @@ def main() -> None:
     table["chance_of_luck"] = table["rule"].map(chance)
     table.round(4).to_csv(TABLES / f"{NAME}_{args.stage}.csv", index=False)
     pd.DataFrame(periods).round(4).to_csv(TABLES / f"{NAME}_{args.stage}_periods.csv", index=False)
-    pd.concat(trades).round(2).to_csv(TABLES / f"{NAME}_{args.stage}_trades.csv", index=False)
+    pd.concat(trades).to_csv(TABLES / f"{NAME}_{args.stage}_trades.csv", index=False, float_format="%.2f")
     print(table.round(4).T.to_string())
     print(pd.DataFrame(periods).pivot(index="period", columns="rule", values="return").round(3).to_string())
 

@@ -352,3 +352,51 @@ version and its result without the best month were both negative too.
 
 To rerun: `python -m perps.strategy_gasoline build`, then `check --rules D T`, then
 `final --rules T`, then `report` for the chart.
+
+## Betting against crowded crypto (Claude's idea, approved by Alfredo, outside the original six)
+
+When funding on Binance's BTC or ETH perp is extreme, bet against the crowded side. Two rules,
+**0 passed.** The frozen rule is in [rules/strategy-crowding.md](rules/strategy-crowding.md).
+Neither is in the count at the top of this page. Both stopped at the first step, so 2024-2025 was
+never opened, and neither was 2026 apart from the Kalshi window below.
+
+| Rule | Period judged | Total | Sharpe (range) | Worst fall | Trades (won) | Total before trading costs | Verdict |
+|---|---|---|---|---|---|---|---|
+| Day after an extreme | 2020-04 to 2023 | -48% | -0.20 (-1.17 to 0.78) | -71% | 337 (51%) | -18% | Fail: cost check |
+| Week of crowding | 2021 to 2023 | -68% | -0.29 (-1.27 to 0.76) | -77% | 25 (60%) | -66% | Fail: cost check |
+
+Funding is zero here: Binance's funding is the signal, and a Kalshi position does not receive it.
+Cumulative P&L chart and the full statistics: [crowded crypto](strategy_crowding-statistics.md).
+
+**Why they failed.** Prices alone lost money, so cheaper trading would not save them. High funding came with
+strong rallies, and shorting those rallies did the damage, mostly in early 2021. Average move in the bet's favor
+per trade, against about 26 bp of costs:
+
+| | Long after low funding | Short after high funding |
+|---|---|---|
+| Day after | +64 bp (-14 to +147) | -73 bp (-240 to +70) |
+| Week of crowding | +878 bp (-846 to +2,609) | -1,396 bp (-3,343 to +455) |
+
+**By year.** Day after: 2020 +7%, 2021 -54%, 2022 -12%, 2023 +21%. Week: 2021 -46%, 2022 -25%, 2023 -20%.
+
+**The long side is not a rescue.** Alone it made 34% (day after) and 43% (week), but both averages above
+include zero, and simply holding both coins made 861% and 69% over the same dates. A published paper reports the
+same one-sided pattern in BTC, on data that covers these years, so this is not separate evidence.
+A long-only rule would need new data.
+
+**Collecting funding does not save it.** With Binance's own funding added, the rules still lost 25% and 48%.
+If every position paid a bad Kalshi day's funding, they would have lost 59% and 78%.
+
+**Random direction did about as well.** The rules beat 53% and 30% of versions with coin-flip sides.
+
+**Kalshi's own prices, information only.** 4 June to 1 December 2026, in `tables/strategy_crowding_kalshi.csv`:
+the day-after rule lost 9.4% on 84 trades, with fees and spread taking 10.7%. The weekly rule made 9.1% on 7 trades,
+far too few to mean anything. The same trades on Binance prices came within 1 point, before funding. Funding added about 1.3%.
+This window is now used for both rules.
+
+A separate recalculation from the raw files gave the same side at every funding time. It left out the 2x cap and
+gave -44% and -81%, against -48% and -68% here. The backtester makes the same trades but cuts losing
+shorts when they pass the cap. Neither decision changes.
+
+To rerun: `python -m perps.strategy_crowding build`, then `kalshi`, then
+`report --reached D:build W:build` for the chart.
