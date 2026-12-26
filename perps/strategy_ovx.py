@@ -1,4 +1,4 @@
-"""Test of the OVX strategy. Stages: build, check, final, kalshi. See docs/perps/rules/strategy-ovx.md."""
+"""Test of the OVX strategy. Stages: build, check, final, kalshi, report. See docs/perps/rules/strategy-ovx.md."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 
-from perps import config, fear, load, trend
+from perps import config, fear, load, tearsheet, trend
 from perps.backtest import run
-from perps.stats import best_of_many, by_period, daily_returns, sharpe, summary
-from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, active, measure, part, simulate, without_best_month
+from perps.stats import best_of_many, by_period, daily_returns, part, sharpe, summary
+from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, active, measure, simulate, without_best_month
 
 READINGS = [(r, g, f) for r in fear.RULES for g in fear.GROUPS for f in fear.FREQUENCIES]
 DRAWS = 200
@@ -112,12 +112,40 @@ def kalshi_window() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# How far each reading got. The rest stopped at the cost check, before 2024.
+CHECKED = {("L", "oil", "weekly"), ("L", "oil", "monthly"), ("L", "energy", "daily"), ("L", "energy", "weekly"),
+           ("L", "energy", "monthly"), ("F", "oil", "weekly"), ("F", "energy", "weekly"), ("F", "energy", "monthly")}
+
+
+def report() -> None:
+    """Statistics and charts of what was already opened. Runs no new stage."""
+    for rule, words in fear.RULES.items():
+        readings = []
+        for reading in (r for r in READINGS if r[0] == rule):
+            _, group, frequency = reading
+            stage = "check" if reading in CHECKED else "build"
+            days, index, uso = load_stage(group, stage)
+            side = fear.decisions(fear.sides(rule, index, uso), frequency)
+            targets, hold = fear.targets(side, days), fear.targets(pd.Series(1.0, index=side.index), days)
+            result = simulate(days, targets, "zero")
+            readings.append(tearsheet.Reading(
+                f"{group.capitalize()}, {frequency}", result, active(result, targets),
+                CHECK_FROM if stage == "check" else None,
+                {"Before fees and spread": active(simulate(days, targets, "zero", 1e-9), targets),
+                 "Long all the time at the same risk": active(simulate(days, hold, "zero"), hold)}))
+        tearsheet.save(f"strategy_ovx_{rule}", f"OVX {words}: cumulative P&L, share of starting account",
+                       readings, main="Net of all costs")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=[*STAGE_END, "kalshi"])
+    parser.add_argument("stage", choices=[*STAGE_END, "kalshi", "report"])
     parser.add_argument("--readings", nargs="+", metavar="RULE:GROUP:FREQUENCY",
                         help="readings still alive; default all")
     args = parser.parse_args()
+    if args.stage == "report":
+        report()
+        return
     if args.stage == "kalshi":
         table = kalshi_window()
         table.round(4).to_csv(TABLES / "strategy_ovx_kalshi.csv", index=False)

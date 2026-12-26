@@ -133,6 +133,9 @@ of these readings is in the count at the top of this page.
 | Level long/flat, energy, monthly | +15% | 0.16 (-0.36 to 0.68) | -26% | Fail |
 | Fear premium, all six | -45% to -87% | -0.10 to 0.06 | not opened | Fail: cost check |
 
+Cumulative P&L charts and the full statistics: [long/short](strategy_ovx_L-statistics.md),
+[long/flat](strategy_ovx_F-statistics.md), [fear premium](strategy_ovx_P-statistics.md).
+
 **Why it looked good and failed.** The gains before 2024 came from being short in three
 oil crashes. Without 2008, 2014 and 2018, weekly long/short lost 18% in oil and 2% in
 energy. The best Sharpe ratio of 18 tries, 0.48, had a 19% chance of appearing with no edge
@@ -159,4 +162,5 @@ of 2026 was not opened.
 An independent recalculation gave -52% and -47% for weekly and monthly oil in 2024-2025,
 against -51% and -46% here.
 
-To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`.
+To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`,
+then `report` for the charts.
