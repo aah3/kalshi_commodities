@@ -1,0 +1,6 @@
+rule,group,stage,from,to,orders,liquidations,return_a_year,total_return,mean_low95,mean_high95,sharpe,sharpe_low95,sharpe_high95,worst_fall,gain_over_cost,return_zero_funding,return_stressed_funding,return_1.5x_costs,return_no_trading_costs,hold_return,hold_sharpe,return_without_best_month,worst_left_out,return_worst_left_out,random_sharpe_median,random_beaten_pct
+A,crypto,build,2021-01-08,2023-12-31,435,0,0.1317,0.445,-0.1202,0.4409,0.6125,-0.4606,1.736,-0.2775,12.7885,0.7258,0.4316,0.4214,0.4935,0.3035,0.4243,0.2129,KXSOLPERP,0.2384,-0.0987,86.0
+A,energy,build,2007-04-13,2023-12-29,2275,0,0.0775,2.4835,-0.0019,0.2294,0.4167,-0.0077,0.8774,-0.5509,7.4666,2.4835,-0.9987,2.1898,3.1543,-0.9134,-0.2551,1.3654,KXBRENTFUTURE,1.4105,-0.0646,97.0
+A,metals,build,2005-11-25,2023-12-29,1769,0,-0.0442,-0.5587,-0.1447,0.1123,-0.0297,-0.524,0.4193,-0.8601,-2.8414,-0.5587,-0.985,-0.5813,-0.5098,2.8223,0.3877,-0.6797,KXGOLDPERP,-0.8574,-0.0451,51.5
+A,together,build,2005-11-25,2023-12-31,4502,0,0.0679,2.2808,-0.0105,0.1851,0.4134,-0.0472,0.8647,-0.4725,6.6635,2.4789,-0.991,2.0381,2.8259,-0.099,0.1259,1.7235,KXBRENTFUTURE,1.2277,-0.0302,93.0
+B,crypto,build,2020-12-27,2023-12-31,847,0,0.1338,0.4592,-0.0348,0.3075,1.0222,-0.282,2.2091,-0.1835,19.2902,0.6291,0.5037,0.4441,0.4898,0.3035,0.4243,0.307,KXSOLPERP,0.293,-0.2202,95.5
