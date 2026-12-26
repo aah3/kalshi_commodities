@@ -102,7 +102,7 @@ def yahoo_frame(body: bytes) -> pd.DataFrame:
 
 
 def funds(store: RawStore, out: Path) -> None:
-    for symbol in [*config.FUNDS.values(), config.BILL]:
+    for symbol in [*config.FUNDS.values(), config.BILL, config.OVX]:
         name = symbol.strip("^")
         _write(yahoo_frame(store.read(store.keys(f"yahoo/{name}/")[-1])), out / "funds" / f"{name}.parquet")
 

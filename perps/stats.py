@@ -166,3 +166,24 @@ def assert_causal(signal: Callable[[pd.DataFrame], pd.DataFrame], frame: pd.Data
         if part.empty:
             continue
         pd.testing.assert_frame_equal(part, full.loc[: part.index[-1]], obj=f"signal at row {n}")
+
+
+def best_of_many(returns: pd.DataFrame, tries: int, draws: int = 5000, seed: int = 0) -> pd.Series:
+    """Chance that the best of all the rules tried would do this well with no edge at all.
+
+    One column of daily returns per rule. Whole weeks are drawn together, so rules that
+    move alike count as less than separate tries. If only some of the ``tries`` rules are
+    given, the missing ones are allowed for by multiplying up, which errs on the safe side.
+    """
+    values = returns.to_numpy(dtype=float)
+    n, k = values.shape
+    weeks = np.asarray(pd.DatetimeIndex(returns.index).tz_localize(None).to_period("W"))
+    totals = pd.DataFrame(values - values.mean(axis=0)).groupby(weeks).sum().to_numpy()
+    error = np.sqrt((totals**2).sum(axis=0))
+    error = np.where(error > 0, error, np.inf)
+    rng = np.random.default_rng(seed)
+    best = np.array([(totals[rng.integers(0, len(totals), len(totals))].sum(axis=0) / error).max()
+                     for _ in range(draws)])
+    score = values.mean(axis=0) * n / error
+    chance = np.array([(best >= s).mean() for s in score]) * max(tries / k, 1.0)
+    return pd.Series(np.minimum(chance, 1.0), index=returns.columns)

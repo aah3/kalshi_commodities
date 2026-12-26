@@ -109,3 +109,58 @@ and a short earns more, so a pass on dated futures alone would not carry over.
 
 `python -m perps.curve_check` rebuilds `tables/funding_vs_curve.csv`. Yahoo drops
 contracts once they expire, so the raw files have to be saved each month.
+
+## OVX risk-on/risk-off (Alfredo's request, outside the original six)
+
+Hold energy when OVX, the market's expected oil volatility, is calm; go short or flat when
+it is high. Three rules, three frequencies, two groups: **18 readings, 0 passed.** The frozen
+rule is in [rules/strategy-ovx.md](rules/strategy-ovx.md). Provisional data (funds). None
+of these readings is in the count at the top of this page.
+
+| Reading | 2008-2023 total | Sharpe (range) | 2024-25 total | Verdict |
+|---|---|---|---|---|
+| Level long/short, oil, daily | +28% | 0.24 (-0.27 to 0.77) | not opened | Fail: cost check |
+| Level long/short, oil, weekly | +469% | 0.48 (-0.01 to 0.97) | -51% | Fail |
+| Level long/short, oil, monthly | +130% | 0.34 (-0.15 to 0.83) | -46% | Fail |
+| Level long/short, energy, daily | +89% | 0.29 (-0.20 to 0.81) | -27% | Fail |
+| Level long/short, energy, weekly | +390% | 0.47 (-0.02 to 0.97) | -46% | Fail |
+| Level long/short, energy, monthly | +295% | 0.43 (-0.06 to 0.93) | -31% | Fail |
+| Level long/flat, oil, daily | -40% | 0.02 (-0.50 to 0.55) | not opened | Fail: cost check |
+| Level long/flat, oil, weekly | +44% | 0.23 (-0.27 to 0.74) | -34% | Fail |
+| Level long/flat, oil, monthly | -8% | 0.13 (-0.38 to 0.65) | not opened | Fail: cost check |
+| Level long/flat, energy, daily | -29% | 0.02 (-0.51 to 0.55) | not opened | Fail: cost check |
+| Level long/flat, energy, weekly | +18% | 0.16 (-0.35 to 0.68) | -34% | Fail |
+| Level long/flat, energy, monthly | +15% | 0.16 (-0.36 to 0.68) | -26% | Fail |
+| Fear premium, all six | -45% to -87% | -0.10 to 0.06 | not opened | Fail: cost check |
+
+Cumulative P&L charts and the full statistics: [long/short](strategy_ovx_L-statistics.md),
+[long/flat](strategy_ovx_F-statistics.md), [fear premium](strategy_ovx_P-statistics.md).
+
+**Why it looked good and failed.** The gains before 2024 came from being short in three
+oil crashes. Without 2008, 2014 and 2018, weekly long/short lost 18% in oil and 2% in
+energy. The best Sharpe ratio of 18 tries, 0.48, had a 19% chance of appearing with no edge
+at all. In 2024-2025 the long and the short side of every long/short rule lost money, and simply
+staying long at the same risk lost less than all eight.
+
+**Frequency did not rescue it.** Weekly was best before 2024 and among the worst after.
+Daily, in energy, lost about 5% a year to costs in 2024-2025.
+
+**The published signal failed too.** The fear premium was the only one with published support,
+from data to 2010, and it lost in every version.
+
+**Costs are not the reason.** With no trading costs at all, the eight readings opened for
+2024-2025 still lost 19% to 49%.
+
+**Kalshi's own prices, information only.** WTI, 2026-10-14 to 12-24, in
+`tables/strategy_ovx_kalshi.csv`. Long/short made 11% to 15% while oil fell and holding lost
+16%. That is one falling market and one to four changes of side, so it says nothing about an
+edge. It does show that costs were modeled fairly: fees and spread took 0.2% to 0.8% and
+funding added 0.4% to 1.1%. Returns there differed from USO's by up to 18 points, so a fund is a
+rough stand-in over short windows. These ten weeks of 2026 are now used for OVX rules; the rest
+of 2026 was not opened.
+
+An independent recalculation gave -52% and -47% for weekly and monthly oil in 2024-2025,
+against -51% and -46% here.
+
+To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`,
+then `report` for the charts.
