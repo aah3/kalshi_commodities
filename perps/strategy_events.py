@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -36,6 +37,7 @@ READINGS = {
     "I-gold": "Same day, gold", "I-crypto": "Same day, crypto", "I-wti": "Same day, WTI",
 }
 DRAWS = 2000
+GPR = "https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls"
 HORIZONS = (1, 3, 5, 10, 20)
 SPANS = {"build": {"before 2024": None}, "check": {"2024-2025": CHECK_FROM},
          "final": {"2026": FINAL_FROM, "2024-2026": CHECK_FROM}}
@@ -48,6 +50,10 @@ def download(log=print) -> None:
         fetch(client, store, f"yahoo/GSPC/{_stamp(now)}", f"{config.YAHOO}/%5EGSPC",
               {"period1": _ts("2000-01-01"), "period2": now, "interval": "1d", "events": "div,split"})
     yahoo_frame(store.read(store.keys("yahoo/GSPC/")[-1])).to_parquet(load.CLEAN / "funds" / "GSPC.parquet", index=False)
+    if not store.keys("gpr/"):
+        fetch(client, store, f"gpr/{_stamp(now)}", GPR)
+    sheet = pd.read_excel(io.BytesIO(store.read(store.keys("gpr/")[-1])))
+    sheet[["date", "GPRD", "event"]].to_parquet(load.CLEAN / "gpr.parquet", index=False)
     client, base = Client(), "data/futures/um"
     for symbol in FIVE_MINUTES.values():
         months = list_s3(client, f"{base}/monthly/klines/{symbol}/5m/")
