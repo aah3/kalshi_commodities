@@ -1,4 +1,7 @@
-"""OVX regimes from a Markov switching model. Stages: regimes, compare. See docs/perps/rules/strategy-ovx-markov.md."""
+"""OVX regimes from a Markov switching model. Stages: regimes, compare, build, check, final, report.
+
+See docs/perps/rules/strategy-ovx-markov.md.
+"""
 
 from __future__ import annotations
 
@@ -9,14 +12,20 @@ import numpy as np
 import pandas as pd
 
 from perps import config, fear, load, regimes, tearsheet, trend
-from perps.stats import _week_draws, count_weeks, few_weeks_range
-from perps.strategy1 import CHECK_FROM
+from perps.stats import (_week_draws, best_of_many, by_period, count_weeks, daily_returns, few_weeks_range, part,
+                         sharpe)
+from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, active, measure, simulate, without_best_month
 
 MODELS = {"lasting": regimes.TAILS, "spikes": None}  # fat-tailed errors, normal errors
 TREND_DAYS = 21
 STORE = load.CLEAN / "regimes"
 TABLES = config.REPORT_DIR / "tables"
 DRAWS = 5000
+READINGS = [(r, g, f) for r in ("spikes only", "always") for g in fear.GROUPS for f in ("daily", "weekly")]
+TRIES = 34  # 18 median readings, 8 comparisons, 8 readings here
+RANDOM = 200
+# How far each reading got; filled in after each stage, for the report.
+REACHED: dict[tuple[str, str, str], str] = {}
 
 
 def changes() -> pd.Series:
@@ -160,10 +169,122 @@ def regime_chart() -> None:
         plt.close(figure)
 
 
+def follow_sides(rule: str, stress: pd.Series, days: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Each market's own past-month direction; flat on calm days for "spikes only"."""
+    sides = {}
+    for t, frame in days.items():
+        close = frame.set_index("end")["close"]
+        past = close.shift(TREND_DAYS)
+        sides[t] = np.sign(close / past - 1).where(past.notna()).reindex(stress.index)
+    table = pd.DataFrame(sides)
+    return table.mul(stress.astype(float), axis=0) if rule == "spikes only" else table
+
+
+def follow_targets(sides: pd.DataFrame, days: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Equal-risk weights, as fear.targets, with a side for each market."""
+    table = pd.DataFrame({t: fear.targets(sides[t].dropna(), {t: days[t]})[t] for t in days}).ffill()
+    table = table.div(table.notna().sum(axis=1), axis=0)
+    return table.where(table.ne(table.shift()) | table.isna()).dropna(how="all")
+
+
+def setup(reading: tuple[str, str, str], stage: str):
+    rule, group, frequency = reading
+    end = STAGE_END[stage]
+    days = {t: trend.days_for(t) for t in fear.GROUPS[group]}
+    days = {t: d[d["end"] < end].reset_index(drop=True) for t, d in days.items()}
+    stress = chance("spikes", end) > 0.5
+    return days, stress, fear.decisions(follow_sides(rule, stress, days), frequency)
+
+
+def evaluate(job) -> tuple[dict, list[dict], pd.Series]:
+    reading, stage = job
+    rule, group, frequency = reading
+    days, stress, sides = setup(reading, stage)
+    start = None if stage == "build" else CHECK_FROM
+
+    def result(wanted=sides, funding="zero", cost=1.0, markets=days):
+        table = follow_targets(wanted, markets)
+        return part(active(simulate(markets, table, funding, cost), table), start)
+
+    def total(**changed):
+        equity = result(**changed)
+        return equity.iloc[-1] / equity.iloc[0] - 1
+
+    name = {"rule": rule, "group": group, "frequency": frequency, "stage": stage}
+    main = simulate(days, follow_targets(sides, days), "zero")
+    equity, p = result(), main.parts()
+    row = {**name, "from": equity.index[0].date(), "to": equity.index[-1].date(), "orders": len(main.fills),
+           "liquidations": main.liquidations, **measure(equity)}
+    if stage == "build":
+        row["gain_over_cost"] = p["price_moves"] / (p["fees"] + p["spread"])
+    row["return_1.5x_costs"], row["return_no_costs"] = total(cost=1.5), total(cost=1e-9)
+    row["return_stressed_funding"] = total(funding="stressed")
+    row["return_without_best_month"] = without_best_month(equity)
+    left = {t: total(wanted=sides.drop(columns=t), markets={k: v for k, v in days.items() if k != t}) for t in days}
+    row["worst_left_out"] = min(left, key=left.get)
+    row["return_worst_left_out"] = min(left.values())
+    others = []
+    for seed in range(RANDOM):
+        if rule == "spikes only":
+            moved = fear.decisions(follow_sides(rule, fear.rotated(stress, seed), days), frequency)
+        else:
+            turn = np.random.default_rng(seed).integers(1, len(sides))
+            moved = pd.DataFrame(np.roll(sides.fillna(0).to_numpy(), turn, axis=0), sides.index, sides.columns)
+        others.append(sharpe(daily_returns(result(wanted=moved)), draws=1)[0])
+    row["random_sharpe_median"] = np.nanmedian(others)
+    row["random_beaten_pct"] = np.mean([row["sharpe"] > s for s in others]) * 100
+    if stage == "final":
+        for word, piece in (("2024_2025", part(equity, None, FINAL_FROM)), ("2026", part(equity, FINAL_FROM))):
+            row[f"return_{word}"] = piece.iloc[-1] / piece.iloc[0] - 1
+    periods = [{**name, "period": str(k), "return": v}
+               for k, v in by_period(equity, "Y" if stage == "build" else "Q").items()]
+    return row, periods, daily_returns(equity).rename("/".join(reading))
+
+
+def run_stage(stage: str, chosen: list[tuple[str, str, str]]) -> None:
+    with ProcessPoolExecutor() as pool:
+        done = list(pool.map(evaluate, [(c, stage) for c in chosen]))
+    table = pd.DataFrame([d[0] for d in done])
+    returns = pd.concat([d[2] for d in done], axis=1).fillna(0.0)
+    table["chance_if_no_edge"] = best_of_many(returns, tries=TRIES).to_numpy()
+    periods = pd.DataFrame([p for d in done for p in d[1]])
+    table.round(4).to_csv(TABLES / f"strategy_ovx_markov_{stage}.csv", index=False)
+    periods.round(4).to_csv(TABLES / f"strategy_ovx_markov_{stage}_periods.csv", index=False)
+    print(table.round(3).T.to_string())
+    print(periods.pivot(index="period", columns=["rule", "group", "frequency"], values="return").round(2).to_string())
+
+
+def report() -> None:
+    """Statistics and charts of what was already opened. Runs no new stage."""
+    readings = []
+    for reading in READINGS:
+        stage = REACHED.get(reading, "build")
+        days, stress, sides = setup(reading, stage)
+        targets = follow_targets(sides, days)
+        hold = follow_targets(sides.notna().astype(float).where(sides.notna()), days)
+        result = simulate(days, targets, "zero")
+        readings.append(tearsheet.Reading(
+            f"{reading[1].capitalize()}, {reading[0]}, {reading[2]}", result, active(result, targets),
+            None if stage == "build" else CHECK_FROM,
+            {"Before fees and spread": active(simulate(days, targets, "zero", 1e-9), targets),
+             "Long all the time at the same risk": active(simulate(days, hold, "zero"), hold)}))
+    tearsheet.save("strategy_ovx_markov", "OVX Markov regimes, following the past month: cumulative P&L, share of "
+                   "starting account", readings, main="Net of all costs")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["regimes", "compare"])
-    if parser.parse_args().stage == "regimes":
+    parser.add_argument("stage", choices=["regimes", "compare", *STAGE_END, "report"])
+    parser.add_argument("--readings", nargs="+", metavar="RULE:GROUP:FREQUENCY",
+                        help="readings still alive; default all")
+    args = parser.parse_args()
+    if args.stage in STAGE_END:
+        run_stage(args.stage, [tuple(r.split(":")) for r in args.readings] if args.readings else READINGS)
+        return
+    if args.stage == "report":
+        report()
+        return
+    if args.stage == "regimes":
         with ProcessPoolExecutor() as pool:
             list(pool.map(build_regimes, MODELS))
         return

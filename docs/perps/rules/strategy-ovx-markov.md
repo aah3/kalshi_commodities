@@ -50,3 +50,18 @@ readings plus 8 comparisons here, plus the readings built**.
 - 2024-2025 was already used for the median rules. The new regimes differ, but I know that oil was falling and choppy then, so a pass there counts for less.
 - 2026 is closed for OVX rules except 2026-10-14 to 12-24 on WTI. About nine months are clean. That is too short to prove anything: even a true Sharpe ratio of 1 would give a t-statistic of about 0.9.
 - So a pass could justify only recording new data, not trading.
+
+## Amendment, after step 1 and before any strategy result
+
+Two of the 8 comparisons opened the gate, both "followed" in the spikes version: oil and
+energy. The average was positive in **both** regimes, much larger under stress. Read literally,
+step 2 then follows the past month every day, so the regime changes nothing. That is a gap in
+my rule. Both of these are run:
+
+- **Always:** step 2 as written. Go with the past month in both regimes.
+- **Spikes only:** go with the past month while stress is likelier than not, flat otherwise.
+
+Two gates, two rules, daily and Friday decisions: **8 readings.** The count of tries is now
+18 + 8 + 8 = **34**. Each market follows its own past month. The comparison with the same
+sequence started at a random date moves the regime days for "spikes only" and the sides for
+"always".

@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from perps import regimes
-from perps.strategy_ovx_markov import contrast
+from perps.strategy_ovx_markov import contrast, follow_sides, follow_targets
 
 
 def made_up(n=3000, seed=0, stay=(0.98, 0.94), spread=(2.0, 7.0), mean=(-0.3, 0.8)):
@@ -54,3 +54,22 @@ def test_contrast_finds_a_planted_gap_and_not_a_missing_one():
     assert found["gap_low95"] > 0 and found["gap"] == pytest.approx(20, abs=8)
     nothing = contrast(noise, stress)
     assert nothing["gap_low95"] < 0 < nothing["gap_high95"]
+
+
+def test_spikes_only_is_flat_on_calm_days_and_follows_each_market():
+    end = pd.bdate_range("2020-01-01", periods=120, tz="UTC") + pd.Timedelta(hours=21)
+    steps = np.tile([0.012, -0.008], 60)
+
+    def frame(sign):
+        close = np.exp(np.cumsum(sign * steps))
+        return pd.DataFrame({"start": end - pd.Timedelta(days=1), "end": end, "open": close, "high": close,
+                             "low": close, "close": close})
+
+    days = {"KXWTIFUTURE": frame(1), "KXBRENTFUTURE": frame(-1)}
+    stress = pd.Series(np.arange(120) >= 100, index=end)
+    sides = follow_sides("spikes only", stress, days)
+    assert (sides.iloc[30:100] == 0).all(axis=None)
+    assert sides.iloc[-1].tolist() == [1, -1]
+    weights = follow_targets(sides, days).ffill()
+    assert weights.iloc[-1, 0] > 0 > weights.iloc[-1, 1]
+    assert (follow_sides("always", stress, days).iloc[50] == [1, -1]).all()
