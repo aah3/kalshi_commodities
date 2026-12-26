@@ -186,6 +186,40 @@ against -51% and -46% here.
 To rerun: `python -m perps.strategy_ovx build`, then `check`, then `kalshi`,
 then `report` for the charts.
 
+## Gold gap snapback (Claude's idea, outside the original six)
+
+When Kalshi's gold perp drifts 8.2 bp or more from its normal gap to Binance's, trade
+Kalshi toward Binance, for at most an hour. **1 rule, 1 reading, 0 passed.** The frozen rule is in
+[rules/strategy-gold-gap.md](rules/strategy-gold-gap.md). Not in the count at the top of this page.
+
+| | Trades | Price gain a trade | Cost a trade | Net total | Range of net a year | Sharpe (range) | Worst fall |
+|---|---|---|---|---|---|---|---|
+| As frozen | 28 | 10.6 bp | 4.6 bp | +1.6% | -8% to 18% | 1.66 (-2.71 to 5.30) | -1.3% |
+| Every order one minute later | 30 | 0.1 bp | 4.3 bp | -1.4% | not computed | not computed | not computed |
+
+2026-09-10 to 2026-12-26, $10,000, no leverage. **Fail: the range includes zero, and it loses if
+every order is one minute later.** It also made 28 trades, under the 30 the rule asked for. It did
+pass the cost check, the 1.5 times costs test (+0.9%) and the best month test (+0.2%).
+
+Cumulative P&L chart and the full statistics: [gold gap](strategy_gap-statistics.md).
+
+**The snapback barely pays for itself.** Of the 10.6 bp gained a trade, about 5.6 bp (1.7 to 10.9)
+came from the gap closing, against 4.6 bp of costs. The rest was gold itself moving
+the right way while the trade was open, which the rule does not predict. In 19 of 28 trades the
+gap had not closed after an hour.
+
+**It rests on three trades.** Without the best three the average trade lost 2.8 bp.
+
+**By month,** average net a trade: September +9.0 bp (9 trades), October +6.8 (4), November
++12.5 (11), December -21.4 (4). A coin-flip side did worse 94% of the time. Holding gold lost 18%.
+
+There is no separate test period, and this window is now used. A separate recalculation from the
+raw files gave the same result: 28 trades and +1.59%, and 30 trades and -1.35% a minute later. The first run
+made no trades because the two prices were in different units (Kalshi's contract is 0.001 oz).
+That was a code fix; the rule did not change.
+
+To rerun: `python -m perps.strategy_gap download`, then `run`.
+
 ## Gasoline against crude by season (approved by Alfredo, outside the original six)
 
 Hold gasoline and short WTI in equal dollars in some months, and the reverse in others.

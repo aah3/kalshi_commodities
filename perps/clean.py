@@ -65,7 +65,7 @@ def _zip_csv(body: bytes) -> pd.DataFrame:
     return pd.read_csv(io.BytesIO(raw), header=header)
 
 
-def binance_klines(bodies: list[bytes]) -> pd.DataFrame:
+def binance_klines(bodies: list[bytes], minutes: int = 60) -> pd.DataFrame:
     parts = []
     for body in bodies:
         part = _zip_csv(body)
@@ -74,7 +74,7 @@ def binance_klines(bodies: list[bytes]) -> pd.DataFrame:
     frame = pd.concat(parts, ignore_index=True)
     start = pd.to_datetime(frame["open_time"], unit="ms", utc=True)
     out = frame[["open", "high", "low", "close", "volume", "quote_volume"]].astype(float)
-    out.insert(0, "end", start + pd.Timedelta(hours=1))
+    out.insert(0, "end", start + pd.Timedelta(minutes=minutes))
     return add_eastern(out.drop_duplicates("end").sort_values("end"), "end").reset_index(drop=True)
 
 
