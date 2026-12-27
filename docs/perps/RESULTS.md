@@ -917,3 +917,51 @@ trade between two gas contract months, which a perp cannot make. NOAA's forecast
 
 2024-2025 is used up for the gas outlook rule; the explanation tables show all years for weather against these prices. To rerun: `python -m perps.weather_download actuals`, then `forecasts`, then
 `python -m perps.strategy_weather build`, `check --readings "O gas"`, `explain` and `report`.
+
+## Moving average crossover with RSI (Alfredo's request, outside the original six)
+
+The momentum strategy commodity traders describe: go with the 20-day average crossing the 50-day one, hold until the opposite crossing. Does RSI(14) improve the
+entry? **No reading passed and RSI added nothing measurable: 4 rules, 12 readings, 0 passed.** The frozen rules are in
+[rules/strategy-crossover.md](rules/strategy-crossover.md). Energy is on dated futures, metals on funds, all with Kalshi's costs.
+
+| Reading | Before 2024, net | Gain / costs | Sharpe (range) | 2024-25 | 2026 | Verdict |
+|---|---|---|---|---|---|---|
+| Crossover alone, all ten | -40% | below 0 | 0.03 (-0.41 to 0.45) | not opened | not opened | Fail: cost check |
+| RSI agrees, all ten | -34% | below 0 | 0.05 (-0.39 to 0.48) | not opened | not opened | Fail: cost check |
+| RSI not stretched, all ten | -42% | below 0 | 0.02 (-0.42 to 0.47) | not opened | not opened | Fail: cost check |
+| RSI pullback, all ten | -27% | below 0 | 0.02 (-0.42 to 0.46) | not opened | not opened | Fail: cost check |
+| Crossover alone, energy | +127% | 2.9 | 0.36 (-0.17 to 0.87) | -43% | not opened | Fail: lost in 2024-25 |
+| RSI agrees, energy | +112% | 2.8 | 0.34 (-0.20 to 0.86) | -42% | not opened | Fail: lost in 2024-25 |
+| RSI not stretched, energy | +131% | 2.9 | 0.36 (-0.17 to 0.88) | -43% | not opened | Fail: lost in 2024-25 |
+| RSI pullback, energy | +48% | 1.97 | 0.24 (-0.26 to 0.80) | see below | not opened | Fail: cost check, which needs 2 |
+| Crossover alone, metals | -72% | below 0 | -0.09 (-0.53 to 0.33) | not opened | not opened | Fail: cost check |
+| RSI agrees, metals | -68% | below 0 | -0.07 (-0.51 to 0.36) | not opened | not opened | Fail: cost check |
+| RSI not stretched, metals | -74% | below 0 | -0.11 (-0.55 to 0.32) | not opened | not opened | Fail: cost check |
+| RSI pullback, metals | -65% | below 0 | -0.15 (-0.60 to 0.31) | not opened | not opened | Fail: cost check |
+
+Totals over the period, after costs. Metals start in 2005, energy in 2010. Sharpe ratios are for the years before 2024. Charts and full statistics:
+[all ten](strategy_crossover_all_ten-statistics.md), [energy](strategy_crossover_energy-statistics.md), [metals](strategy_crossover_metals-statistics.md).
+
+**RSI did not help.** Sharpe ratio less the baseline's, before 2024: from -0.12 to +0.03, and every range includes zero (`tables/strategy_crossover_build_rsi.csv`).
+Two of the three filters hardly act, because a crossing on daily closes already comes with RSI on the right side of 50 and seldom beyond 70. They
+held back about 1 entry in 6 and 1 in 11. Waiting for a pullback acts on most trades, and in energy it earned less.
+
+**Energy worked, then stopped.** It made money in 9 of the 13 full years to 2023, but the best of 12 worthless rules would do as well 28% of the time. In 2024-2025 it won 20 of 62
+trades and lost in 6 of 8 quarters. Costs are not the reason: with none it still lost 39%. It did worse than 94% of the same trades with random direction.
+
+**Metals never worked.** All of gold, silver, platinum, palladium and copper lost before 2024 with the crossover alone. Metals after 2023, the 2025 rise included, was not opened.
+
+**Being late did not cost anything here** (`tables/strategy_crossover_late.csv`, before 2024, information only). In energy, entering 5, 10 or 20 days after the crossing gave Sharpe ratios of 0.39, 0.48 and 0.37
+against 0.36 on time. Those gaps are well inside the noise. The gains come from a few long trends, and about 1 trade in 3 wins.
+
+**Other averages do not change the picture** (`tables/strategy_crossover_averages.csv`, before 2024, information only). Of 21 combinations none has a range above zero. In energy the results go from
++151% for 5/20 to -69% for 50/200, with no pattern to trust. By market, for all four rules: `tables/strategy_crossover_markets.csv`.
+
+**Kalshi's funding could be worse than assumed.** If every position paid a bad day's Kalshi funding every day, every reading would lose nearly everything. That is harsher than
+real, and partly counts the futures curve twice.
+
+**Checks.** A separate recalculation, with its own contract chaining, signals and accounts, matched every energy result within 1 point and the others within 3.
+It also printed the pullback rule on energy for 2024-2025, which should have stayed closed: -24%. No verdict used it.
+
+2024-2025 is now used up for crossovers on energy. To rerun: `python -m perps.strategy_crossover build`, then
+`check --readings "M energy" "C energy" "L energy"`, `explain` and `report`.

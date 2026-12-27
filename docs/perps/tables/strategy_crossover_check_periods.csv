@@ -1,0 +1,25 @@
+reading,stage,period,return
+M energy,check,2024Q1,0.0552
+M energy,check,2024Q2,-0.1182
+M energy,check,2024Q3,-0.0907
+M energy,check,2024Q4,-0.1434
+M energy,check,2025Q1,-0.0847
+M energy,check,2025Q2,0.1085
+M energy,check,2025Q3,-0.0321
+M energy,check,2025Q4,-0.2032
+C energy,check,2024Q1,0.0546
+C energy,check,2024Q2,-0.1182
+C energy,check,2024Q3,-0.0907
+C energy,check,2024Q4,-0.1382
+C energy,check,2025Q1,-0.0847
+C energy,check,2025Q2,0.1085
+C energy,check,2025Q3,-0.0321
+C energy,check,2025Q4,-0.1872
+L energy,check,2024Q1,0.0557
+L energy,check,2024Q2,-0.1182
+L energy,check,2024Q3,-0.0907
+L energy,check,2024Q4,-0.1434
+L energy,check,2025Q1,-0.0847
+L energy,check,2025Q2,0.1085
+L energy,check,2025Q3,-0.0321
+L energy,check,2025Q4,-0.2032

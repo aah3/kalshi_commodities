@@ -69,6 +69,9 @@ FUNDS = {
     "KXRBOBFUTURE": "UGA",
     "KXGOLDPERP": "GLD",
     "KXSILVERPERP": "SLV",
+    "KXPLATINUMPERP": "PPLT",
+    "KXPALLADIUMPERP": "PALL",
+    "KXCOPPERPERP": "CPER",  # holds copper futures; the other metals funds hold the metal
 }
 BILL = "^IRX"  # 13-week Treasury bill, percent a year
 OVX = "^OVX"  # Cboe crude oil volatility index: 30-day, from options on USO, from 2007-05

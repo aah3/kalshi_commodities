@@ -114,8 +114,8 @@ def yahoo_frame(body: bytes) -> pd.DataFrame:
     return frame.dropna().drop_duplicates("date", keep="last").reset_index(drop=True)
 
 
-def funds(store: RawStore, out: Path) -> None:
-    for symbol in [*config.FUNDS.values(), config.BILL, config.OVX]:
+def funds(store: RawStore, out: Path, symbols=None) -> None:
+    for symbol in symbols or [*config.FUNDS.values(), config.BILL, config.OVX]:
         name = symbol.strip("^")
         _write(yahoo_frame(store.read(store.keys(f"yahoo/{name}/")[-1])), out / "funds" / f"{name}.parquet")
 

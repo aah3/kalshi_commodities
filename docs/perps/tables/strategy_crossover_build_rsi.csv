@@ -1,0 +1,10 @@
+reading,stage,sharpe_gap,low95,high95
+C all ten,build,0.0193,-0.0306,0.0723
+L all ten,build,-0.0075,-0.0601,0.0364
+P all ten,build,-0.0121,-0.273,0.256
+C energy,build,-0.017,-0.072,0.0372
+L energy,build,0.0056,-0.0173,0.0298
+P energy,build,-0.1159,-0.4059,0.1691
+C metals,build,0.0253,-0.026,0.082
+L metals,build,-0.0132,-0.0701,0.0349
+P metals,build,-0.0534,-0.3544,0.2484
