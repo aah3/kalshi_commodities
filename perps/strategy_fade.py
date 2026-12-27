@@ -66,7 +66,8 @@ def report(reached: dict[str, str]) -> None:
 
 
 # The last stage each reading reached. Before 2024 chose the rule, so "build" is no evidence.
-REACHED = {"S-crypto": "build"}
+REACHED = {"B-scheduled-energy": "final", "B-scheduled-metals": "final", "B-scheduled-crypto": "final",
+           "S-wti": "check", "S-gold": "check", "S-crypto": "build"}
 
 
 def main() -> None:

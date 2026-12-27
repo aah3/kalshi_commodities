@@ -672,3 +672,49 @@ a trade, with the same number of trades or one fewer. Crypto and laggard reading
 To rerun: `python -m perps.strategy_events download`, `map`, `build`, then `check` and `final` with `--readings` naming those
 still alive, then `report`. WTI needs `python -m perps.windows buy --max 1 --until 2023-12-31 oilnews`, which cost $0.92, or
 the saved `oilnews_minutes.parquet`.
+
+## Betting against the first move after scheduled news (approved by Alfredo, outside the original six)
+
+The mirror of the scheduled-news rules above: same events, thresholds, holds and sizes, opposite side. **6
+readings, 0 passed, one close.** The frozen rule is in [rules/strategy-fade.md](rules/strategy-fade.md).
+The years before 2024 suggested the idea, so only 2024-2026 counts. Provisional data. Not in the count at the top of this page.
+
+| Reading | Trades 2024-26 | Net a trade, bp (95% range) | 2024-25 | 2026 | Sharpe 2024-26 (range) | Chance with no edge | Verdict |
+|---|---|---|---|---|---|---|---|
+| Five days, energy | 101 | 150 (18 to 282) | +28% | +33% | 1.15 (0.11 to 2.20) | 8% | Fail: chance above 5%, the only mark missed |
+| Five days, metals | 70 | 114 (-60 to 314) | +78% | -0.1% | 0.99 (-0.07 to 1.91) | 23% | Fail: lost in 2026, range includes zero |
+| Five days, crypto | 66 | 111 (-95 to 318) | +14% | +4% | 0.40 (-0.45 to 1.24) | 87% | Fail: range includes zero |
+| Same day, WTI | 32 | -28 (-58 to 2) | -9% | not opened | -1.24 (-2.26 to 0.12) | | Fail: lost in 2024-25 |
+| Same day, gold | 46 | -10 (-28 to 9) | -4% | not opened | -0.79 (-2.25 to 0.72) | | Fail: lost in 2024-25 |
+| Same day, crypto | | | not opened | not opened | | | Fail: cost check |
+
+The last two columns cover 2024-2025 for the same-day rows. Cumulative P&L charts and the full statistics:
+[against the first move](strategy_fade-statistics.md).
+
+**Energy is the closest any strategy has come, and it still fails.** It made 70% in 2024-2026 with a worst fall of 14%.
+It passed every other mark: both periods, 1.5 times the costs (+66%), without its best month (+48%), without its best market
+(+37%), and better than 98% of random sets of ordinary days. But six versions were tried, and with no edge at all the
+best of six would look this good about 8% of the time. The limit was set at 5% beforehand.
+
+**Reasons for caution beyond that mark.**
+
+- On dated futures, trading at the settlement after each fund trade, the average gain was 118 bp before costs against 163 bp on the funds, with a range of -6 to 251. Worked out after seeing the result, information only.
+- 2025 was weak: gains on dated futures averaged 39 bp a trade, against 247 in 2026.
+- If every position paid a bad day's funding, 2024-2026 would have made 21% rather than 70%.
+- It is the seventh to twenty-first look at these events, counting the 15 readings above.
+
+**Metals.** The gain came in 2024 and 2025. In 2026 it was flat, with a worst fall of 23%.
+
+**Same day.** WTI reversed before 2024 and did not afterwards.
+
+**What would settle it.** Energy traded about 34 times a year. Even if the edge is as large as measured, another three years or so are
+needed for new data alone to put the range above zero, and about ten if it is half as large. Kalshi keeps its minute quotes,
+so no recorder is needed: the same frozen rule can be rerun later.
+
+A separate recalculation from the raw fund files, without the shared code and without taking off Treasury bill interest,
+gave gains of the same sign and similar size in every energy and metals market and in both periods, except gas in 2024-2025.
+There one trade near the one-standard-deviation threshold, -1,361 bp, is in one version and not the other: the average is 0 bp
+here and 73 bp there. Crypto and the same-day readings were not recalculated.
+
+To rerun: `python -m perps.strategy_fade check --readings ...`, then `final`, then `report`. The 2024-2026 WTI quotes cost
+$0.46. Same-day WTI in 2026 was bought and never opened.
