@@ -1,0 +1,9 @@
+pair,prices,days,hedge,pvalue,half_life_days,rule_q_gain
+wti-brent,chained,3404,1.1866,0.488,328.6931,0.1335
+wti-brent,quoted,3404,0.9681,0.0005,30.1099,0.211
+gold-silver,chained,4448,0.6432,0.7109,594.4887,
+gasoline-wti,chained,3405,0.3983,0.6583,448.155,0.4475
+gasoline-wti,quoted,3405,0.9107,0.0007,30.0344,0.707
+diesel-wti,chained,3405,0.6533,0.9715,1003.5774,-0.0565
+diesel-wti,quoted,3405,0.9434,0.0126,42.5019,0.2139
+btc-eth,chained,1460,0.6011,0.6561,177.4908,

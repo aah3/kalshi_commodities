@@ -1,0 +1,95 @@
+reading,stage,period,return
+I wti-brent,build,2011,0.0
+I wti-brent,build,2012,0.0
+I wti-brent,build,2013,0.0
+I wti-brent,build,2014,0.0
+I wti-brent,build,2015,0.0
+I wti-brent,build,2016,0.0
+I wti-brent,build,2017,-0.003
+I wti-brent,build,2018,0.0
+I wti-brent,build,2019,0.0
+I wti-brent,build,2020,0.0
+I wti-brent,build,2021,-0.0017
+I wti-brent,build,2022,0.0
+I wti-brent,build,2023,0.0
+I gold-silver,build,2007,0.0
+I gold-silver,build,2008,-0.0196
+I gold-silver,build,2009,0.0031
+I gold-silver,build,2010,-0.006
+I gold-silver,build,2011,0.0
+I gold-silver,build,2012,0.0035
+I gold-silver,build,2013,-0.0078
+I gold-silver,build,2014,0.015
+I gold-silver,build,2015,0.0079
+I gold-silver,build,2016,0.0075
+I gold-silver,build,2017,0.0
+I gold-silver,build,2018,0.0
+I gold-silver,build,2019,0.0
+I gold-silver,build,2020,0.0
+I gold-silver,build,2021,0.0
+I gold-silver,build,2022,0.0
+I gold-silver,build,2023,0.0
+I all five,build,2007,0.0
+I all five,build,2008,-0.0196
+I all five,build,2009,0.0031
+I all five,build,2010,-0.006
+I all five,build,2011,0.0
+I all five,build,2012,0.0031
+I all five,build,2013,-0.002
+I all five,build,2014,-0.0043
+I all five,build,2015,0.0012
+I all five,build,2016,0.0029
+I all five,build,2017,-0.0005
+I all five,build,2018,0.0
+I all five,build,2019,0.0
+I all five,build,2020,0.0042
+I all five,build,2021,-0.0004
+I all five,build,2022,-0.0212
+I all five,build,2023,-0.0001
+U wti-brent,build,2011,0.0003
+U wti-brent,build,2012,-0.0033
+U wti-brent,build,2013,-0.0483
+U wti-brent,build,2014,-0.0084
+U wti-brent,build,2015,0.0558
+U wti-brent,build,2016,0.0322
+U wti-brent,build,2017,-0.0102
+U wti-brent,build,2018,-0.0175
+U wti-brent,build,2019,0.0367
+U wti-brent,build,2020,0.0297
+U wti-brent,build,2021,-0.0035
+U wti-brent,build,2022,-0.0124
+U wti-brent,build,2023,-0.017
+U gold-silver,build,2007,-0.0028
+U gold-silver,build,2008,0.0843
+U gold-silver,build,2009,-0.0196
+U gold-silver,build,2010,-0.1203
+U gold-silver,build,2011,-0.1606
+U gold-silver,build,2012,0.0313
+U gold-silver,build,2013,0.0418
+U gold-silver,build,2014,0.0076
+U gold-silver,build,2015,0.0495
+U gold-silver,build,2016,0.0385
+U gold-silver,build,2017,-0.0186
+U gold-silver,build,2018,0.0279
+U gold-silver,build,2019,-0.006
+U gold-silver,build,2020,-0.1784
+U gold-silver,build,2021,-0.0746
+U gold-silver,build,2022,-0.0632
+U gold-silver,build,2023,0.0788
+U all five,build,2007,-0.0028
+U all five,build,2008,0.0843
+U all five,build,2009,-0.0196
+U all five,build,2010,-0.1203
+U all five,build,2011,-0.1447
+U all five,build,2012,-0.0007
+U all five,build,2013,-0.0151
+U all five,build,2014,0.0098
+U all five,build,2015,0.0177
+U all five,build,2016,0.0151
+U all five,build,2017,-0.0197
+U all five,build,2018,-0.0223
+U all five,build,2019,0.0123
+U all five,build,2020,0.0644
+U all five,build,2021,0.01
+U all five,build,2022,-0.0356
+U all five,build,2023,-0.0001

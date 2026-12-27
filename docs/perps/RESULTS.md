@@ -752,3 +752,59 @@ A separate recalculation from the settlements matched within 2 bp a trade in eac
 open on the last day, which it leaves out.
 
 To rerun: `python -m perps.strategy_fade_products run`, then `report`.
+
+## Pairs trading by cointegration and copula (Alfredo's request, outside the original six)
+
+Does a mean-reversion pairs strategy make money when the spread is modelled statistically, on pairs such as gold and silver or Brent and WTI?
+**No. 3 rules, 8 readings, 0 passed.** The frozen rules are in [rules/strategy-pairs.md](rules/strategy-pairs.md). Settings are those of Rad, Low and
+Faff (2016). Energy is on dated futures, metals on funds, crypto on Binance perps, all with Kalshi's costs.
+
+| Reading | Before 2024 | Gain / costs | Trades | 2024-25 | 2026 | Verdict |
+|---|---|---|---|---|---|---|
+| Cointegration, WTI-Brent | -0.5% | below 0 | 4 | not opened | not opened | Fail: cost check |
+| Cointegration, gold-silver | +0.3% | 3.8 | 8 | -0.1% | not opened | Fail: lost in 2024-25 |
+| Cointegration, all five pairs | -3.9% | below 0 | 28 | not opened | not opened | Fail: cost check |
+| Copula, WTI-Brent | +3.0% | 1.2 | 60 | not opened | not opened | Fail: cost check |
+| Copula, gold-silver | -28.8% | below 0 | 57 | not opened | not opened | Fail: cost check |
+| Copula, all five pairs | -17.6% | below 0 | 228 | not opened | not opened | Fail: cost check |
+| Cointegration on quoted prices, WTI-Brent | +2.8% | 3.7 | 2 | 0.0%, no trade | not opened | Fail: no gain in 2024-25 |
+| Cointegration on quoted prices, three energy pairs | +12.9% | 5.2 | 14 | +0.4% | -7.2% | Fail: lost in 2026 |
+
+Totals over the period, after costs. Trades are those before 2024. Charts and full statistics: [cointegration](strategy_pairs_cointegration-statistics.md),
+[copula](strategy_pairs_copula-statistics.md), [cointegration on quoted prices](strategy_pairs_cointegration_on_quoted_prices-statistics.md).
+
+**The third rule was added after the first two failed.** They read chained returns, and a check of the prices showed the link is not there. It was frozen
+before any result of its own, and it raised the count of tries from 6 to 8.
+
+**The energy link is real, but much of it cannot be earned.** Up to 2023, on quoted prices, WTI and Brent are strongly tied together and a gap halves in about 30
+days. Gasoline-WTI and diesel-WTI are tied too. On what a holder earns, with rolls, none of the three is. When a gap is wide,
+the futures curves already price in part of its closing, and the holder pays that at each roll. In the third rule, before 2024, the roll took between half and two thirds of
+what the gaps gave back (`tables/strategy_pairs_links.csv`; the higher figure is from the separate recalculation).
+
+| Pair, to 2023 | Quoted prices: chance of no link | Gap halves in | Chained returns: chance of no link |
+|---|---|---|---|
+| WTI-Brent | below 0.1% | 30 days | 49% |
+| Gasoline-WTI | 0.1% | 30 days | 66% |
+| Diesel-WTI | 1.3% | 43 days | 97% |
+| Gold-silver | no curve | 594 days | 71% |
+| Bitcoin-Ether | no curve | 177 days | 66% |
+
+**Gold and silver are not tied together.** Over 2006-2023 the test finds no link. In one-year windows it finds one 8% of the time, against 5% expected by luck. That
+agrees with the earlier fail on the plain ratio.
+
+**The copula did no better.** It is almost always in the market and loses when one side runs away: gold-silver lost 21% from September 2010 to July 2011
+and 15% from July 2020 to May 2021. Costs are not the reason there; before costs it lost 27%.
+
+**April 2020 made the third rule's early profit.** 2020 alone gave +19.5%, and without the best month the years before 2024 lost 1.7%. In 2026 it sold diesel against WTI
+from October 2025 to December 2026, and that trade alone lost 17% of a pair's money.
+
+**A perp has no roll fee.** Leaving roll fees out changes no verdict. A perp settles the curve through funding instead, and Kalshi's paid only 25% of the
+slope in Brent in the one month measured. How that would change these trades is not known and was not tested.
+
+**Checks.** A separate recalculation, with its own signals and accounts, matched every energy and metals pair closely for both cointegration rules: the largest
+difference was 7 points on gasoline-WTI before 2024 (+37% against +44%), the rest within 2. For the copula, WTI-Brent and gold-silver came within 2 points. Gasoline and
+diesel moved by 5 and 12 points, and diesel changed sign, when only a Student t copula was fitted. With the same fits, the accounts agreed within 1 point.
+So the copula result depends on fitting details. Bitcoin-Ether was not recalculated.
+
+2024-2025 is used up for cointegration on gold-silver and quoted WTI-Brent, and 2024-2026 for the three energy pairs. To rerun: `python -m perps.strategy_pairs build`, then
+`check --readings "I gold-silver"`; for the third rule `build`, `check` and `final` with `--readings "Q wti-brent" "Q three energy"`; then `links` and `report`.
