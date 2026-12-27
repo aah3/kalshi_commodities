@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import io
 import time
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 
@@ -272,10 +273,19 @@ def judge(test, start: pd.Timestamp | None) -> dict:
     return row
 
 
-def one(job: tuple[str, str]) -> tuple[list[dict], pd.DataFrame, pd.Series]:
+@dataclass(frozen=True)
+class Study:
+    """A set of readings judged together."""
+
+    name: str
+    readings: dict[str, str]
+    make: Callable
+
+
+def one(job: tuple[str, str, Callable]) -> tuple[list[dict], pd.DataFrame, pd.Series]:
     """A reading at one stage: its numbers, its trades and its daily returns."""
-    reading, stage = job
-    test = make(reading, stage)
+    reading, stage, build = job
+    test = build(reading, stage)
     result = test.simulate()
     trades = trade_table(result).assign(reading=reading)
     rows = [{"reading": reading, "period": name, **judge(test, start)} for name, start in SPANS[stage].items()]
@@ -283,30 +293,31 @@ def one(job: tuple[str, str]) -> tuple[list[dict], pd.DataFrame, pd.Series]:
     return rows, trades, daily_returns(part(result.equity, since))
 
 
-def stage_run(stage: str, readings: list[str]) -> None:
+def stage_run(stage: str, readings: list[str], study: Study | None = None) -> None:
+    study = study or Study(NAME, READINGS, make)
     with ProcessPoolExecutor() as pool:
-        done = dict(zip(readings, pool.map(one, [(r, stage) for r in readings]), strict=True))
+        done = dict(zip(readings, pool.map(one, [(r, stage, study.make) for r in readings]), strict=True))
     table = pd.DataFrame([row for rows, _, _ in done.values() for row in rows])
     if stage == "final":
         returns = pd.DataFrame({r: d for r, (_, _, d) in done.items()}).fillna(0.0)
-        table["chance_with_no_edge"] = table["reading"].map(best_of_many(returns, len(READINGS)))
+        table["chance_with_no_edge"] = table["reading"].map(best_of_many(returns, len(study.readings)))
     periods = []
     for reading, (_, _, returns) in done.items():
         label = returns.index.tz_localize(None).to_period("Y" if stage == "build" else "Q")
         periods += [{"reading": reading, "period": str(k), "return": v}
                     for k, v in ((1 + returns).groupby(label).prod() - 1).items()]
-    merge(table, TABLES / f"{NAME}_{stage}.csv", readings)
-    merge(pd.DataFrame(periods), TABLES / f"{NAME}_{stage}_periods.csv", readings)
-    merge(pd.concat([t for _, t, _ in done.values()]), TABLES / f"{NAME}_{stage}_trades.csv", readings)
+    merge(table, TABLES / f"{study.name}_{stage}.csv", readings, study.readings)
+    merge(pd.DataFrame(periods), TABLES / f"{study.name}_{stage}_periods.csv", readings, study.readings)
+    merge(pd.concat([t for _, t, _ in done.values()]), TABLES / f"{study.name}_{stage}_trades.csv", readings, study.readings)
     print(table.round(3).T.to_string())
 
 
-def merge(frame: pd.DataFrame, path, readings: list[str]) -> None:
+def merge(frame: pd.DataFrame, path, readings: list[str], every: dict[str, str]) -> None:
     """Rows of readings run now replace their old ones; others stay."""
     if path.exists():
         old = pd.read_csv(path)
         frame = pd.concat([old[~old["reading"].isin(readings)], frame])
-    order = {r: i for i, r in enumerate(READINGS)}
+    order = {r: i for i, r in enumerate(every)}
     frame.sort_values("reading", key=lambda s: s.map(order), kind="stable").to_csv(path, index=False, float_format="%.4f")
 
 
