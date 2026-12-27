@@ -22,6 +22,7 @@ python -m perps.strategy_events report     # after major events: Fed, CPI, jobs,
 python -m perps.strategy_fade report       # against the first move after scheduled news
 python -m perps.strategy_fade_products report   # the same bet on gasoline and diesel futures
 python -m perps.strategy_pairs report      # pairs by cointegration and copula, about two minutes
+python -m perps.strategy_crossover report  # 20/50-day averages with and without RSI, under a minute
 python -m perps.strategy_energy_hedge    # short energy perps against futures; --quotes for bought minute quotes
 python -m perps.study_reversal run          # do moves reverse, from one minute to one year; about 90 seconds
 python -m perps.weather_download forecasts # NOAA forecasts at US and European cities, about 40 minutes
