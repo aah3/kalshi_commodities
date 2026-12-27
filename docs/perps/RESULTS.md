@@ -996,3 +996,32 @@ It also printed the pullback rule on energy for 2024-2025, which should have sta
 
 2024-2025 is now used up for crossovers on energy. To rerun: `python -m perps.strategy_crossover build`, then
 `check --readings "M energy" "C energy" "L energy"`, `explain` and `report`.
+## Silver reversal with resting orders (follow-up to the reversal study)
+
+Betting against large 15-minute silver moves with resting orders, which pay 0.12 bp a side instead of 0.72 and do not pay the spread.
+**Fail, on both steps: 1 rule, 1 reading, 0 passed.** The frozen rule is in [rules/strategy-silver-resting.md](rules/strategy-silver-resting.md).
+Full statistics and the P&L chart: [strategy_silver_resting-statistics.md](strategy_silver_resting-statistics.md).
+
+**A. The reversal was not there before September.** Binance silver minutes, January to 2026-09-10, never opened before: a 15-minute move gave back -0.2% of itself
+(chance from luck 81%), and betting against large moves lost 1.6 bp before costs (range -3.7 to +0.5). On Kalshi from September to December the same number was 5%.
+
+**B. Resting orders made it worse** (Kalshi, 2026-09-10 to 12-26, fills from all 2.5 million public trades).
+
+| Fills | Orders | Filled at least in part | Gain a trade before costs | Costs | Net a trade (range) | Net total |
+|---|---|---|---|---|---|---|
+| Strict, used for the verdict | 1,204 | 86% | -3.5 bp | 0.8 bp | -4.3 bp (-6.5 to -2.1) | -50% |
+| Best case, information only | 1,197 | 88% | -2.4 bp | 0.7 bp | -3.2 bp (-5.4 to -0.9) | -48% |
+| Market orders, information only | 1,254 | 100% | +1.4 bp | 5.1 bp | -3.7 bp (-5.5 to -1.8) | -38% |
+
+**Why: the fills choose the losers.** After the 674 orders that filled completely, silver moved a further 8.3 bp against the bet by the 15-minute mark. After the 172
+that never filled, it moved 23.3 bp in favor. The signal earns on average only because of the trades a resting order misses. Being first in the queue barely helps, so
+the result does not hang on the fill assumption, and it loses before any fee.
+
+**After the fact, information only.** Binance silver shows the same reversal as Kalshi over Kalshi's own months (5.0% given back, large moves +3.5 bp). So it was a feature
+of silver from September to December 2026, not of Kalshi, and it was absent in the eight months before.
+
+**Checks.** The trade record adds up to Kalshi's own candle volume in every minute. A separate recount with its own signal, fills and accounts gave the same 1,204
+orders and 1,031 trades, -4.3 bp a trade and $5,024 left of $10,000, against $5,029.
+
+Step C, a verdict on data after 2026-12-26, is not run, because the rule said to stop if either step failed. Kalshi silver minutes and trades to 2026-12-26 and Binance
+silver minutes to 2026-12-26 are used up for this. To rerun: `python -m perps.strategy_silver_resting download`, then `reversal` and `fills`.

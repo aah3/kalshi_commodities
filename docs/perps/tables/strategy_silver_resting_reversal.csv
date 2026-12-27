@@ -1,0 +1,2 @@
+from,to,minutes,given_back,z,chance,no_minute_skipped,first_half,second_half,every_gross_bp,large_moves,large_gross_bp,large_low95,large_high95,fails_on
+2026-01-07 10:01:00,2026-09-10 14:00:00,354480,-0.0017148,-0.24337,0.81219,0.0014394,0.00036757,-0.0027111,-0.057657,15962,-1.5946,-3.7098,0.52055,chance; positive; both halves; large moves gain
