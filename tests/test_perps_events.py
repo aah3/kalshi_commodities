@@ -123,3 +123,21 @@ def test_ordinary_draws_center_on_ordinary_days():
     ordinary = pd.DataFrame({"time": t, "move": np.random.default_rng(0).normal(5, 10, 300)})
     draws = ordinary_draws(ordinary.iloc[:40], ordinary)
     assert draws.mean() == pytest.approx(ordinary["move"].mean(), abs=0.3)
+
+
+def test_fading_mirrors_following(monkeypatch):
+    """Same trades, same costs, opposite side; ordinary days are turned round too."""
+    from perps import strategy_events as se
+    from perps import strategy_fade as sf
+
+    moves = pd.DataFrame({"market": "m", "side": [1.0, -1.0], "move": [5.0, -3.0]})
+
+    def fake(self, reading, stage):
+        assert reading == "F-scheduled-energy"
+        self.signals = moves.copy()
+
+    monkeypatch.setattr(se.Daily, "__init__", fake)
+    monkeypatch.setattr(se.Daily, "ordinary", lambda self: moves.copy())
+    test = sf.make("B-scheduled-energy", "check")
+    assert list(test.signals["side"]) == [-1.0, 1.0]
+    assert list(test.ordinary()["move"]) == [-5.0, 3.0]
