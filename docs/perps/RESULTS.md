@@ -865,3 +865,55 @@ from 3.5% to 3.2% and changed no verdict.
 To rerun: `python -m perps.energy_quotes FOLDER`, then `python -m perps.strategy_energy_hedge
 --quotes data/perps/clean/databento/energy_hedge_small.parquet`. Statistics and chart:
 [on quotes](strategy_energy_hedge_quotes-statistics.md), [on settlements](strategy_energy_hedge-statistics.md).
+
+## Weather: warmer winters, hotter summers and forecasts (Alfredo's request, outside the original six)
+
+Do energy prices follow the weather, and can forecasts be traded? **Gas follows winter weather, but only in hindsight. None of the trading rules
+made money: 3 rules, 9 readings, 0 passed.** The frozen rules are in [rules/strategy-weather.md](rules/strategy-weather.md).
+
+### Explanation: what prices did (hindsight, cannot be traded)
+
+![Seasons](charts/strategy_weather_seasons.png)
+
+- **Gas in winter: clear.** For each degree C a day that a whole winter was colder than the 10 years before, gas earned 18 points more (95% range 5 to 32; 16 winters). Within single winter months it is 4.0 points a degree (1.8 to 6.1). Gas lost money in all five of the warmest winters, 37% on average, and 5% on average in the five coldest.
+- **Diesel in winter: weak.** 1.1 points a degree by month (0.1 to 2.1), and nothing clear over whole winters.
+- **Gas in summer, and WTI, Brent and gasoline in either season: no clear link.** Demand for oil and world events swamp the weather.
+- **Gold and silver**, included as a check, show no link with same-day forecast changes or by month or season, as expected.
+- **Climate.** Since 1991 winter heating demand has fallen about 2.6% a decade (0.6 to 4.7) and summer cooling demand has risen 5.6% (3.5 to 7.8). That is slow next to the swings from one year to the next.
+- **Forecast changes.** A typical (one standard deviation) change toward cold moved gas 20 bp the same day in winter (3 to 37), and one toward heat 15 bp in summer (1 to 29). The day before, the winter move was 25 bp (8 to 43), so the market acts on earlier runs. The summer effect was 32 bp before 2020 and is absent since. No oil market moved the expected way that day.
+
+That day-before table was added after the same-day result. It has one warning in it: gold and silver also show "clear" moves there, of opposite signs, which must be luck. Treat
+single lines of it with care. Numbers: `tables/strategy_weather_same_day.csv`, `_timing.csv`, `_longer.csv`, `_seasons.csv`, `_climate.csv`.
+
+### Trading: only what was known at the time
+
+| Reading | Before 2024, net | Gain / costs | Trades | 2024-25 | 2026 | Verdict |
+|---|---|---|---|---|---|---|
+| Forecast change, gas | -56% | 0.2 | 620 | not opened | not opened | Fail: cost check |
+| Forecast change, diesel | -78% | below 0 | 328 | not opened | not opened | Fail: cost check |
+| Forecast change, oil | -39% | 0.4 | 1,860 | not opened | not opened | Fail: cost check |
+| Outlook, gas | +208% | 4.4 | 101 | -52% | not opened | Fail: lost in 2024-25 |
+| Outlook, diesel | -35% | below 0 | 59 | not opened | not opened | Fail: cost check |
+| Outlook, oil | -35% | below 0 | 303 | not opened | not opened | Fail: cost check |
+| Season so far, gas | -11% | below 0 | 54 | not opened | not opened | Fail: cost check |
+| Season so far, diesel | -39% | below 0 | 28 | not opened | not opened | Fail: cost check |
+| Season so far, oil | +7% | 1.3 | 162 | not opened | not opened | Fail: cost check |
+
+Charts and full statistics: [forecast change](strategy_weather_forecast_change-statistics.md), [outlook](strategy_weather_outlook-statistics.md),
+[season so far](strategy_weather_season_so_far-statistics.md).
+
+**The gas outlook rule looked good and then failed.** It buys gas when the 10-day forecast is much colder (or in summer hotter) than normal, and sells when it is milder. Before 2024
+the range of its Sharpe ratio already included zero (0.44, -0.08 to 0.94), and the best of nine worthless rules would do as well 32% of the time. Two years, 2012 and 2021, gave most of the gain. In 2024-25 it won 5 of
+19 trades and did worse than 96% of the same trades with random direction.
+
+**Why hindsight does not help.** Gas is priced on the forecast everyone sees. What moves it is the part nobody forecast, and by the 2:30 PM settlement the change is in the price.
+A warm season so far did not mean lower prices in the month after either.
+
+**Not covered.** The European model, 11-15 day forecasts, trading minutes after a forecast run, European weather and TTF gas, and the published
+trade between two gas contract months, which a perp cannot make. NOAA's forecasts for January to September 2020 came from an older, weaker model.
+
+**Checks.** A separate recalculation rebuilt the US signals, contract rolls and account for the gas outlook rule. Forecast signals matched (correlation above 0.999; the only real gap is
+28 August 2020, when two files are missing from NOAA's archive). It made +213% against +208% before 2024, and -51% against -52% in 2024-25. The other readings were not recalculated.
+
+2024-2025 is used up for the gas outlook rule; the explanation tables show all years for weather against these prices. To rerun: `python -m perps.weather_download actuals`, then `forecasts`, then
+`python -m perps.strategy_weather build`, `check --readings "O gas"`, `explain` and `report`.
