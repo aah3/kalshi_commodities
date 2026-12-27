@@ -718,3 +718,37 @@ here and 73 bp there. Crypto and the same-day readings were not recalculated.
 
 To rerun: `python -m perps.strategy_fade check --readings ...`, then `final`, then `report`. The 2024-2026 WTI quotes cost
 $0.46. Same-day WTI in 2026 was bought and never opened.
+
+## The same bet on gasoline and diesel (approved by Alfredo, outside the original six)
+
+Does the energy result above repeat, unchanged, in two markets that played no part in finding it? **No. 1 reading, 0
+passed.** The frozen rule is in [rules/strategy-fade-products.md](rules/strategy-fade-products.md). Dated futures with Kalshi's
+costs, traded at daily settlements. Averages a trade, in bp:
+
+| Dated futures | Period | Trades | Gain before costs | Costs | Net (95% range) | Net total |
+|---|---|---|---|---|---|---|
+| **Gasoline and diesel** | 2010-2023 | 299 | 14 | 24 | -9 (-77 to 57) | -48% |
+| | 2024-2025 | 48 | 44 | 24 | 20 (-175 to 180) | -0.2% |
+| | 2026 | 18 | -93 | 26 | -119 (-512 to 207) | -17% |
+| | 2024-2026 | 66 | 7 | 25 | -18 (-184 to 129) | -17% |
+| WTI, Brent and gas, for comparison | 2010-2023 | 421 | 33 | 15 | 18 (-44 to 77) | -5% |
+| | 2024-2026 | 99 | 105 | 15 | 90 (-37 to 198) | +33% |
+
+Cumulative P&L chart and the full statistics: [gasoline and diesel](strategy_fade_products-statistics.md).
+
+**Fail on every mark but the number of trades.** The gain before 2024 was 0.6 times the costs and 2 were needed. Both later periods lost, and
+in 2024-2026 the rule did no better than on ordinary days (it beat 52% of random sets). Diesel gained before costs until 2026, while
+gasoline lost before 2024.
+
+**Nothing of its own.** Trades opened when the rule had no matching WTI trade lost 253 bp each in 2024-2026 before costs, on only 14
+trades. What gain there was came from trades that WTI made too.
+
+**The energy result is weaker than it looked.** On dated futures and by this same code, WTI, Brent and gas made 33% in 2024-2026,
+not the 70% of the funds, and the range includes zero. Before 2024 they lost 5% after costs. The two tests differ in timing: funds trade
+the next morning, futures at the next afternoon's settlement. Gasoline shows the same split. On the fund UGA it gained 79 bp a trade net in
+2024-2026 (-83 to 240). A real edge should not depend that much on a few hours. With this failure, the energy version is no longer a lead.
+
+A separate recalculation from the settlements matched within 2 bp a trade in each market and period, apart from one diesel trade still
+open on the last day, which it leaves out.
+
+To rerun: `python -m perps.strategy_fade_products run`, then `report`.
