@@ -25,7 +25,7 @@ RULES = {"R": "Forecast change", "O": "Outlook", "S": "Season so far"}
 GROUPS = {"gas": ([GAS], tuple(weather.US), False), "diesel": ([DIESEL], weather.NORTHEAST, True),
           "oil": ([WTI, BRENT, RBOB], tuple(weather.US), False)}
 READINGS = {f"{r} {g}": (r, g) for r in RULES for g in GROUPS}
-REACHED = dict.fromkeys(READINGS, "build")
+REACHED = {**dict.fromkeys(READINGS, "build"), "O gas": "check"}
 
 
 @lru_cache
@@ -114,12 +114,12 @@ def stage(name: str, readings: list[str]) -> None:
     with ProcessPoolExecutor() as pool:
         done = [evaluate(r, name, pool) for r in readings]
     table = pd.DataFrame([d[0] for d in done])
-    chances = best_of_many(pd.concat([d[2] for d in done], axis=1).fillna(0.0), tries=len(READINGS))
+    chances = best_of_many(pd.concat([d[2] for d in done], axis=1, sort=True).fillna(0.0), tries=len(READINGS))
     table["chance_if_no_edge"] = chances.to_numpy()
     periods = pd.DataFrame([p for d in done for p in d[1]])
     table.round(4).to_csv(TABLES / f"{NAME}_{name}.csv", index=False)
     periods.round(4).to_csv(TABLES / f"{NAME}_{name}_periods.csv", index=False)
-    pd.concat([d[3] for d in done]).round(4).to_csv(TABLES / f"{NAME}_{name}_trades.csv", index=False)
+    pd.concat([d[3] for d in done]).to_csv(TABLES / f"{NAME}_{name}_trades.csv", index=False, float_format="%.4f")
     print(table.round(3).T.to_string())
     print(periods.pivot(index="period", columns="reading", values="return").round(3).to_string())
 
@@ -140,7 +140,7 @@ def fit(x: pd.Series, y: pd.Series) -> dict:
     """Slope of y on x with a 95% range that allows for uneven swings, and the correlation."""
     import statsmodels.api as sm
 
-    d = pd.concat({"x": x, "y": y}, axis=1).dropna()
+    d = pd.concat({"x": x, "y": y}, axis=1, sort=True).dropna()
     model = sm.OLS(d["y"], sm.add_constant(d["x"])).fit(cov_type="HC3", use_t=True)
     low, high = model.conf_int().loc["x"]
     return {"n": len(d), "slope": model.params["x"], "low95": low, "high95": high, "correlation": d["x"].corr(d["y"])}
@@ -157,6 +157,19 @@ def same_day(market: str) -> list[dict]:
         spans = {"all": x, "before 2020": x[:"2019"], "2020 on": x["2020":]}
         rows += [{"market": market, "season": name, "period": k, **fit(v, move)} for k, v in spans.items()]
     return rows
+
+
+def timing(market: str) -> list[dict]:
+    """The same, for price moves one and two trading days before the forecast's own day.
+
+    Added after the same-day result was seen, to find out whether the market moves first:
+    most of what is new in a midnight forecast was already in the runs of the day before.
+    """
+    found = region(tuple(weather.US) if market != DIESEL else weather.NORTHEAST)
+    move = closes(market).pct_change() * 1e4
+    kind = pd.Series(weather.season(found.revision.index), found.revision.index)
+    return [{"market": market, "season": name, "days_before": lead, **fit(found.revision[kind == sign], move.shift(lead))}
+            for name, sign in (("winter", 1), ("summer", -1)) for lead in (0, 1, 2)]
 
 
 def months(market: str) -> pd.DataFrame:
@@ -197,8 +210,54 @@ def climate() -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 
+def scatter(every: pd.DataFrame, path) -> None:
+    """One dot per winter or summer: demand against what holding the market earned."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+
+    shown = {GAS: "Natural gas", DIESEL: "Diesel", WTI: "WTI crude", RBOB: "Gasoline"}
+    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 9, "text.color": tearsheet.INK,
+                         "axes.labelcolor": tearsheet.QUIET, "xtick.color": tearsheet.QUIET, "ytick.color": tearsheet.QUIET}):
+        figure, axes = plt.subplots(2, len(shown), figsize=(13, 6.8), sharey=True, sharex="row", facecolor=tearsheet.SURFACE)
+        for line, (name, sense) in zip(axes, (("winter", "colder"), ("summer", "hotter")), strict=True):
+            for ax, (market, title) in zip(line, shown.items(), strict=True):
+                d = every[(every["market"] == market) & (every["season"] == name)]
+                found = fit(d["demand_gap"], d["move"])
+                ends = np.array([d["demand_gap"].min(), d["demand_gap"].max()])
+                clear = found["low95"] * found["high95"] > 0
+                ax.plot(ends, d["move"].mean() + found["slope"] * (ends - d["demand_gap"].mean()), lw=2,
+                        color=tearsheet.SERIES[0] if clear else "#b0b0b0", zorder=1)
+                ax.scatter(d["demand_gap"], d["move"], s=48, color=tearsheet.SERIES[0], edgecolor=tearsheet.SURFACE, lw=1.5, zorder=2)
+                for r in d.nlargest(1, "move").itertuples():
+                    ax.annotate(str(r.year), (r.demand_gap, r.move), xytext=(0, 6), textcoords="offset points", ha="center", fontsize=8)
+                for r in d.nsmallest(1, "move").itertuples():
+                    ax.annotate(str(r.year), (r.demand_gap, r.move), xytext=(0, -13), textcoords="offset points", ha="center", fontsize=8)
+                ax.set_title(f"{title}, {name}", loc="left", fontsize=10, weight="bold")
+                ax.set_ylim(-0.85, 1.15)
+                ax.yaxis.set_major_formatter(PercentFormatter(1, 0))
+                ax.axhline(0, color="#b0b0b0", lw=1, zorder=0)
+                ax.grid(axis="y", color=tearsheet.GRID, lw=0.8)
+                ax.set_axisbelow(True)
+                ax.spines[:].set_visible(False)
+                ax.tick_params(length=0)
+                ax.set_xlabel(f"Degrees C a day against normal, {sense} to the right", fontsize=8)
+        figure.suptitle("Only gas in winter follows the weather clearly: price move over each season, 2011 to 2026", x=0.01, y=0.985,
+                        ha="left", fontsize=13, weight="bold")
+        figure.text(0.01, 0.925, "Blue line: the 95% range of the slope excludes zero. Grey line: it does not. Actual temperatures, so this is hindsight.",
+                    color=tearsheet.QUIET)
+        figure.tight_layout(rect=(0, 0, 1, 0.92), h_pad=2)
+        figure.savefig(path, dpi=130, facecolor=tearsheet.SURFACE, metadata={"Software": None})
+        plt.close(figure)
+
+
 def explain() -> None:
     daily = pd.DataFrame([r for m in COMPARED for r in same_day(m)])
+    earlier = pd.DataFrame([r for m in COMPARED for r in timing(m)])
+    earlier.round(4).to_csv(TABLES / f"{NAME}_timing.csv", index=False)
+    print(earlier.round(3).to_string())
     longer, every = [], []
     for m in COMPARED:
         for span, table in (("month", months(m)), ("season", seasons(m))):
@@ -210,6 +269,7 @@ def explain() -> None:
     longer.round(4).to_csv(TABLES / f"{NAME}_longer.csv", index=False)
     every.round(4).to_csv(TABLES / f"{NAME}_seasons.csv", index=False)
     trend_.round(4).to_csv(TABLES / f"{NAME}_climate.csv", index=False)
+    scatter(every, tearsheet.CHARTS / f"{NAME}_seasons.png")
     print(daily.round(3).to_string())
     print(longer.round(4).to_string())
     print(every.pivot(index=["season", "year"], columns="market", values="move").round(2).to_string())

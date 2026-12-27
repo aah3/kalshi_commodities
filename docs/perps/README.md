@@ -22,6 +22,8 @@ python -m perps.strategy_events report     # after major events: Fed, CPI, jobs,
 python -m perps.strategy_fade report       # against the first move after scheduled news
 python -m perps.strategy_fade_products report   # the same bet on gasoline and diesel futures
 python -m perps.strategy_pairs report      # pairs by cointegration and copula, about two minutes
+python -m perps.weather_download forecasts # NOAA forecasts at US and European cities, about 40 minutes
+python -m perps.strategy_weather explain   # weather against prices, hindsight; report gives the trading rules
 ```
 
 Data lives in `data/perps/`, which git ignores. `raw/` holds each response
