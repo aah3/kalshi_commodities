@@ -9,6 +9,7 @@ endpoints, reads no keys and does not import the order code in `margin/`.
 ```bash
 python -m perps download   # resumable: finished windows are never fetched twice
 python -m perps snapshot   # instrument list and live books only
+python -m perps.depth_log FOLDER   # add order book sizes for WTI, Brent, gold and silver to a log
 python -m perps clean      # raw responses to parquet, about 30 seconds
 python -m perps report     # rebuilds docs/perps/tables
 python -m perps selfcheck  # the backtester's three checks, about 15 seconds
