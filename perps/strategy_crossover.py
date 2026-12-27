@@ -30,7 +30,7 @@ from perps.strategy1 import CHECK_FROM, DRAWS, FINAL_FROM, STAGE_END, measure, w
 NAME = "strategy_crossover"
 TABLES = config.REPORT_DIR / "tables"
 READINGS = {f"{r} {g}": (r, g) for g in crossover.GROUPS for r in crossover.RULES}
-REACHED = dict.fromkeys(READINGS, "build")  # the last stage each one was opened for
+REACHED = {r: "check" if r in ("M energy", "C energy", "L energy") else "build" for r in READINGS}  # last stage opened
 PAIRS = [(5, 20), (10, 30), (10, 50), (20, 50), (20, 100), (50, 100), (50, 200)]
 LATE = (0, 5, 10, 20)
 FREE = 1e-9
