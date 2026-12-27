@@ -1,0 +1,23 @@
+reading,stage,period,return
+Q wti-brent,build,2013,0.0
+Q wti-brent,build,2014,0.0
+Q wti-brent,build,2015,0.0
+Q wti-brent,build,2016,0.0
+Q wti-brent,build,2017,0.0
+Q wti-brent,build,2018,0.0066
+Q wti-brent,build,2019,0.0176
+Q wti-brent,build,2020,0.0038
+Q wti-brent,build,2021,0.0
+Q wti-brent,build,2022,0.0
+Q wti-brent,build,2023,0.0
+Q three energy,build,2013,0.0
+Q three energy,build,2014,0.0
+Q three energy,build,2015,0.0
+Q three energy,build,2016,0.0
+Q three energy,build,2017,0.0049
+Q three energy,build,2018,0.0031
+Q three energy,build,2019,0.0091
+Q three energy,build,2020,0.195
+Q three energy,build,2021,0.0
+Q three energy,build,2022,-0.0709
+Q three energy,build,2023,-0.0006
