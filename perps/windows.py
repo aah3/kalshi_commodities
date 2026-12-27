@@ -26,7 +26,7 @@ RAW = databento.RAW / "windows"
 LEDGER = RAW / "ledger.csv"
 SCHEMA = "bbo-1m"
 FIRST, LAST = "2010-06-07", "2026-12-24"
-WORKERS = 24  # Databento allows 100 connections and 20 cost questions a second
+WORKERS = 80  # Databento allows 100 connections and 20 cost questions a second
 
 
 @dataclass(frozen=True)
@@ -73,10 +73,10 @@ def spent() -> float:
     return pd.read_csv(LEDGER, names=["file", "dollars"])["dollars"].sum() if LEDGER.exists() else 0.0
 
 
-def buy(names: list[str], limit: float, until: str = LAST) -> None:
+def buy(names: list[str], limit: float, until: str = LAST, since: str = FIRST) -> None:
     lock, total = threading.Lock(), spent()
     todo = [(f, q) for n in names for f, q in requests_for(n)
-            if not (RAW / f).exists() and q["start"][:10] <= until]
+            if not (RAW / f).exists() and since <= q["start"][:10] <= until]
     for n in names:
         (RAW / n).mkdir(parents=True, exist_ok=True)
 
@@ -117,9 +117,12 @@ def clean(name: str) -> pd.DataFrame:
     rows = pd.concat([f for f in frames if len(f)], ignore_index=True)
     rows = rows.rename(columns={"instrument_id": "id", "bid_px_00": "bid", "ask_px_00": "ask"})
     rows.insert(0, "time", pd.to_datetime(rows.pop("ts_recv"), utc=True, format="ISO8601"))
+    path = databento.CLEAN / f"{name}_minutes.parquet"
+    if path.exists():  # raw files of earlier purchases may only be kept as this parquet
+        rows = pd.concat([pd.read_parquet(path), rows], ignore_index=True)
     rows = rows.drop_duplicates(["id", "time"], keep="last").sort_values(["id", "time"], ignore_index=True)
     databento.CLEAN.mkdir(parents=True, exist_ok=True)
-    rows.to_parquet(databento.CLEAN / f"{name}_minutes.parquet", index=False)
+    rows.to_parquet(path, index=False)
     return rows
 
 
@@ -129,9 +132,10 @@ def main() -> None:
     parser.add_argument("names", nargs="+", choices=list(PLANS))
     parser.add_argument("--max", type=float, default=0.0, help="most dollars to spend in all, past windows included")
     parser.add_argument("--until", default=LAST, help="last day to buy, so later years can wait for the cost check")
+    parser.add_argument("--since", default=FIRST, help="first day to buy; earlier ones may already be saved as parquet")
     args = parser.parse_args()
     if args.step == "buy":
-        buy(args.names, args.max, args.until)
+        buy(args.names, args.max, args.until, args.since)
     else:
         for name in args.names:
             print(name, len(clean(name)), "quotes")
