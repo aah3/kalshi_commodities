@@ -590,3 +590,85 @@ overnight rules.
 
 A separate recalculation from the raw file gave the same -15.0% and -87.4%. To rerun:
 `python -m perps.strategy_overnight build`, then `kalshi`, then `report` for the chart.
+
+## Trading after major events (Alfredo's idea, outside the original six)
+
+Wait for the first reaction to an event, then trade what is left of it. Three rules, **15 readings, 0
+passed.** The frozen rule is in [rules/strategy-events.md](rules/strategy-events.md). Provisional data (funds,
+Binance and dated WTI). None is in the count at the top of this page. Averages a trade, in bp:
+
+| Reading | Trades before 2024 | Gain before costs | Costs | Net (95% range) | 2024-25 net total | Verdict |
+|---|---|---|---|---|---|---|
+| Follow-through, scheduled news, energy | 511 | -66 | 12 | -77 (-130 to -21) | not opened | Fail: cost check |
+| Follow-through, scheduled news, metals | 451 | -26 | 4 | -31 (-73 to 8) | not opened | Fail: cost check |
+| Follow-through, scheduled news, crypto | 78 | -167 | 26 | -193 (-536 to 147) | not opened | Fail: cost check |
+| Laggards, scheduled news | 139 | -52 | 11 | -63 (-171 to 44) | not opened | Fail: cost check |
+| Same day, scheduled news, WTI | 211 | -21 | 8 | -30 (-50 to -9) | not opened | Fail: cost check |
+| Same day, scheduled news, gold | 71 | -8 | 3 | -11 (-29 to 6) | not opened | Fail: cost check |
+| Same day, scheduled news, crypto | 139 | -32 | 26 | -58 (-112 to -4) | not opened | Fail: cost check |
+| Follow-through, geopolitical, energy | 38 | 147 | 11 | 135 (-190 to 440) | -8.3% (1 event) | Fail: lost in 2024-25 |
+| Follow-through, geopolitical, metals | 23 | 89 | 4 | 85 (-97 to 294) | -6.3% (1 event) | Fail: lost in 2024-25 |
+| Follow-through, geopolitical, crypto | 5 | -90 | 28 | -118 (too few) | not opened | Fail: cost check |
+| Laggards, geopolitical | 13 | 44 | 10 | 34 (-439 to 430) | -4.6% (2 events) | Fail: lost in 2024-25 |
+| Follow-through, selloff, energy | 29 | 297 | 11 | 286 (-263 to 854) | -1.7% (1 event) | Fail: lost in 2024-25 |
+| Follow-through, selloff, metals | 28 | -114 | 4 | -118 (-488 to 226) | not opened | Fail: cost check |
+| Follow-through, selloff, crypto | 7 | 45 | 26 | 19 (too few) | not opened | Fail: cost check |
+| Laggards, selloff | 5 | 228 | 8 | 220 (too few) | +6.3% (1 event) | Fail: no trade in 2026, 2 trades in 2024-2026 |
+
+Cumulative P&L charts and the full statistics: [scheduled news](strategy_events_scheduled-statistics.md),
+[geopolitical shocks](strategy_events_geopolitical-statistics.md), [selloffs](strategy_events_selloff-statistics.md).
+
+**Scheduled news: the first reaction tended to reverse.** All seven readings lost before any cost was charged. In
+energy the reaction was given back by 66 bp over the next week, and in WTI by 21 bp over the rest of
+the day. Ordinary days traded by the same rule came out near zero, and random sets of them did worse than
+the news days about 1% of the time in both.
+
+**Do not flip it on this evidence.** Fading was only noticed after seeing these results. It is a new idea that needs its own frozen rule.
+2024-2026 has not been opened for scheduled news, so a fair test is possible.
+
+**Shocks: too few to judge, and no sign of a dependable edge.** From late 2004 the rules found 45 geopolitical spikes
+and 24 selloffs, of which only 4 and 2 fall in 2024-2026. Follow-through in energy after selloffs rests on Covid: without that one
+event the gain falls from 297 to 70 bp a trade. After geopolitical spikes it was positive in energy and metals
+before 2024, then lost on the only later event each of them traded: June 2025 in energy (Israel and Iran; oil fell
+8% after the entry) and April 2024 in gold (down 4%).
+
+**What the reaction map shows** (before 2024, information only, `tables/strategy_events_map.csv`). Size of the first
+reaction, in units of a market's usual daily move:
+
+| | WTI | Gold | Ordinary day: WTI, gold |
+|---|---|---|---|
+| Fed | 0.84 | 0.94 | 0.80, 0.77 |
+| Jobs report | 0.85 | 0.91 | |
+| CPI | 0.72 | 0.84 | |
+| Consumer confidence | 0.76 | 0.72 | |
+| Geopolitical spike | 0.96 | 0.79 | |
+| Selloff in shares | 1.70 | 1.51 | |
+
+Oil hardly notices scheduled news. Gold reacts most to the Fed and jobs. Only selloffs move everything.
+
+**The events people remember** (information only, hand-picked, so not evidence). Percent, closes; "after" starts at the first close:
+
+| | WTI: first day | 10 trading days after | 20 after | Gold: first day | 10 after | 20 after |
+|---|---|---|---|---|---|---|
+| Covid selloff, 24 Feb 2020 | -3.8 | -39.3 | -54.6 | 0.9 | 1.1 | -6.3 |
+| Ukraine invaded, 24 Feb 2022 | 0.2 | 11.6 | 20.2 | -0.6 | 5.2 | 3.4 |
+| Attack on Israel, 7 Oct 2023 | 4.0 | 2.1 | -3.3 | 1.8 | 5.7 | 5.7 |
+
+Oil kept going after the first two, not the third. The intuition is right about the famous cases;
+the rule fails because the less famous ones did not behave that way. The February 2026 Iran shock also kept
+going (`docs/EVENT_STUDY_2026_IRAN.md`). 2026 was not opened for geopolitical readings because they had
+already failed.
+
+**What the event rule missed.** Ukraine was picked up at 25 January 2022, when tension first spiked, and not at the invasion,
+because a new spike must follow 30 quiet days. The October 2023 attack was picked up on 10 October. The risk index
+is published weekly, so none of the geopolitical trades could have been made live as tested.
+
+**Details settled while coding, before any result.** If two releases fall on one day, the same-day rule trades the first. WTI
+prices between entry and exit were not bought, so a fall inside a same-day trade is not seen.
+
+A separate recalculation from the raw files, without the shared code, matched: energy, metals and WTI readings were within 3 bp
+a trade, with the same number of trades or one fewer. Crypto and laggard readings were not recalculated.
+
+To rerun: `python -m perps.strategy_events download`, `map`, `build`, then `check` and `final` with `--readings` naming those
+still alive, then `report`. WTI needs `python -m perps.windows buy --max 1 --until 2023-12-31 oilnews`, which cost $0.92, or
+the saved `oilnews_minutes.parquet`.
