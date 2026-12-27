@@ -2,6 +2,7 @@
 
 python -m perps.study_gpr paper     the paper's own test, April 2022 to April 2024
 python -m perps.study_gpr later     the same recipe on April 2024 to December 2026
+python -m perps.study_gpr explain   after the fact: is the April 2020 crash to blame?
 python -m perps.study_gpr charts
 """
 
@@ -175,14 +176,35 @@ def study(window: str) -> None:
     print(table.round(4).T.to_string())
 
 
+def explain() -> None:
+    """After the fact: folds against no change, and the April 2020 crash taken out. Decides nothing."""
+    found, table = pd.read_csv(SEARCH), []
+    for name in SERIES:
+        best = found[found["series"] == name].nsmallest(1, "fold_rmse").iloc[0]
+        choice = {k: best[k].item() if hasattr(best[k], "item") else best[k] for k in gpr.CONFIGS[0]}
+        x, y, new, out = split(name, "paper")
+        edges = np.linspace(0, len(y), gpr.BLOCKS + 1).astype(int)
+        blocks = [y.iloc[a:b] for a, b in zip(edges[1:-1], edges[2:], strict=True)]
+        plain = float(np.mean([np.sqrt(((b["actual"] - b["last"])**2).mean()) for b in blocks]))
+        crash = (y["actual"].to_numpy() < 0) | (x < 0).any(1)
+        models = gpr.forward_folds(x[~crash], y["actual"].to_numpy()[~crash], choice)[1]
+        table.append({"series": name, "fold_rmse": best["fold_rmse"], "no_change_fold_rmse": plain,
+                      "rows_left_out": int(crash.sum()), **compare(gpr.average(models, new), out)})
+    table = pd.DataFrame(table)
+    table.round(5).to_csv(TABLES / "study_gpr_explain.csv", index=False)
+    print(table.round(4).T.to_string())
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=[*WINDOWS, "charts"])
+    parser.add_argument("stage", choices=[*WINDOWS, "explain", "charts"])
     stage = parser.parse_args().stage
     if stage == "charts":
         from perps import gpr_charts
 
         gpr_charts.draw()
+    elif stage == "explain":
+        explain()
     else:
         study(stage)
 

@@ -1025,3 +1025,39 @@ orders and 1,031 trades, -4.3 bp a trade and $5,024 left of $10,000, against $5,
 
 Step C, a verdict on data after 2026-12-26, is not run, because the rule said to stop if either step failed. Kalshi silver minutes and trades to 2026-12-26 and Binance
 silver minutes to 2026-12-26 are used up for this. To rerun: `python -m perps.strategy_silver_resting download`, then `reversal` and `fills`.
+## Replicating "Machine Learning WTI Crude Oil Price Predictions" (Alfredo's request, a study and not a strategy)
+
+[Jin and Xu (2025)](https://ideas.repec.org/a/wsi/jicepx/v16y2025i01ns1793993325500048.html) forecast daily WTI with Gaussian process regression and report a relative RMSE of 2.2743% from April 2022 to April 2024.
+**We could not reproduce that number, and the recipe did worse than repeating yesterday's price in both periods and on both price series.** The frozen design is in
+[rules/study-gpr-paper.md](rules/study-gpr-paper.md). The full text is paywalled, so detailed settings come from the same authors' corn paper.
+
+![The recipe against no change](charts/study_gpr.png)
+
+| Period and prices | Relative RMSE, recipe | Same as yesterday | Squared error removed (range) | Days with the right direction (range) |
+|---|---|---|---|---|
+| Apr 2022 to Apr 2024, spot | 2.48% | 2.43% | -4.0% (-8.9 to +0.4) | 47% (42 to 51) |
+| Apr 2022 to Apr 2024, futures | 2.54% | 2.45% | -7.5% (-15.0 to -0.9) | 45% (41 to 49) |
+| Apr 2024 to Dec 2026, spot | 3.35% | 3.20% | -9.6% (-18.7 to -1.6) | 48% (44 to 52) |
+| Apr 2024 to Dec 2026, futures | 3.13% | 3.06% | -4.4% (-10.4 to +0.9) | 50% (46 to 54) |
+
+| Question | Answer |
+|---|---|
+| Same number as the paper? | No: 0.20 (spot) and 0.27 (futures) points away, with 0.15 allowed |
+| Better than no change? | No, in neither period |
+| Right direction? | No, in neither period |
+| Trade to test? | None. The design asked for both marks in both periods first, so there is no backtest and no P&L chart |
+
+**Why 2.27% sounds better than it is.** Oil moved about 2% a day, so repeating the last price already gives 2.43% to 2.45% and a 98.5% correlation with the actual price. Shifting the assumed start and end days within April moves this between 2.34% and 2.47%.
+To reach 2.2743% a model must remove 12% to 14% of the squared error of that guess. Nothing here removed any in that period: not other lags (1, 5, 15, 20), one model fitted on all days, or a linear regression.
+
+**The search saw it too.** On the training years the best of the 60 choices had an average fold error of $1.82 on futures and $1.79 on spot, against $1.76 and $1.77 for no change. A check against no change would have stopped the method before the test.
+
+**The April 2020 crash is not the reason** (after the fact, `tables/study_gpr_explain.csv`). Leaving out the 11 training rows it touches gives 2.47% on spot and 2.51% on futures, still worse than no change.
+It does make single fits fragile: one spot model fitted on all days reached 6.7%.
+
+**We cannot say how the paper got 2.27%.** It may use another price series, other days or other settings; the full text would tell. Its public abstract gives no comparison with no change. The authors' corn paper does, and there the
+no-change row looks wrong, as read through a summary tool: a mean absolute error (0.1981) above the RMSE (0.1579), which is impossible, and a relative RMSE of 2.64% where public front-month corn prices from Yahoo give 1.93%. Their model's 1.85% is close to that.
+
+**Checks.** The first run was wrong and was thrown away; the design file says what happened. Fits now give the same likelihood as scikit-learn at the same settings, and the same forecasts to 9 decimals. No change on Yahoo's prices is 2.45%, the same as on ours.
+
+To rerun: `python -m perps.study_gpr paper` (about 45 minutes), then `later`, `explain` and `charts`.

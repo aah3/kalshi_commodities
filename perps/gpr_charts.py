@@ -16,7 +16,7 @@ ROWS = [("paper", "spot", "Spot\nApr 2022 to Apr 2024"), ("paper", "futures", "F
         ("later", "spot", "Spot\nApr 2024 to Dec 2026"), ("later", "futures", "Futures\nApr 2024 to Dec 2026")]
 
 
-def draw(headline: str = "The paper's recipe against repeating yesterday's price") -> None:
+def draw(headline: str = "The paper's recipe never beats repeating yesterday's price") -> None:
     tables = {w: pd.read_csv(config.REPORT_DIR / "tables" / f"study_gpr_{w}.csv") for w in ("paper", "later")}
     rows = [tables[w][(tables[w]["series"] == s) & (tables[w]["forecast"] == "GPR") & (tables[w]["lags"] == 10)].iloc[0]
             for w, s, _ in ROWS]
@@ -36,7 +36,7 @@ def draw(headline: str = "The paper's recipe against repeating yesterday's price
             ax.annotate(f"{100 * r[point]:.1f}%", (100 * r[point], y), xytext=(0, 9), textcoords="offset points",
                         ha="center", fontsize=9, color=INK)
     low, high = errors.get_xlim()
-    errors.set_xlim(low - 0.05, high + 0.2 * (high - low))
+    errors.set_xlim(min(low, CLAIMED) - 0.05, high + 0.2 * (high - low))
     errors.plot([CLAIMED] * 2, [-0.45, 1.45], color=INK, lw=1.5, ls=(0, (4, 3)), label="Paper's claim, 2.27%")
     removed.axvline(0, color=INK, lw=1)
     direction.axvline(50, color=INK, lw=1)
