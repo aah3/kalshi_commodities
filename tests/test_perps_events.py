@@ -141,3 +141,15 @@ def test_fading_mirrors_following(monkeypatch):
     test = sf.make("B-scheduled-energy", "check")
     assert list(test.signals["side"]) == [-1.0, 1.0]
     assert list(test.ordinary()["move"]) == [-5.0, 3.0]
+
+
+def test_own_trades_are_those_crude_did_not_make():
+    from perps.strategy_fade_products import RBOB, WTI, own_trades
+
+    def trades(market, rows):
+        return pd.DataFrame([{"market": market, "opened": pd.Timestamp(a, tz="UTC"), "closed": pd.Timestamp(b, tz="UTC"),
+                              "side": s} for a, b, s in rows])
+
+    crude = trades(WTI, [("2024-01-02", "2024-01-09", 1)])
+    products = trades(RBOB, [("2024-01-03", "2024-01-10", 1), ("2024-01-03", "2024-01-10", -1), ("2024-01-09", "2024-01-16", 1)])
+    assert list(own_trades(products, crude)["own"]) == [False, True, True]
