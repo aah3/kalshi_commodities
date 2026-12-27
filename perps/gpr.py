@@ -14,9 +14,14 @@ KERNELS = ("exponential", "squared exponential", "matern 3/2", "matern 5/2", "ra
 BASES = ("none", "constant", "linear", "quadratic")
 CONFIGS = [dict(zip(("kernel", "own_scales", "basis", "standardize"), c, strict=True))
            for c in product(KERNELS, (False, True), BASES, (False, True))]
+# With a length scale for each input, standardizing changes nothing: the scales absorb it.
+DISTINCT = [c for c in CONFIGS if c["standardize"] or not c["own_scales"]]
 BLOCKS = 11  # ten folds, each trained on every block before the one it is judged on
-STEPS = 40  # most optimizer steps for one fit
+FIRST_STEPS = 12  # from every starting point; only the best one goes on
+STEPS = 100  # most optimizer steps for the best one
 NOISE_FLOOR = 0.01  # share of the spread of prices, MATLAB's own floor
+TALLEST = 100  # times the spread of prices; higher only adds rounding error
+SCALES = (1e-2, 1e4)  # length scales allowed, times the spread of the input
 
 
 def lagged(price: np.ndarray, lags: int) -> tuple[np.ndarray, np.ndarray]:
@@ -66,6 +71,7 @@ class Model:
     beta: np.ndarray
     center: np.ndarray
     spread: np.ndarray
+    likelihood: float = np.nan  # log
 
     def predict(self, x: np.ndarray) -> np.ndarray:
         z = (x - self.center) / self.spread
@@ -84,7 +90,6 @@ def fit(x: np.ndarray, y: np.ndarray, config: dict, start: np.ndarray | None = N
     h, kind, n = basis(z, config["basis"]), config["kernel"], z.shape[1] if config["own_scales"] else 1
     rational = kind == "rational quadratic"
     apart = squared_distance(z, z) if n == 1 else None
-    floor = np.log(NOISE_FLOOR * y.std())
 
     def solve(theta):
         scale, height, noise = np.exp(theta[:n]), np.exp(2 * theta[n]), np.exp(2 * theta[n + 1])
@@ -93,7 +98,7 @@ def fit(x: np.ndarray, y: np.ndarray, config: dict, start: np.ndarray | None = N
         r2 = apart / scale[0]**2 if n == 1 else squared_distance(scaled, scaled)
         unit, slope = shape(kind, r2, power)
         full = height * unit
-        full[np.diag_indices_from(full)] += noise + 1e-10 * height
+        full[np.diag_indices_from(full)] += noise
         low = cholesky(full, lower=True, overwrite_a=True, check_finite=False)
         beta = np.zeros(0)
         if h.shape[1]:
@@ -114,29 +119,39 @@ def fit(x: np.ndarray, y: np.ndarray, config: dict, start: np.ndarray | None = N
         w[np.diag_indices_from(w)] /= 2
         w -= np.outer(alpha, alpha)
         grad = np.empty_like(theta)
-        weight = w * slope * height
+        weight = np.multiply(w, slope, out=slope if slope is not unit else None)
+        weight *= height
         if n == 1:
-            grad[0] = 0.5 * (weight * r2).sum()
+            grad[0] = 0.5 * np.vdot(weight, r2)
         else:  # sum of weight * (difference in one column) squared, without building it
             total = weight.sum(1)
             grad[:n] = total @ scaled**2 - np.einsum("ij,ij->j", scaled, weight @ scaled)
-        grad[n] = (w * unit).sum() * height
+        grad[n] = np.vdot(w, unit) * height
         grad[n + 1] = np.trace(w) * noise
         if rational:
             base = 1 + r2 / (2 * power)
             grad[n + 2] = 0.5 * height * (w * unit * power * (r2 / (2 * power * base) - np.log(base))).sum()
         return value, grad
 
-    if start is None:
-        size = np.log(y.std() / np.sqrt(2))
-        first = np.log(z.std(0)) if n > 1 else [np.log(z.std(0).mean())]
-        start = np.r_[first, size, size, [0.0] if rational else []]
-    start = start.copy()
-    start[n + 1] = max(start[n + 1], floor)
-    limits = [(-7, 14)] * n + [(-7, 14), (floor, 14)] + ([(-5, 8)] if rational else [])
-    best = minimize(loss, start, jac=True, method="L-BFGS-B", bounds=limits, options={"maxiter": STEPS}).x
+    width = np.log(z.std(0)) if n > 1 else np.log([z.std(0).mean()])
+    size, tail = np.log(y.std()), [0.0] if rational else []
+    # MATLAB's start (half signal, half noise), one near "same as yesterday", and the last fold's answer if given.
+    starts = [np.r_[width, size - np.log(2) / 2, size - np.log(2) / 2, tail],
+              np.r_[width + np.log(10), size + np.log(3), size + np.log(0.1), tail]] + ([] if start is None else [start])
+    limits = [(w + np.log(SCALES[0]), w + np.log(SCALES[1])) for w in width]
+    limits += [(size + np.log(1e-2), size + np.log(TALLEST)), (size + np.log(NOISE_FLOOR), size + np.log(10))]
+    limits += [(-5, 8)] if rational else []
+    low, high = np.array(limits).T
+
+    def climb(at, steps):
+        return minimize(loss, np.clip(at, low, high), jac=True, method="L-BFGS-B", bounds=limits,
+                        options={"maxiter": steps, "ftol": 1e-6})
+
+    first = min((climb(t, FIRST_STEPS) for t in starts), key=lambda r: r.fun)
+    final = climb(first.x, STEPS)
+    best = final.x
     _, beta, _, alpha, *_ = solve(best)
-    return Model(config, best, z, alpha, beta, center, spread)
+    return Model(config, best, z, alpha, beta, center, spread, -final.fun - len(y) / 2 * np.log(2 * np.pi))
 
 
 def forward_folds(x: np.ndarray, y: np.ndarray, config: dict) -> tuple[float, list[Model]]:

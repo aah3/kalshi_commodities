@@ -22,7 +22,7 @@ def test_slope_of_the_likelihood_is_right(kernel, own, monkeypatch):
 
     def grab(fun, start, **kwargs):
         seen["fun"] = fun
-        return type("Best", (), {"x": start})
+        return type("Best", (), {"x": start, "fun": 0.0})
 
     monkeypatch.setattr(gpr, "minimize", grab)
     x, y = gpr.lagged(walk(60), 3)
@@ -40,6 +40,25 @@ def test_matches_the_textbook_formula():
         return height**2 * np.exp(-((a[:, None] - b[None])**2).sum(2) / (2 * scale**2))
     by_hand = k(x[:5] + 0.3, x) @ np.linalg.solve(k(x, x) + noise**2 * np.eye(len(y)), y)
     assert m.predict(x[:5] + 0.3) == pytest.approx(by_hand, rel=1e-4)
+
+
+def test_standardizing_changes_nothing_with_a_scale_for_each_input():
+    x, y = gpr.lagged(walk(120), 3)
+    base = {"kernel": "matern 5/2", "own_scales": True, "basis": "linear"}
+    a, b = (gpr.fit(x, y, base | {"standardize": s}) for s in (False, True))
+    assert a.likelihood == pytest.approx(b.likelihood, abs=0.01)
+    assert a.predict(x) == pytest.approx(b.predict(x), abs=0.02)
+
+
+def test_noise_is_not_hidden_in_the_kernel():
+    """The first version added a share of the kernel's height to the noise, which drowned it."""
+    x, y = gpr.lagged(walk(150), 2)
+    m = gpr.fit(x, y, {"kernel": "matern 5/2", "own_scales": False, "basis": "none", "standardize": False})
+    scale, height, noise = np.exp(m.theta)
+    r = np.sqrt(5) * np.sqrt(((x[:, None] - x[None])**2).sum(2)) / scale
+    k = height**2 * (1 + r + r**2 / 3) * np.exp(-r) + noise**2 * np.eye(len(y))
+    by_hand = -0.5 * y @ np.linalg.solve(k, y) - 0.5 * np.linalg.slogdet(k)[1] - len(y) / 2 * np.log(2 * np.pi)
+    assert m.likelihood == pytest.approx(by_hand, rel=1e-6)
 
 
 def test_finds_a_pattern_that_is_there():

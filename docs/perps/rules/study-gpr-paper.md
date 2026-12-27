@@ -55,3 +55,13 @@ If not, there is no trade to test, and no P&L chart, because nothing says when t
 - Without the full text this is a replication of the recipe, not of the authors' files.
 - 2024 to 2026 has been used by earlier strategies in this project. Prices only enter here as a forecast to score, but a pass would still be a lead that needs data after 24 December 2026.
 - No other kernel, lag, input or period will be tried to rescue the result.
+
+## Changes after the first run, 2026-12-27
+
+- **The first run was thrown away.** It showed 2.51% on futures and 2.47% on spot, worse than no change. A check against scikit-learn then showed the fits were wrong: a small number added
+  for stability grew with the kernel and swamped the noise, and a fit could stop at a poor answer. This was judged by the likelihood of the fits, not by forecast error.
+- **The fix:** that number is gone, length scales and height have limits, and every fit tries two or three starting points and keeps the most likely. Likelihood and forecasts now equal scikit-learn's at the same settings.
+- **80 choices became 60.** With one length scale per lag, standardizing does nothing, so 20 were duplicates.
+- **Question 4 reuses the choices picked for question 1**, refitted on the longer history, instead of searching again. This saves over an hour and was decided before any correct result, or any result for the later period, was seen.
+
+The questions, marks, prices, periods and lags are unchanged.

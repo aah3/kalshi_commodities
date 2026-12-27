@@ -25,6 +25,7 @@ from perps import carry, config, gpr, load
 from perps.stats import count_weeks, few_weeks_range
 
 TABLES = config.REPORT_DIR / "tables"
+SEARCH = TABLES / "study_gpr_search.csv"
 LAGS = 10
 OTHER_LAGS = (1, 5, 15, 20)
 FIRST = "2014-04-11"
@@ -135,24 +136,33 @@ def verdicts(row: dict) -> dict:
             "direction": row["direction_low95"] > max(0.5, row["commoner_direction"])}
 
 
+def search(window: str, pool) -> pd.DataFrame:
+    """Average fold error of every distinct set of choices."""
+    jobs = [(name, window, c) for name in SERIES for c in gpr.DISTINCT]
+    found = []
+    for (name, _, c), score in zip(jobs, pool.map(_score, jobs, chunksize=1), strict=True):
+        found.append({"series": name, **c, "fold_rmse": score})
+        print(len(found), "of", len(jobs), name, *c.values(), round(score, 4), file=sys.stderr, flush=True)
+    found = pd.DataFrame(found)
+    found.round(5).to_csv(SEARCH, index=False)
+    return found
+
+
 def study(window: str) -> None:
     with ProcessPoolExecutor() as pool:
-        jobs = [(name, window, c) for name in SERIES for c in gpr.CONFIGS]
-        scores = []
-        for job, score in zip(jobs, pool.map(_score, jobs, chunksize=1), strict=True):
-            scores.append(score)
-            print(len(scores), "of", len(jobs), *job[2].values(), file=sys.stderr, flush=True)
-        search = pd.DataFrame([{"series": n, **c, "fold_rmse": s} for (n, _, c), s in zip(jobs, scores, strict=True)])
-        table, daily = [], []
+        found = search(window, pool) if window == "paper" else pd.read_csv(SEARCH)
+        table, daily, choices = [], [], {}
         for name in SERIES:
-            best = search[search["series"] == name].nsmallest(1, "fold_rmse").iloc[0]
-            choice = {k: best[k].item() if hasattr(best[k], "item") else best[k] for k in gpr.CONFIGS[0]}
-            lags = [LAGS, *OTHER_LAGS]
-            guesses = list(pool.map(_forecast, [(name, window, choice, n) for n in lags]))
+            best = found[found["series"] == name].nsmallest(1, "fold_rmse").iloc[0]
+            choices[name] = {k: best[k].item() if hasattr(best[k], "item") else best[k] for k in gpr.CONFIGS[0]}
+        lags = [LAGS, *OTHER_LAGS]
+        done = pool.map(_forecast, [(name, window, choices[name], n) for name in SERIES for n in lags])
+        for name, choice in choices.items():
+            guesses = [next(done) for _ in lags]
             x, y, new, out = split(name, window)
             row = {"series": name, "forecast": "GPR", "lags": LAGS, **choice, **compare(guesses[0], out)}
             table.append(row | verdicts(row))
-            table.append({"series": name, "forecast": "GPR refitted once on all training days", "lags": LAGS,
+            table.append({"series": name, "forecast": "GPR fitted once on all training days", "lags": LAGS,
                           **compare(gpr.fit(x, y["actual"].to_numpy(), choice).predict(new), out)})
             table.append({"series": name, "forecast": "Linear regression", "lags": LAGS,
                           **compare(regression(x, y["actual"].to_numpy(), new), out)})
@@ -160,7 +170,6 @@ def study(window: str) -> None:
                 table.append({"series": name, "forecast": "GPR", "lags": n, **compare(guess, split(name, window, n)[3])})
             daily.append(out.assign(series=name, forecast=guesses[0]))
     table = pd.DataFrame(table)
-    search.round(5).to_csv(TABLES / f"study_gpr_{window}_search.csv", index=False)
     table.round(5).to_csv(TABLES / f"study_gpr_{window}.csv", index=False)
     pd.concat(daily).round(4).to_csv(TABLES / f"study_gpr_{window}_days.csv", index_label="day")
     print(table.round(4).T.to_string())
