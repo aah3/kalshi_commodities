@@ -1,0 +1,386 @@
+pair,decided,ended,side,days,return,still_open,reading
+wti-brent,2017-03-27,2017-07-05,long first,100.0,-0.003,False,I wti-brent
+wti-brent,2021-03-11,2021-08-03,long first,145.0,-0.0024,False,I wti-brent
+wti-brent,2021-09-23,2021-10-04,long first,11.0,-0.0015,False,I wti-brent
+wti-brent,2021-10-05,2021-11-02,long first,28.0,0.0022,False,I wti-brent
+gold-silver,2008-08-15,2009-02-03,long second,172.0,-0.0175,False,I gold-silver
+gold-silver,2009-11-10,2010-05-04,long second,175.0,-0.0052,False,I gold-silver
+gold-silver,2012-10-08,2012-11-30,long second,53.0,0.0035,False,I gold-silver
+gold-silver,2013-08-15,2014-03-04,long first,201.0,0.007,False,I gold-silver
+gold-silver,2015-01-15,2015-03-09,long second,53.0,0.0054,False,I gold-silver
+gold-silver,2015-10-07,2015-10-15,long first,8.0,0.0018,False,I gold-silver
+gold-silver,2015-11-06,2016-01-05,long first,60.0,0.0018,False,I gold-silver
+gold-silver,2016-01-08,2016-07-12,long second,186.0,0.0064,False,I gold-silver
+wti-brent,2017-03-27,2017-07-05,long first,100.0,-0.003,False,I all five
+wti-brent,2021-03-11,2021-08-03,long first,145.0,-0.0024,False,I all five
+wti-brent,2021-09-23,2021-10-04,long first,11.0,-0.0015,False,I all five
+wti-brent,2021-10-05,2021-11-02,long first,28.0,0.0022,False,I all five
+gold-silver,2008-08-15,2009-02-03,long second,172.0,-0.0175,False,I all five
+gold-silver,2009-11-10,2010-05-04,long second,175.0,-0.0052,False,I all five
+gold-silver,2012-10-08,2012-11-30,long second,53.0,0.0035,False,I all five
+gold-silver,2013-08-15,2014-03-04,long first,201.0,0.007,False,I all five
+gold-silver,2015-01-15,2015-03-09,long second,53.0,0.0054,False,I all five
+gold-silver,2015-10-07,2015-10-15,long first,8.0,0.0018,False,I all five
+gold-silver,2015-11-06,2016-01-05,long first,60.0,0.0018,False,I all five
+gold-silver,2016-01-08,2016-07-12,long second,186.0,0.0064,False,I all five
+gasoline-wti,2014-06-19,2014-07-17,long second,28.0,0.0052,False,I all five
+gasoline-wti,2014-09-12,2014-10-02,long first,20.0,-0.0026,False,I all five
+gasoline-wti,2016-07-07,2016-09-16,long first,71.0,0.0131,False,I all five
+gasoline-wti,2016-11-01,2017-01-04,long second,64.0,-0.0085,False,I all five
+gasoline-wti,2020-05-07,2020-11-03,long second,180.0,0.0096,False,I all five
+diesel-wti,2012-06-01,2012-07-20,long first,49.0,0.009,False,I all five
+diesel-wti,2014-06-04,2014-06-18,long first,14.0,0.0041,False,I all five
+diesel-wti,2014-07-08,2015-01-05,long first,181.0,-0.0416,False,I all five
+diesel-wti,2020-04-20,2020-05-04,long second,14.0,0.0251,False,I all five
+diesel-wti,2020-05-06,2020-10-02,long first,149.0,-0.0178,False,I all five
+diesel-wti,2022-03-02,2022-09-02,long second,184.0,-0.0892,False,I all five
+diesel-wti,2023-05-03,2023-07-24,long first,82.0,0.0206,False,I all five
+diesel-wti,2023-08-25,2023-10-03,long second,39.0,0.001,False,I all five
+btc-eth,2022-05-10,2022-06-01,long first,22.0,0.0133,False,I all five
+btc-eth,2022-07-02,2022-11-02,long first,123.0,-0.0299,False,I all five
+btc-eth,2023-09-11,2023-12-31,long second,111.0,-0.0218,True,I all five
+wti-brent,2011-12-01,2012-02-07,long second,68.0,0.0308,False,U wti-brent
+wti-brent,2012-03-01,2012-07-03,long first,124.0,-0.0027,False,U wti-brent
+wti-brent,2012-07-18,2013-01-03,long first,169.0,-0.0304,False,U wti-brent
+wti-brent,2013-01-04,2013-02-08,long second,35.0,0.0116,False,U wti-brent
+wti-brent,2013-02-08,2013-03-04,long first,24.0,-0.0031,False,U wti-brent
+wti-brent,2013-03-05,2013-03-11,long first,6.0,0.0016,False,U wti-brent
+wti-brent,2013-03-11,2013-09-05,long second,178.0,-0.0405,False,U wti-brent
+wti-brent,2013-09-09,2013-10-02,long second,23.0,0.0033,False,U wti-brent
+wti-brent,2013-10-09,2014-02-27,long first,141.0,-0.0111,False,U wti-brent
+wti-brent,2014-02-27,2015-02-09,long second,347.0,-0.0113,False,U wti-brent
+wti-brent,2015-02-12,2015-06-02,long first,110.0,0.0104,False,U wti-brent
+wti-brent,2015-06-02,2015-07-03,long second,31.0,0.0035,False,U wti-brent
+wti-brent,2015-07-08,2015-09-17,long first,71.0,0.0261,False,U wti-brent
+wti-brent,2015-09-17,2015-09-24,long second,7.0,0.0012,False,U wti-brent
+wti-brent,2015-09-30,2015-10-02,long first,2.0,0.0006,False,U wti-brent
+wti-brent,2015-10-02,2015-10-26,long second,24.0,0.0018,False,U wti-brent
+wti-brent,2015-10-26,2015-11-03,long first,8.0,0.0021,False,U wti-brent
+wti-brent,2015-11-04,2015-11-23,long second,19.0,0.0022,False,U wti-brent
+wti-brent,2015-11-23,2015-12-09,long first,16.0,0.0021,False,U wti-brent
+wti-brent,2015-12-11,2016-02-02,long second,53.0,0.0446,False,U wti-brent
+wti-brent,2016-02-02,2016-11-01,long first,273.0,-0.0209,False,U wti-brent
+wti-brent,2016-11-01,2017-01-04,long second,64.0,0.0067,False,U wti-brent
+wti-brent,2017-01-18,2017-01-24,long second,6.0,-0.0001,False,U wti-brent
+wti-brent,2017-01-27,2017-02-02,long second,6.0,0.0,False,U wti-brent
+wti-brent,2017-02-16,2017-03-22,long second,34.0,0.0022,False,U wti-brent
+wti-brent,2017-03-27,2017-04-19,long first,23.0,0.0006,False,U wti-brent
+wti-brent,2017-04-25,2017-05-30,long first,35.0,-0.0001,False,U wti-brent
+wti-brent,2017-06-01,2017-08-17,long second,77.0,0.0023,False,U wti-brent
+wti-brent,2017-08-17,2018-01-29,long first,165.0,-0.0097,False,U wti-brent
+wti-brent,2018-02-01,2018-03-22,long second,49.0,0.0014,False,U wti-brent
+wti-brent,2018-03-28,2019-02-01,long first,310.0,-0.018,False,U wti-brent
+wti-brent,2019-02-01,2019-02-05,long second,4.0,0.0005,False,U wti-brent
+wti-brent,2019-02-14,2019-03-15,long first,29.0,0.0031,False,U wti-brent
+wti-brent,2019-03-20,2019-05-03,long second,44.0,0.0092,False,U wti-brent
+wti-brent,2019-05-08,2019-05-15,long second,7.0,0.001,False,U wti-brent
+wti-brent,2019-05-28,2019-06-21,long first,24.0,0.0031,False,U wti-brent
+wti-brent,2019-07-01,2019-08-05,long first,35.0,0.0011,False,U wti-brent
+wti-brent,2019-08-05,2019-11-04,long second,91.0,0.0106,False,U wti-brent
+wti-brent,2019-11-29,2019-12-03,long first,4.0,0.0002,False,U wti-brent
+wti-brent,2019-12-03,2019-12-23,long second,20.0,0.001,False,U wti-brent
+wti-brent,2019-12-24,2020-02-06,long first,44.0,-0.0048,False,U wti-brent
+wti-brent,2020-02-06,2020-02-14,long second,8.0,0.0012,False,U wti-brent
+wti-brent,2020-02-14,2020-02-26,long first,12.0,0.0042,False,U wti-brent
+wti-brent,2020-02-26,2020-04-20,long second,54.0,0.079,False,U wti-brent
+wti-brent,2020-04-20,2020-05-01,long first,11.0,0.0391,False,U wti-brent
+wti-brent,2020-05-01,2020-07-13,long second,73.0,-0.0731,False,U wti-brent
+wti-brent,2020-08-03,2020-09-09,long first,37.0,-0.0016,False,U wti-brent
+wti-brent,2020-10-01,2020-10-02,long first,1.0,-0.0001,False,U wti-brent
+wti-brent,2020-10-02,2020-10-06,long second,4.0,-0.0,False,U wti-brent
+wti-brent,2020-10-06,2020-10-27,long first,21.0,0.0002,False,U wti-brent
+wti-brent,2020-10-28,2020-11-11,long second,14.0,-0.0026,False,U wti-brent
+wti-brent,2020-11-11,2021-07-08,long first,239.0,-0.0033,False,U wti-brent
+wti-brent,2021-07-19,2021-07-23,long second,4.0,-0.0006,False,U wti-brent
+wti-brent,2021-07-26,2022-01-26,long first,184.0,-0.0042,False,U wti-brent
+wti-brent,2022-02-01,2022-02-25,long second,24.0,0.0051,False,U wti-brent
+wti-brent,2022-03-03,2022-07-08,long first,127.0,-0.0033,False,U wti-brent
+wti-brent,2022-07-11,2022-12-19,long first,161.0,-0.0199,False,U wti-brent
+wti-brent,2022-12-19,2023-02-02,long second,45.0,0.0093,False,U wti-brent
+wti-brent,2023-02-09,2023-10-27,long second,260.0,-0.0156,False,U wti-brent
+wti-brent,2023-11-01,2023-12-29,long first,58.0,-0.0061,True,U wti-brent
+gold-silver,2007-10-01,2008-02-14,long second,136.0,0.0238,False,U gold-silver
+gold-silver,2008-02-26,2008-09-09,long first,196.0,0.0771,False,U gold-silver
+gold-silver,2008-09-09,2009-01-13,long second,126.0,-0.0203,False,U gold-silver
+gold-silver,2009-02-02,2009-07-13,long first,161.0,-0.0105,False,U gold-silver
+gold-silver,2009-08-03,2009-08-06,long second,3.0,0.0024,False,U gold-silver
+gold-silver,2009-08-12,2009-10-28,long first,77.0,-0.0053,False,U gold-silver
+gold-silver,2009-11-02,2010-03-15,long second,133.0,0.0132,False,U gold-silver
+gold-silver,2010-04-01,2010-04-09,long first,8.0,0.0004,False,U gold-silver
+gold-silver,2010-04-27,2010-05-04,long second,7.0,0.001,False,U gold-silver
+gold-silver,2010-05-05,2010-07-09,long second,65.0,0.0088,False,U gold-silver
+gold-silver,2010-07-19,2010-08-20,long first,32.0,0.0087,False,U gold-silver
+gold-silver,2010-09-02,2011-07-05,long first,306.0,-0.2084,False,U gold-silver
+gold-silver,2011-07-11,2012-04-04,long second,268.0,-0.0631,False,U gold-silver
+gold-silver,2012-04-10,2012-05-02,long second,22.0,-0.0027,False,U gold-silver
+gold-silver,2012-05-09,2012-06-04,long first,26.0,0.0037,False,U gold-silver
+gold-silver,2012-06-04,2012-06-07,long second,3.0,0.0032,False,U gold-silver
+gold-silver,2012-07-02,2013-04-02,long first,274.0,-0.0105,False,U gold-silver
+gold-silver,2013-04-12,2013-04-23,long first,11.0,0.0064,False,U gold-silver
+gold-silver,2013-04-24,2013-06-28,long second,65.0,-0.0061,False,U gold-silver
+gold-silver,2013-06-28,2013-07-02,long first,4.0,0.0009,False,U gold-silver
+gold-silver,2013-07-08,2013-08-15,long second,38.0,0.0165,False,U gold-silver
+gold-silver,2013-08-15,2014-02-03,long first,172.0,0.0308,False,U gold-silver
+gold-silver,2014-02-03,2014-02-05,long second,2.0,0.0025,False,U gold-silver
+gold-silver,2014-02-05,2014-02-27,long first,22.0,0.0009,False,U gold-silver
+gold-silver,2014-03-03,2014-06-05,long second,94.0,-0.0167,False,U gold-silver
+gold-silver,2014-06-09,2014-10-02,long first,115.0,0.0207,False,U gold-silver
+gold-silver,2014-10-06,2014-10-09,long first,3.0,0.0008,False,U gold-silver
+gold-silver,2014-10-09,2015-01-05,long second,88.0,-0.0105,False,U gold-silver
+gold-silver,2015-02-02,2015-06-10,long first,128.0,0.0054,False,U gold-silver
+gold-silver,2015-06-10,2015-07-22,long second,42.0,0.0004,False,U gold-silver
+gold-silver,2015-07-22,2015-08-04,long first,13.0,0.0005,False,U gold-silver
+gold-silver,2015-08-10,2015-08-24,long first,14.0,0.0162,False,U gold-silver
+gold-silver,2015-08-24,2015-09-10,long second,17.0,0.0099,False,U gold-silver
+gold-silver,2015-10-01,2016-01-05,long first,96.0,0.0161,False,U gold-silver
+gold-silver,2016-01-06,2016-06-24,long second,170.0,0.0082,False,U gold-silver
+gold-silver,2016-06-30,2016-09-02,long first,64.0,0.0045,False,U gold-silver
+gold-silver,2016-09-02,2016-10-04,long first,32.0,0.0043,False,U gold-silver
+gold-silver,2016-10-19,2016-11-11,long second,23.0,0.0103,False,U gold-silver
+gold-silver,2016-11-17,2016-12-05,long second,18.0,0.0062,False,U gold-silver
+gold-silver,2016-12-05,2017-01-17,long first,43.0,0.003,False,U gold-silver
+gold-silver,2017-01-23,2017-02-02,long second,10.0,0.0018,False,U gold-silver
+gold-silver,2017-02-06,2017-10-27,long second,263.0,-0.0186,False,U gold-silver
+gold-silver,2017-11-01,2017-11-10,long first,9.0,0.0008,False,U gold-silver
+gold-silver,2017-11-24,2018-04-20,long second,147.0,-0.0063,False,U gold-silver
+gold-silver,2018-05-01,2018-09-06,long first,128.0,0.0261,False,U gold-silver
+gold-silver,2018-09-27,2018-10-03,long first,6.0,-0.0014,False,U gold-silver
+gold-silver,2018-10-10,2019-10-14,long second,369.0,-0.003,False,U gold-silver
+gold-silver,2019-11-01,2019-11-11,long first,10.0,0.0031,False,U gold-silver
+gold-silver,2019-12-02,2019-12-05,long first,3.0,0.0013,False,U gold-silver
+gold-silver,2020-01-02,2020-06-04,long second,154.0,-0.0745,False,U gold-silver
+gold-silver,2020-06-22,2020-07-02,long second,10.0,-0.0005,False,U gold-silver
+gold-silver,2020-07-13,2021-05-11,long first,302.0,-0.1499,False,U gold-silver
+gold-silver,2021-05-18,2022-07-20,long second,428.0,-0.0374,False,U gold-silver
+gold-silver,2022-07-20,2023-01-20,long first,184.0,-0.0424,False,U gold-silver
+gold-silver,2023-02-01,2023-06-05,long second,124.0,0.0411,False,U gold-silver
+gold-silver,2023-06-08,2023-10-13,long first,127.0,0.0236,False,U gold-silver
+gold-silver,2023-10-19,2023-12-29,long second,71.0,-0.0053,True,U gold-silver
+wti-brent,2011-12-01,2012-02-07,long second,68.0,0.0308,False,U all five
+wti-brent,2012-03-01,2012-07-03,long first,124.0,-0.0027,False,U all five
+wti-brent,2012-07-18,2013-01-03,long first,169.0,-0.0304,False,U all five
+wti-brent,2013-01-04,2013-02-08,long second,35.0,0.0116,False,U all five
+wti-brent,2013-02-08,2013-03-04,long first,24.0,-0.0031,False,U all five
+wti-brent,2013-03-05,2013-03-11,long first,6.0,0.0016,False,U all five
+wti-brent,2013-03-11,2013-09-05,long second,178.0,-0.0405,False,U all five
+wti-brent,2013-09-09,2013-10-02,long second,23.0,0.0033,False,U all five
+wti-brent,2013-10-09,2014-02-27,long first,141.0,-0.0111,False,U all five
+wti-brent,2014-02-27,2015-02-09,long second,347.0,-0.0113,False,U all five
+wti-brent,2015-02-12,2015-06-02,long first,110.0,0.0104,False,U all five
+wti-brent,2015-06-02,2015-07-03,long second,31.0,0.0035,False,U all five
+wti-brent,2015-07-08,2015-09-17,long first,71.0,0.0261,False,U all five
+wti-brent,2015-09-17,2015-09-24,long second,7.0,0.0012,False,U all five
+wti-brent,2015-09-30,2015-10-02,long first,2.0,0.0006,False,U all five
+wti-brent,2015-10-02,2015-10-26,long second,24.0,0.0018,False,U all five
+wti-brent,2015-10-26,2015-11-03,long first,8.0,0.0021,False,U all five
+wti-brent,2015-11-04,2015-11-23,long second,19.0,0.0022,False,U all five
+wti-brent,2015-11-23,2015-12-09,long first,16.0,0.0021,False,U all five
+wti-brent,2015-12-11,2016-02-02,long second,53.0,0.0446,False,U all five
+wti-brent,2016-02-02,2016-11-01,long first,273.0,-0.0209,False,U all five
+wti-brent,2016-11-01,2017-01-04,long second,64.0,0.0067,False,U all five
+wti-brent,2017-01-18,2017-01-24,long second,6.0,-0.0001,False,U all five
+wti-brent,2017-01-27,2017-02-02,long second,6.0,0.0,False,U all five
+wti-brent,2017-02-16,2017-03-22,long second,34.0,0.0022,False,U all five
+wti-brent,2017-03-27,2017-04-19,long first,23.0,0.0006,False,U all five
+wti-brent,2017-04-25,2017-05-30,long first,35.0,-0.0001,False,U all five
+wti-brent,2017-06-01,2017-08-17,long second,77.0,0.0023,False,U all five
+wti-brent,2017-08-17,2018-01-29,long first,165.0,-0.0097,False,U all five
+wti-brent,2018-02-01,2018-03-22,long second,49.0,0.0014,False,U all five
+wti-brent,2018-03-28,2019-02-01,long first,310.0,-0.018,False,U all five
+wti-brent,2019-02-01,2019-02-05,long second,4.0,0.0005,False,U all five
+wti-brent,2019-02-14,2019-03-15,long first,29.0,0.0031,False,U all five
+wti-brent,2019-03-20,2019-05-03,long second,44.0,0.0092,False,U all five
+wti-brent,2019-05-08,2019-05-15,long second,7.0,0.001,False,U all five
+wti-brent,2019-05-28,2019-06-21,long first,24.0,0.0031,False,U all five
+wti-brent,2019-07-01,2019-08-05,long first,35.0,0.0011,False,U all five
+wti-brent,2019-08-05,2019-11-04,long second,91.0,0.0106,False,U all five
+wti-brent,2019-11-29,2019-12-03,long first,4.0,0.0002,False,U all five
+wti-brent,2019-12-03,2019-12-23,long second,20.0,0.001,False,U all five
+wti-brent,2019-12-24,2020-02-06,long first,44.0,-0.0048,False,U all five
+wti-brent,2020-02-06,2020-02-14,long second,8.0,0.0012,False,U all five
+wti-brent,2020-02-14,2020-02-26,long first,12.0,0.0042,False,U all five
+wti-brent,2020-02-26,2020-04-20,long second,54.0,0.079,False,U all five
+wti-brent,2020-04-20,2020-05-01,long first,11.0,0.0391,False,U all five
+wti-brent,2020-05-01,2020-07-13,long second,73.0,-0.0731,False,U all five
+wti-brent,2020-08-03,2020-09-09,long first,37.0,-0.0016,False,U all five
+wti-brent,2020-10-01,2020-10-02,long first,1.0,-0.0001,False,U all five
+wti-brent,2020-10-02,2020-10-06,long second,4.0,-0.0,False,U all five
+wti-brent,2020-10-06,2020-10-27,long first,21.0,0.0002,False,U all five
+wti-brent,2020-10-28,2020-11-11,long second,14.0,-0.0026,False,U all five
+wti-brent,2020-11-11,2021-07-08,long first,239.0,-0.0033,False,U all five
+wti-brent,2021-07-19,2021-07-23,long second,4.0,-0.0006,False,U all five
+wti-brent,2021-07-26,2022-01-26,long first,184.0,-0.0042,False,U all five
+wti-brent,2022-02-01,2022-02-25,long second,24.0,0.0051,False,U all five
+wti-brent,2022-03-03,2022-07-08,long first,127.0,-0.0033,False,U all five
+wti-brent,2022-07-11,2022-12-19,long first,161.0,-0.0199,False,U all five
+wti-brent,2022-12-19,2023-02-02,long second,45.0,0.0093,False,U all five
+wti-brent,2023-02-09,2023-10-27,long second,260.0,-0.0156,False,U all five
+wti-brent,2023-11-01,2023-12-29,long first,58.0,-0.0061,True,U all five
+gold-silver,2007-10-01,2008-02-14,long second,136.0,0.0238,False,U all five
+gold-silver,2008-02-26,2008-09-09,long first,196.0,0.0771,False,U all five
+gold-silver,2008-09-09,2009-01-13,long second,126.0,-0.0203,False,U all five
+gold-silver,2009-02-02,2009-07-13,long first,161.0,-0.0105,False,U all five
+gold-silver,2009-08-03,2009-08-06,long second,3.0,0.0024,False,U all five
+gold-silver,2009-08-12,2009-10-28,long first,77.0,-0.0053,False,U all five
+gold-silver,2009-11-02,2010-03-15,long second,133.0,0.0132,False,U all five
+gold-silver,2010-04-01,2010-04-09,long first,8.0,0.0004,False,U all five
+gold-silver,2010-04-27,2010-05-04,long second,7.0,0.001,False,U all five
+gold-silver,2010-05-05,2010-07-09,long second,65.0,0.0088,False,U all five
+gold-silver,2010-07-19,2010-08-20,long first,32.0,0.0087,False,U all five
+gold-silver,2010-09-02,2011-07-05,long first,306.0,-0.2084,False,U all five
+gold-silver,2011-07-11,2012-04-04,long second,268.0,-0.0631,False,U all five
+gold-silver,2012-04-10,2012-05-02,long second,22.0,-0.0027,False,U all five
+gold-silver,2012-05-09,2012-06-04,long first,26.0,0.0037,False,U all five
+gold-silver,2012-06-04,2012-06-07,long second,3.0,0.0032,False,U all five
+gold-silver,2012-07-02,2013-04-02,long first,274.0,-0.0105,False,U all five
+gold-silver,2013-04-12,2013-04-23,long first,11.0,0.0064,False,U all five
+gold-silver,2013-04-24,2013-06-28,long second,65.0,-0.0061,False,U all five
+gold-silver,2013-06-28,2013-07-02,long first,4.0,0.0009,False,U all five
+gold-silver,2013-07-08,2013-08-15,long second,38.0,0.0165,False,U all five
+gold-silver,2013-08-15,2014-02-03,long first,172.0,0.0308,False,U all five
+gold-silver,2014-02-03,2014-02-05,long second,2.0,0.0025,False,U all five
+gold-silver,2014-02-05,2014-02-27,long first,22.0,0.0009,False,U all five
+gold-silver,2014-03-03,2014-06-05,long second,94.0,-0.0167,False,U all five
+gold-silver,2014-06-09,2014-10-02,long first,115.0,0.0207,False,U all five
+gold-silver,2014-10-06,2014-10-09,long first,3.0,0.0008,False,U all five
+gold-silver,2014-10-09,2015-01-05,long second,88.0,-0.0105,False,U all five
+gold-silver,2015-02-02,2015-06-10,long first,128.0,0.0054,False,U all five
+gold-silver,2015-06-10,2015-07-22,long second,42.0,0.0004,False,U all five
+gold-silver,2015-07-22,2015-08-04,long first,13.0,0.0005,False,U all five
+gold-silver,2015-08-10,2015-08-24,long first,14.0,0.0162,False,U all five
+gold-silver,2015-08-24,2015-09-10,long second,17.0,0.0099,False,U all five
+gold-silver,2015-10-01,2016-01-05,long first,96.0,0.0161,False,U all five
+gold-silver,2016-01-06,2016-06-24,long second,170.0,0.0082,False,U all five
+gold-silver,2016-06-30,2016-09-02,long first,64.0,0.0045,False,U all five
+gold-silver,2016-09-02,2016-10-04,long first,32.0,0.0043,False,U all five
+gold-silver,2016-10-19,2016-11-11,long second,23.0,0.0103,False,U all five
+gold-silver,2016-11-17,2016-12-05,long second,18.0,0.0062,False,U all five
+gold-silver,2016-12-05,2017-01-17,long first,43.0,0.003,False,U all five
+gold-silver,2017-01-23,2017-02-02,long second,10.0,0.0018,False,U all five
+gold-silver,2017-02-06,2017-10-27,long second,263.0,-0.0186,False,U all five
+gold-silver,2017-11-01,2017-11-10,long first,9.0,0.0008,False,U all five
+gold-silver,2017-11-24,2018-04-20,long second,147.0,-0.0063,False,U all five
+gold-silver,2018-05-01,2018-09-06,long first,128.0,0.0261,False,U all five
+gold-silver,2018-09-27,2018-10-03,long first,6.0,-0.0014,False,U all five
+gold-silver,2018-10-10,2019-10-14,long second,369.0,-0.003,False,U all five
+gold-silver,2019-11-01,2019-11-11,long first,10.0,0.0031,False,U all five
+gold-silver,2019-12-02,2019-12-05,long first,3.0,0.0013,False,U all five
+gold-silver,2020-01-02,2020-06-04,long second,154.0,-0.0745,False,U all five
+gold-silver,2020-06-22,2020-07-02,long second,10.0,-0.0005,False,U all five
+gold-silver,2020-07-13,2021-05-11,long first,302.0,-0.1499,False,U all five
+gold-silver,2021-05-18,2022-07-20,long second,428.0,-0.0374,False,U all five
+gold-silver,2022-07-20,2023-01-20,long first,184.0,-0.0424,False,U all five
+gold-silver,2023-02-01,2023-06-05,long second,124.0,0.0411,False,U all five
+gold-silver,2023-06-08,2023-10-13,long first,127.0,0.0236,False,U all five
+gold-silver,2023-10-19,2023-12-29,long second,71.0,-0.0053,True,U all five
+gasoline-wti,2011-12-01,2012-01-30,long first,60.0,0.0245,False,U all five
+gasoline-wti,2012-02-01,2012-05-01,long second,90.0,0.0016,False,U all five
+gasoline-wti,2012-05-01,2012-07-11,long first,71.0,0.0127,False,U all five
+gasoline-wti,2012-08-01,2012-12-06,long second,127.0,-0.0476,False,U all five
+gasoline-wti,2013-01-02,2013-02-07,long first,36.0,0.0202,False,U all five
+gasoline-wti,2013-02-08,2013-03-26,long second,46.0,0.0097,False,U all five
+gasoline-wti,2013-03-27,2013-11-14,long first,232.0,-0.0368,False,U all five
+gasoline-wti,2013-11-14,2014-03-04,long second,110.0,0.0115,False,U all five
+gasoline-wti,2014-03-11,2014-04-02,long second,22.0,0.0063,False,U all five
+gasoline-wti,2014-04-21,2014-05-07,long second,16.0,0.0026,False,U all five
+gasoline-wti,2014-06-02,2014-08-05,long second,64.0,0.003,False,U all five
+gasoline-wti,2014-08-07,2014-09-03,long second,27.0,-0.0012,False,U all five
+gasoline-wti,2014-10-01,2014-11-04,long first,34.0,0.0016,False,U all five
+gasoline-wti,2014-12-03,2015-01-26,long first,54.0,0.0046,False,U all five
+gasoline-wti,2015-01-28,2015-05-12,long second,104.0,-0.0118,False,U all five
+gasoline-wti,2015-05-14,2015-10-13,long second,152.0,0.0075,False,U all five
+gasoline-wti,2015-10-13,2015-10-27,long first,14.0,0.0141,False,U all five
+gasoline-wti,2015-10-27,2016-03-04,long second,129.0,-0.0429,False,U all five
+gasoline-wti,2016-03-07,2016-03-30,long first,23.0,0.0026,False,U all five
+gasoline-wti,2016-04-01,2016-09-15,long first,167.0,-0.0286,False,U all five
+gasoline-wti,2016-10-03,2017-01-30,long second,119.0,0.0059,False,U all five
+gasoline-wti,2017-02-01,2017-07-05,long first,154.0,0.0157,False,U all five
+gasoline-wti,2017-07-06,2017-12-04,long second,151.0,-0.0609,False,U all five
+gasoline-wti,2017-12-04,2018-06-04,long first,182.0,-0.0134,False,U all five
+gasoline-wti,2018-06-04,2018-06-12,long second,8.0,0.0017,False,U all five
+gasoline-wti,2018-06-12,2018-12-26,long first,197.0,-0.022,False,U all five
+gasoline-wti,2019-01-02,2019-02-19,long first,48.0,-0.0098,False,U all five
+gasoline-wti,2019-03-01,2019-08-13,long second,165.0,-0.0263,False,U all five
+gasoline-wti,2019-09-03,2019-09-12,long first,9.0,0.0025,False,U all five
+gasoline-wti,2019-09-13,2020-03-03,long second,172.0,-0.0108,False,U all five
+gasoline-wti,2020-03-03,2020-04-17,long first,45.0,0.0417,False,U all five
+gasoline-wti,2020-04-17,2020-05-20,long second,33.0,0.1827,False,U all five
+gasoline-wti,2020-05-20,2020-08-25,long first,97.0,-0.0013,False,U all five
+gasoline-wti,2020-09-01,2020-12-02,long second,92.0,0.0059,False,U all five
+gasoline-wti,2020-12-30,2021-01-05,long second,6.0,-0.0002,False,U all five
+gasoline-wti,2021-02-01,2021-03-02,long first,29.0,0.0024,False,U all five
+gasoline-wti,2021-04-01,2021-04-15,long second,14.0,0.001,False,U all five
+gasoline-wti,2021-04-26,2021-12-10,long first,228.0,0.0006,False,U all five
+gasoline-wti,2021-12-20,2022-01-18,long second,29.0,0.005,False,U all five
+gasoline-wti,2022-01-18,2022-02-02,long first,15.0,0.0026,False,U all five
+gasoline-wti,2022-02-02,2022-07-19,long second,167.0,-0.0365,False,U all five
+gasoline-wti,2022-08-01,2022-08-10,long first,9.0,0.0021,False,U all five
+gasoline-wti,2022-08-10,2022-08-24,long second,14.0,0.0041,False,U all five
+gasoline-wti,2022-08-24,2022-09-22,long first,29.0,0.0038,False,U all five
+gasoline-wti,2022-09-22,2022-10-11,long second,19.0,0.0013,False,U all five
+gasoline-wti,2022-10-14,2023-04-19,long second,187.0,-0.0119,False,U all five
+gasoline-wti,2023-04-28,2023-05-22,long first,24.0,0.0046,False,U all five
+gasoline-wti,2023-05-22,2023-08-04,long second,74.0,0.0006,False,U all five
+gasoline-wti,2023-08-04,2023-08-14,long first,10.0,0.0025,False,U all five
+gasoline-wti,2023-08-21,2023-12-18,long first,119.0,-0.0255,False,U all five
+gasoline-wti,2023-12-26,2023-12-29,long first,3.0,0.0004,True,U all five
+diesel-wti,2011-12-01,2012-02-06,long first,67.0,0.0253,False,U all five
+diesel-wti,2012-02-29,2012-03-02,long first,2.0,-0.0004,False,U all five
+diesel-wti,2012-03-08,2012-04-18,long second,41.0,0.0009,False,U all five
+diesel-wti,2012-04-26,2012-07-03,long second,68.0,-0.0035,False,U all five
+diesel-wti,2012-07-05,2012-12-27,long second,175.0,-0.0362,False,U all five
+diesel-wti,2013-01-02,2013-10-10,long first,281.0,-0.0291,False,U all five
+diesel-wti,2013-10-10,2014-03-04,long second,145.0,-0.0166,False,U all five
+diesel-wti,2014-04-01,2014-11-10,long first,223.0,-0.0014,False,U all five
+diesel-wti,2014-11-21,2014-12-10,long first,19.0,0.0036,False,U all five
+diesel-wti,2014-12-10,2015-06-02,long second,174.0,-0.027,False,U all five
+diesel-wti,2015-06-03,2015-08-12,long first,70.0,0.02,False,U all five
+diesel-wti,2015-08-12,2015-09-16,long second,35.0,0.034,False,U all five
+diesel-wti,2015-09-16,2016-04-04,long first,201.0,-0.0004,False,U all five
+diesel-wti,2016-04-04,2016-04-21,long first,17.0,0.0029,False,U all five
+diesel-wti,2016-04-28,2017-02-22,long second,300.0,-0.0302,False,U all five
+diesel-wti,2017-03-01,2017-03-22,long first,21.0,0.0092,False,U all five
+diesel-wti,2017-04-03,2017-05-09,long first,36.0,0.0017,False,U all five
+diesel-wti,2017-05-19,2017-06-01,long second,13.0,0.0007,False,U all five
+diesel-wti,2017-06-01,2017-06-19,long first,18.0,0.0045,False,U all five
+diesel-wti,2017-06-20,2017-11-03,long second,136.0,-0.049,False,U all five
+diesel-wti,2017-11-15,2017-11-24,long second,9.0,0.003,False,U all five
+diesel-wti,2017-11-30,2017-12-08,long first,8.0,0.0017,False,U all five
+diesel-wti,2017-12-12,2017-12-18,long second,6.0,-0.0003,False,U all five
+diesel-wti,2017-12-27,2018-01-03,long second,7.0,0.0001,False,U all five
+diesel-wti,2018-01-04,2018-04-27,long first,113.0,-0.0192,False,U all five
+diesel-wti,2018-05-01,2018-05-03,long second,2.0,0.0008,False,U all five
+diesel-wti,2018-05-03,2018-05-14,long first,11.0,0.0017,False,U all five
+diesel-wti,2018-05-14,2018-07-03,long second,50.0,0.0071,False,U all five
+diesel-wti,2018-07-05,2019-03-18,long second,256.0,-0.018,False,U all five
+diesel-wti,2019-03-18,2019-06-17,long first,91.0,0.0102,False,U all five
+diesel-wti,2019-06-18,2019-07-02,long first,14.0,-0.0018,False,U all five
+diesel-wti,2019-07-08,2019-07-22,long first,14.0,0.0036,False,U all five
+diesel-wti,2019-07-23,2019-08-12,long second,20.0,0.0024,False,U all five
+diesel-wti,2019-08-12,2019-09-09,long first,28.0,0.0006,False,U all five
+diesel-wti,2019-09-11,2020-01-13,long second,124.0,0.0178,False,U all five
+diesel-wti,2020-01-13,2020-04-21,long first,99.0,0.1361,False,U all five
+diesel-wti,2020-05-04,2020-07-06,long first,63.0,-0.0488,False,U all five
+diesel-wti,2020-08-03,2020-08-14,long second,11.0,0.0015,False,U all five
+diesel-wti,2020-09-01,2020-09-04,long second,3.0,-0.0007,False,U all five
+diesel-wti,2020-09-22,2020-10-02,long first,10.0,0.0088,False,U all five
+diesel-wti,2020-10-09,2021-10-29,long second,385.0,-0.0055,False,U all five
+diesel-wti,2021-10-29,2021-12-09,long first,41.0,0.0101,False,U all five
+diesel-wti,2021-12-09,2022-01-03,long second,25.0,0.0001,False,U all five
+diesel-wti,2022-01-03,2022-01-05,long first,2.0,0.0001,False,U all five
+diesel-wti,2022-01-05,2022-07-11,long second,187.0,-0.1355,False,U all five
+diesel-wti,2022-07-12,2022-07-20,long second,8.0,0.0057,False,U all five
+diesel-wti,2022-07-27,2022-08-02,long second,6.0,0.0032,False,U all five
+diesel-wti,2022-08-16,2022-10-04,long second,49.0,0.002,False,U all five
+diesel-wti,2022-10-06,2023-01-04,long second,90.0,0.0059,False,U all five
+diesel-wti,2023-01-23,2023-01-31,long second,8.0,0.0029,False,U all five
+diesel-wti,2023-02-01,2023-08-03,long first,183.0,-0.0104,False,U all five
+diesel-wti,2023-08-22,2023-12-29,long second,129.0,0.0265,True,U all five
+btc-eth,2021-06-01,2021-09-18,long first,109.0,0.0486,False,U all five
+btc-eth,2021-09-18,2022-08-12,long second,328.0,0.0736,False,U all five
+btc-eth,2022-09-01,2022-09-29,long first,28.0,0.018,False,U all five
+btc-eth,2022-10-01,2022-10-05,long first,4.0,0.0009,False,U all five
+btc-eth,2022-10-25,2022-12-07,long first,43.0,0.0123,False,U all five
+btc-eth,2022-12-15,2023-06-01,long second,168.0,0.0126,False,U all five
+btc-eth,2023-06-01,2023-06-15,long first,14.0,0.0103,False,U all five
+btc-eth,2023-06-15,2023-12-31,long second,199.0,-0.0837,True,U all five

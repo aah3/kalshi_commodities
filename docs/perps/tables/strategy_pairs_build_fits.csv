@@ -1,0 +1,1373 @@
+begin,pvalue,hedge,traded,opened,method,pair,family
+2011-07,0.3504,0.4773,False,False,I,wti-brent,
+2011-08,0.5332,0.4481,False,False,I,wti-brent,
+2011-09,0.8788,0.392,False,False,I,wti-brent,
+2011-10,0.9591,0.3085,False,False,I,wti-brent,
+2011-11,0.7623,0.2912,False,False,I,wti-brent,
+2011-12,0.7368,0.3442,False,False,I,wti-brent,
+2012-01,0.7243,0.6528,False,False,I,wti-brent,
+2012-02,0.4844,1.2394,False,False,I,wti-brent,
+2012-03,0.7588,1.3868,False,False,I,wti-brent,
+2012-04,0.7097,1.0841,False,False,I,wti-brent,
+2012-05,0.4421,0.8746,False,False,I,wti-brent,
+2012-06,0.5649,0.9308,False,False,I,wti-brent,
+2012-07,0.3668,1.0493,False,False,I,wti-brent,
+2012-08,0.7611,1.0715,False,False,I,wti-brent,
+2012-09,0.8289,0.9976,False,False,I,wti-brent,
+2012-10,0.9195,0.9159,False,False,I,wti-brent,
+2012-11,0.9893,0.8117,False,False,I,wti-brent,
+2012-12,0.9299,0.8263,False,False,I,wti-brent,
+2013-01,0.7583,0.937,False,False,I,wti-brent,
+2013-02,0.864,0.9471,False,False,I,wti-brent,
+2013-03,0.786,0.799,False,False,I,wti-brent,
+2013-04,0.5536,0.6112,False,False,I,wti-brent,
+2013-05,0.1272,0.4895,False,False,I,wti-brent,
+2013-06,0.4895,0.491,False,False,I,wti-brent,
+2013-07,0.5994,0.4594,False,False,I,wti-brent,
+2013-08,0.9274,0.7141,False,False,I,wti-brent,
+2013-09,0.5757,0.9681,False,False,I,wti-brent,
+2013-10,0.8908,1.1151,False,False,I,wti-brent,
+2013-11,0.8954,1.0722,False,False,I,wti-brent,
+2013-12,0.8688,0.8776,False,False,I,wti-brent,
+2014-01,0.7048,0.6878,False,False,I,wti-brent,
+2014-02,0.6543,0.6519,False,False,I,wti-brent,
+2014-03,0.6667,0.732,False,False,I,wti-brent,
+2014-04,0.6686,0.7195,False,False,I,wti-brent,
+2014-05,0.6805,0.6198,False,False,I,wti-brent,
+2014-06,0.7635,0.5635,False,False,I,wti-brent,
+2014-07,0.8389,0.6058,False,False,I,wti-brent,
+2014-08,0.4028,1.0206,False,False,I,wti-brent,
+2014-09,0.5754,1.218,False,False,I,wti-brent,
+2014-10,0.8152,0.8295,False,False,I,wti-brent,
+2014-11,0.5971,0.6558,False,False,I,wti-brent,
+2014-12,0.1334,0.7146,False,False,I,wti-brent,
+2015-01,0.3879,0.8427,False,False,I,wti-brent,
+2015-02,0.4456,0.8857,False,False,I,wti-brent,
+2015-03,0.9787,0.9261,False,False,I,wti-brent,
+2015-04,0.8017,0.9714,False,False,I,wti-brent,
+2015-05,0.6438,0.9854,False,False,I,wti-brent,
+2015-06,0.6305,0.9983,False,False,I,wti-brent,
+2015-07,0.5942,1.0062,False,False,I,wti-brent,
+2015-08,0.5504,1.0295,False,False,I,wti-brent,
+2015-09,0.37,1.0706,False,False,I,wti-brent,
+2015-10,0.5545,1.072,False,False,I,wti-brent,
+2015-11,0.5991,1.0293,False,False,I,wti-brent,
+2015-12,0.2895,0.956,False,False,I,wti-brent,
+2016-01,0.217,0.8888,False,False,I,wti-brent,
+2016-02,0.1979,0.8892,False,False,I,wti-brent,
+2016-03,0.7082,0.9446,False,False,I,wti-brent,
+2016-04,0.8028,0.9797,False,False,I,wti-brent,
+2016-05,0.8434,1.0021,False,False,I,wti-brent,
+2016-06,0.8553,1.0138,False,False,I,wti-brent,
+2016-07,0.9138,0.9815,False,False,I,wti-brent,
+2016-08,0.9284,0.9765,False,False,I,wti-brent,
+2016-09,0.9561,0.968,False,False,I,wti-brent,
+2016-10,0.8685,0.906,False,False,I,wti-brent,
+2016-11,0.3,0.7741,False,False,I,wti-brent,
+2016-12,0.1325,0.6899,False,False,I,wti-brent,
+2017-01,0.013,0.72,True,True,I,wti-brent,
+2017-02,0.3478,0.8416,False,False,I,wti-brent,
+2017-03,0.511,0.8274,False,False,I,wti-brent,
+2017-04,0.8869,0.8998,False,False,I,wti-brent,
+2017-05,0.8204,0.9456,False,False,I,wti-brent,
+2017-06,0.392,0.9931,False,False,I,wti-brent,
+2017-07,0.5034,1.0099,False,False,I,wti-brent,
+2017-08,0.5633,1.0414,False,False,I,wti-brent,
+2017-09,0.9884,1.0765,False,False,I,wti-brent,
+2017-10,0.9828,1.0517,False,False,I,wti-brent,
+2017-11,0.9522,0.9353,False,False,I,wti-brent,
+2017-12,0.8232,0.8675,False,False,I,wti-brent,
+2018-01,0.6271,0.7811,False,False,I,wti-brent,
+2018-02,0.5031,0.7863,False,False,I,wti-brent,
+2018-03,0.3619,0.8019,False,False,I,wti-brent,
+2018-04,0.5791,0.8291,False,False,I,wti-brent,
+2018-05,0.5072,0.846,False,False,I,wti-brent,
+2018-06,0.814,0.849,False,False,I,wti-brent,
+2018-07,0.5266,0.8372,False,False,I,wti-brent,
+2018-08,0.2254,0.8902,False,False,I,wti-brent,
+2018-09,0.3499,0.9471,False,False,I,wti-brent,
+2018-10,0.2872,0.9513,False,False,I,wti-brent,
+2018-11,0.3568,0.9187,False,False,I,wti-brent,
+2018-12,0.6997,0.9313,False,False,I,wti-brent,
+2019-01,0.8114,1.0219,False,False,I,wti-brent,
+2019-02,0.5244,1.0599,False,False,I,wti-brent,
+2019-03,0.09,1.1021,False,False,I,wti-brent,
+2019-04,0.0244,1.1365,True,False,I,wti-brent,
+2019-05,0.1997,1.138,False,False,I,wti-brent,
+2019-06,0.0492,1.1495,True,False,I,wti-brent,
+2019-07,0.3119,1.1873,False,False,I,wti-brent,
+2019-08,0.0625,1.1693,False,False,I,wti-brent,
+2019-09,0.1035,1.1232,False,False,I,wti-brent,
+2019-10,0.0963,1.0988,False,False,I,wti-brent,
+2019-11,0.3048,1.0798,False,False,I,wti-brent,
+2019-12,0.3257,1.0705,False,False,I,wti-brent,
+2020-01,0.4715,1.0176,False,False,I,wti-brent,
+2020-02,0.7645,0.9858,False,False,I,wti-brent,
+2020-03,0.8668,1.0574,False,False,I,wti-brent,
+2020-04,0.4297,1.1931,False,False,I,wti-brent,
+2020-05,0.434,1.3089,False,False,I,wti-brent,
+2020-06,0.0127,1.2859,True,False,I,wti-brent,
+2020-07,0.0137,1.2742,True,False,I,wti-brent,
+2020-08,0.0118,1.2694,True,False,I,wti-brent,
+2020-09,0.0071,1.2603,True,False,I,wti-brent,
+2020-10,0.0082,1.2495,True,False,I,wti-brent,
+2020-11,0.0152,1.2396,True,False,I,wti-brent,
+2020-12,0.0143,1.2373,True,False,I,wti-brent,
+2021-01,0.0101,1.2532,True,False,I,wti-brent,
+2021-02,0.0135,1.3033,True,True,I,wti-brent,
+2021-03,0.2348,1.2942,False,False,I,wti-brent,
+2021-04,0.0012,1.2322,True,True,I,wti-brent,
+2021-05,0.0015,1.0677,True,True,I,wti-brent,
+2021-06,0.3782,1.0055,False,False,I,wti-brent,
+2021-07,0.1494,1.0112,False,False,I,wti-brent,
+2021-08,0.3453,1.0158,False,False,I,wti-brent,
+2021-09,0.296,1.009,False,False,I,wti-brent,
+2021-10,0.7062,0.9976,False,False,I,wti-brent,
+2021-11,0.5222,0.9991,False,False,I,wti-brent,
+2021-12,0.6323,1.0078,False,False,I,wti-brent,
+2022-01,0.4408,0.9964,False,False,I,wti-brent,
+2022-02,0.5334,0.9957,False,False,I,wti-brent,
+2022-03,0.3559,1.0212,False,False,I,wti-brent,
+2022-04,0.5245,1.0102,False,False,I,wti-brent,
+2022-05,0.2815,0.9916,False,False,I,wti-brent,
+2022-06,0.4118,0.9983,False,False,I,wti-brent,
+2022-07,0.1496,1.0074,False,False,I,wti-brent,
+2022-08,0.6163,1.0097,False,False,I,wti-brent,
+2022-09,0.9253,0.9969,False,False,I,wti-brent,
+2022-10,0.9716,0.9864,False,False,I,wti-brent,
+2022-11,0.9497,0.9776,False,False,I,wti-brent,
+2022-12,0.9789,0.9783,False,False,I,wti-brent,
+2023-01,0.9634,1.0091,False,False,I,wti-brent,
+2023-02,0.6865,1.137,False,False,I,wti-brent,
+2023-03,0.0185,1.393,True,False,I,wti-brent,
+2023-04,0.0846,1.4002,False,False,I,wti-brent,
+2023-05,0.1193,1.3947,False,False,I,wti-brent,
+2023-06,0.2117,1.3187,False,False,I,wti-brent,
+2023-07,0.2526,1.2508,False,False,I,wti-brent,
+2023-08,0.3371,1.185,False,False,I,wti-brent,
+2023-09,0.1652,1.1294,False,False,I,wti-brent,
+2023-10,0.0821,1.1161,False,False,I,wti-brent,
+2023-11,0.2026,1.1026,False,False,I,wti-brent,
+2023-12,0.628,1.0962,False,False,I,wti-brent,
+2007-05,0.7037,0.4396,False,False,I,gold-silver,
+2007-06,0.5558,0.3797,False,False,I,gold-silver,
+2007-07,0.5286,0.3924,False,False,I,gold-silver,
+2007-08,0.0766,0.5309,False,False,I,gold-silver,
+2007-09,0.897,0.4454,False,False,I,gold-silver,
+2007-10,0.9835,0.3586,False,False,I,gold-silver,
+2007-11,1.0,0.2632,False,False,I,gold-silver,
+2007-12,0.9722,0.5899,False,False,I,gold-silver,
+2008-01,0.9738,0.8051,False,False,I,gold-silver,
+2008-02,0.6296,1.022,False,False,I,gold-silver,
+2008-03,0.8312,1.0217,False,False,I,gold-silver,
+2008-04,0.6862,0.9085,False,False,I,gold-silver,
+2008-05,0.6305,0.8967,False,False,I,gold-silver,
+2008-06,0.2832,0.8684,False,False,I,gold-silver,
+2008-07,0.3154,0.8244,False,False,I,gold-silver,
+2008-08,0.0276,0.7727,True,True,I,gold-silver,
+2008-09,0.4344,0.6659,False,False,I,gold-silver,
+2008-10,0.9324,0.4689,False,False,I,gold-silver,
+2008-11,0.1531,0.3295,False,False,I,gold-silver,
+2008-12,0.0829,0.3285,False,False,I,gold-silver,
+2009-01,0.2015,0.3004,False,False,I,gold-silver,
+2009-02,0.3224,0.2844,False,False,I,gold-silver,
+2009-03,0.4647,0.2775,False,False,I,gold-silver,
+2009-04,0.4155,0.2627,False,False,I,gold-silver,
+2009-05,0.3287,0.2662,False,False,I,gold-silver,
+2009-06,0.4625,0.2986,False,False,I,gold-silver,
+2009-07,0.436,0.3557,False,False,I,gold-silver,
+2009-08,0.1937,0.4465,False,False,I,gold-silver,
+2009-09,0.0286,0.5331,True,True,I,gold-silver,
+2009-10,0.0159,0.4993,True,True,I,gold-silver,
+2009-11,0.006,0.4915,True,True,I,gold-silver,
+2009-12,0.9038,0.4976,False,False,I,gold-silver,
+2010-01,0.7256,0.5576,False,False,I,gold-silver,
+2010-02,0.526,0.5996,False,False,I,gold-silver,
+2010-03,0.8304,0.6226,False,False,I,gold-silver,
+2010-04,0.6683,0.6566,False,False,I,gold-silver,
+2010-05,0.6756,0.7012,False,False,I,gold-silver,
+2010-06,0.6809,0.724,False,False,I,gold-silver,
+2010-07,0.7959,0.7487,False,False,I,gold-silver,
+2010-08,0.586,0.8517,False,False,I,gold-silver,
+2010-09,0.4349,0.8892,False,False,I,gold-silver,
+2010-10,0.2568,0.7082,False,False,I,gold-silver,
+2010-11,0.4724,0.5751,False,False,I,gold-silver,
+2010-12,0.8443,0.4721,False,False,I,gold-silver,
+2011-01,0.7079,0.4022,False,False,I,gold-silver,
+2011-02,0.8353,0.3651,False,False,I,gold-silver,
+2011-03,0.8062,0.3222,False,False,I,gold-silver,
+2011-04,0.2343,0.2684,False,False,I,gold-silver,
+2011-05,0.1746,0.2376,False,False,I,gold-silver,
+2011-06,0.7249,0.2453,False,False,I,gold-silver,
+2011-07,0.6972,0.2618,False,False,I,gold-silver,
+2011-08,0.9129,0.2667,False,False,I,gold-silver,
+2011-09,0.9839,0.3214,False,False,I,gold-silver,
+2011-10,0.9467,0.3786,False,False,I,gold-silver,
+2011-11,0.9548,0.3936,False,False,I,gold-silver,
+2011-12,0.9747,0.3632,False,False,I,gold-silver,
+2012-01,0.8095,0.2531,False,False,I,gold-silver,
+2012-02,0.801,0.1003,False,False,I,gold-silver,
+2012-03,0.6133,-0.0197,False,False,I,gold-silver,
+2012-04,0.3308,-0.0133,False,False,I,gold-silver,
+2012-05,0.4832,0.1263,False,False,I,gold-silver,
+2012-06,0.1459,0.2101,False,False,I,gold-silver,
+2012-07,0.0427,0.2584,True,False,I,gold-silver,
+2012-08,0.1423,0.3453,False,False,I,gold-silver,
+2012-09,0.0098,0.3938,True,True,I,gold-silver,
+2012-10,0.3114,0.4401,False,False,I,gold-silver,
+2012-11,0.5682,0.4594,False,False,I,gold-silver,
+2012-12,0.5232,0.4494,False,False,I,gold-silver,
+2013-01,0.6026,0.4342,False,False,I,gold-silver,
+2013-02,0.5239,0.4325,False,False,I,gold-silver,
+2013-03,0.5282,0.4356,False,False,I,gold-silver,
+2013-04,0.094,0.4729,False,False,I,gold-silver,
+2013-05,0.0732,0.5309,False,False,I,gold-silver,
+2013-06,0.0633,0.5454,False,False,I,gold-silver,
+2013-07,0.1288,0.563,False,False,I,gold-silver,
+2013-08,0.0011,0.5708,True,True,I,gold-silver,
+2013-09,0.0017,0.5747,True,True,I,gold-silver,
+2013-10,0.0201,0.5852,True,True,I,gold-silver,
+2013-11,0.2624,0.5943,False,False,I,gold-silver,
+2013-12,0.376,0.6037,False,False,I,gold-silver,
+2014-01,0.5883,0.6246,False,False,I,gold-silver,
+2014-02,0.4402,0.6339,False,False,I,gold-silver,
+2014-03,0.2846,0.6492,False,False,I,gold-silver,
+2014-04,0.481,0.6541,False,False,I,gold-silver,
+2014-05,0.5615,0.5916,False,False,I,gold-silver,
+2014-06,0.4304,0.4915,False,False,I,gold-silver,
+2014-07,0.5555,0.4538,False,False,I,gold-silver,
+2014-08,0.3488,0.4629,False,False,I,gold-silver,
+2014-09,0.4806,0.4295,False,False,I,gold-silver,
+2014-10,0.4861,0.4163,False,False,I,gold-silver,
+2014-11,0.5156,0.3913,False,False,I,gold-silver,
+2014-12,0.4258,0.4085,False,False,I,gold-silver,
+2015-01,0.0407,0.4011,True,True,I,gold-silver,
+2015-02,0.4859,0.4014,False,False,I,gold-silver,
+2015-03,0.1806,0.4052,False,False,I,gold-silver,
+2015-04,0.269,0.4047,False,False,I,gold-silver,
+2015-05,0.1625,0.3969,False,False,I,gold-silver,
+2015-06,0.2085,0.3948,False,False,I,gold-silver,
+2015-07,0.1982,0.4075,False,False,I,gold-silver,
+2015-08,0.4256,0.4798,False,False,I,gold-silver,
+2015-09,0.2412,0.5414,False,False,I,gold-silver,
+2015-10,0.0128,0.6352,True,True,I,gold-silver,
+2015-11,0.0089,0.6557,True,True,I,gold-silver,
+2015-12,0.0146,0.6883,True,True,I,gold-silver,
+2016-01,0.009,0.702,True,True,I,gold-silver,
+2016-02,0.0142,0.6446,True,True,I,gold-silver,
+2016-03,0.9848,0.6034,False,False,I,gold-silver,
+2016-04,0.8699,0.6353,False,False,I,gold-silver,
+2016-05,0.7047,0.6613,False,False,I,gold-silver,
+2016-06,0.4618,0.7679,False,False,I,gold-silver,
+2016-07,0.5819,0.7913,False,False,I,gold-silver,
+2016-08,0.6776,0.6388,False,False,I,gold-silver,
+2016-09,0.6987,0.6052,False,False,I,gold-silver,
+2016-10,0.6946,0.5853,False,False,I,gold-silver,
+2016-11,0.6083,0.5768,False,False,I,gold-silver,
+2016-12,0.5527,0.5378,False,False,I,gold-silver,
+2017-01,0.68,0.4807,False,False,I,gold-silver,
+2017-02,0.7512,0.4282,False,False,I,gold-silver,
+2017-03,0.5844,0.442,False,False,I,gold-silver,
+2017-04,0.2942,0.5532,False,False,I,gold-silver,
+2017-05,0.4205,0.6309,False,False,I,gold-silver,
+2017-06,0.3559,0.6294,False,False,I,gold-silver,
+2017-07,0.6864,0.613,False,False,I,gold-silver,
+2017-08,0.8643,0.5631,False,False,I,gold-silver,
+2017-09,0.9458,0.4959,False,False,I,gold-silver,
+2017-10,0.9234,0.4504,False,False,I,gold-silver,
+2017-11,0.8589,0.4087,False,False,I,gold-silver,
+2017-12,0.794,0.3655,False,False,I,gold-silver,
+2018-01,0.5549,0.1712,False,False,I,gold-silver,
+2018-02,0.7179,0.1489,False,False,I,gold-silver,
+2018-03,0.7311,0.1747,False,False,I,gold-silver,
+2018-04,0.6851,0.2231,False,False,I,gold-silver,
+2018-05,0.8078,0.3293,False,False,I,gold-silver,
+2018-06,0.6769,0.3257,False,False,I,gold-silver,
+2018-07,0.5702,0.4209,False,False,I,gold-silver,
+2018-08,0.8647,0.5143,False,False,I,gold-silver,
+2018-09,0.7552,0.6475,False,False,I,gold-silver,
+2018-10,0.7613,0.6197,False,False,I,gold-silver,
+2018-11,0.5167,0.6282,False,False,I,gold-silver,
+2018-12,0.7814,0.6301,False,False,I,gold-silver,
+2019-01,0.7094,0.6134,False,False,I,gold-silver,
+2019-02,0.824,0.6161,False,False,I,gold-silver,
+2019-03,0.9198,0.597,False,False,I,gold-silver,
+2019-04,0.8983,0.5513,False,False,I,gold-silver,
+2019-05,0.9274,0.4766,False,False,I,gold-silver,
+2019-06,0.9796,0.3957,False,False,I,gold-silver,
+2019-07,1.0,0.4272,False,False,I,gold-silver,
+2019-08,0.6187,0.776,False,False,I,gold-silver,
+2019-09,0.6804,0.9892,False,False,I,gold-silver,
+2019-10,0.718,0.8758,False,False,I,gold-silver,
+2019-11,0.6607,0.8431,False,False,I,gold-silver,
+2019-12,0.5903,0.8157,False,False,I,gold-silver,
+2020-01,0.3564,0.7973,False,False,I,gold-silver,
+2020-02,0.3445,0.8147,False,False,I,gold-silver,
+2020-03,0.7788,0.8412,False,False,I,gold-silver,
+2020-04,0.9671,0.4666,False,False,I,gold-silver,
+2020-05,0.9454,0.2278,False,False,I,gold-silver,
+2020-06,0.7608,0.0216,False,False,I,gold-silver,
+2020-07,0.8485,-0.0345,False,False,I,gold-silver,
+2020-08,0.9812,0.1866,False,False,I,gold-silver,
+2020-09,0.8909,0.3435,False,False,I,gold-silver,
+2020-10,0.86,0.3689,False,False,I,gold-silver,
+2020-11,0.6538,0.3713,False,False,I,gold-silver,
+2020-12,0.4712,0.3499,False,False,I,gold-silver,
+2021-01,0.3904,0.3121,False,False,I,gold-silver,
+2021-02,0.2552,0.2839,False,False,I,gold-silver,
+2021-03,0.7088,0.2406,False,False,I,gold-silver,
+2021-04,0.8529,0.1759,False,False,I,gold-silver,
+2021-05,0.9132,0.1517,False,False,I,gold-silver,
+2021-06,0.7828,0.1376,False,False,I,gold-silver,
+2021-07,0.6793,0.0885,False,False,I,gold-silver,
+2021-08,0.3139,0.1513,False,False,I,gold-silver,
+2021-09,0.3989,0.0992,False,False,I,gold-silver,
+2021-10,0.4126,0.1219,False,False,I,gold-silver,
+2021-11,0.2149,0.1951,False,False,I,gold-silver,
+2021-12,0.4059,0.219,False,False,I,gold-silver,
+2022-01,0.214,0.1835,False,False,I,gold-silver,
+2022-02,0.3105,0.1344,False,False,I,gold-silver,
+2022-03,0.3988,0.1184,False,False,I,gold-silver,
+2022-04,0.7407,0.2042,False,False,I,gold-silver,
+2022-05,0.7552,0.2443,False,False,I,gold-silver,
+2022-06,0.7811,0.2235,False,False,I,gold-silver,
+2022-07,0.632,0.2358,False,False,I,gold-silver,
+2022-08,0.6209,0.3185,False,False,I,gold-silver,
+2022-09,0.6924,0.3285,False,False,I,gold-silver,
+2022-10,0.6399,0.3795,False,False,I,gold-silver,
+2022-11,0.634,0.4394,False,False,I,gold-silver,
+2022-12,0.6777,0.4822,False,False,I,gold-silver,
+2023-01,0.7914,0.4678,False,False,I,gold-silver,
+2023-02,0.6514,0.4799,False,False,I,gold-silver,
+2023-03,0.6928,0.4822,False,False,I,gold-silver,
+2023-04,0.7727,0.4734,False,False,I,gold-silver,
+2023-05,0.7448,0.4779,False,False,I,gold-silver,
+2023-06,0.742,0.4955,False,False,I,gold-silver,
+2023-07,0.5806,0.4993,False,False,I,gold-silver,
+2023-08,0.6878,0.5228,False,False,I,gold-silver,
+2023-09,0.4197,0.5573,False,False,I,gold-silver,
+2023-10,0.5185,0.5777,False,False,I,gold-silver,
+2023-11,0.5401,0.4983,False,False,I,gold-silver,
+2023-12,0.0158,0.3915,True,False,I,gold-silver,
+2011-07,0.7018,1.7772,False,False,I,gasoline-wti,
+2011-08,0.8291,1.7705,False,False,I,gasoline-wti,
+2011-09,0.993,1.2136,False,False,I,gasoline-wti,
+2011-10,0.9013,0.6534,False,False,I,gasoline-wti,
+2011-11,0.3617,0.3614,False,False,I,gasoline-wti,
+2011-12,0.4056,0.2569,False,False,I,gasoline-wti,
+2012-01,0.1535,0.2725,False,False,I,gasoline-wti,
+2012-02,0.0625,0.2896,False,False,I,gasoline-wti,
+2012-03,0.7084,0.3255,False,False,I,gasoline-wti,
+2012-04,0.9497,0.5002,False,False,I,gasoline-wti,
+2012-05,0.7848,0.6511,False,False,I,gasoline-wti,
+2012-06,0.6805,0.6882,False,False,I,gasoline-wti,
+2012-07,0.7666,0.6372,False,False,I,gasoline-wti,
+2012-08,0.9423,0.5853,False,False,I,gasoline-wti,
+2012-09,0.9897,0.5284,False,False,I,gasoline-wti,
+2012-10,0.9912,0.436,False,False,I,gasoline-wti,
+2012-11,0.8868,0.1918,False,False,I,gasoline-wti,
+2012-12,0.7677,0.1118,False,False,I,gasoline-wti,
+2013-01,0.8322,0.1328,False,False,I,gasoline-wti,
+2013-02,0.9821,0.2258,False,False,I,gasoline-wti,
+2013-03,0.9729,0.2975,False,False,I,gasoline-wti,
+2013-04,0.9758,0.3987,False,False,I,gasoline-wti,
+2013-05,0.4447,0.7977,False,False,I,gasoline-wti,
+2013-06,0.6054,1.3664,False,False,I,gasoline-wti,
+2013-07,0.1913,0.7468,False,False,I,gasoline-wti,
+2013-08,0.1968,0.5345,False,False,I,gasoline-wti,
+2013-09,0.5208,0.5678,False,False,I,gasoline-wti,
+2013-10,0.7326,0.4933,False,False,I,gasoline-wti,
+2013-11,0.5435,0.3984,False,False,I,gasoline-wti,
+2013-12,0.5372,0.3405,False,False,I,gasoline-wti,
+2014-01,0.5015,0.2656,False,False,I,gasoline-wti,
+2014-02,0.3452,0.2703,False,False,I,gasoline-wti,
+2014-03,0.1003,0.3277,False,False,I,gasoline-wti,
+2014-04,0.0054,0.4672,True,True,I,gasoline-wti,
+2014-05,0.0875,0.5126,False,False,I,gasoline-wti,
+2014-06,0.0714,0.5286,False,False,I,gasoline-wti,
+2014-07,0.1032,0.5788,False,False,I,gasoline-wti,
+2014-08,0.1267,0.55,False,False,I,gasoline-wti,
+2014-09,0.1852,0.5476,False,False,I,gasoline-wti,
+2014-10,0.2273,0.6326,False,False,I,gasoline-wti,
+2014-11,0.5353,0.9192,False,False,I,gasoline-wti,
+2014-12,0.062,1.0064,False,False,I,gasoline-wti,
+2015-01,0.0569,0.9755,False,False,I,gasoline-wti,
+2015-02,0.8012,0.9414,False,False,I,gasoline-wti,
+2015-03,0.9917,0.8772,False,False,I,gasoline-wti,
+2015-04,0.9091,0.8017,False,False,I,gasoline-wti,
+2015-05,0.8602,0.7717,False,False,I,gasoline-wti,
+2015-06,0.9064,0.7457,False,False,I,gasoline-wti,
+2015-07,0.9179,0.7082,False,False,I,gasoline-wti,
+2015-08,0.9432,0.6396,False,False,I,gasoline-wti,
+2015-09,0.7739,0.5739,False,False,I,gasoline-wti,
+2015-10,0.6846,0.5332,False,False,I,gasoline-wti,
+2015-11,0.6954,0.5022,False,False,I,gasoline-wti,
+2015-12,0.6751,0.4604,False,False,I,gasoline-wti,
+2016-01,0.2609,0.476,False,False,I,gasoline-wti,
+2016-02,0.0695,0.5257,False,False,I,gasoline-wti,
+2016-03,0.2626,0.5757,False,False,I,gasoline-wti,
+2016-04,0.1939,0.5755,False,False,I,gasoline-wti,
+2016-05,0.217,0.5856,False,False,I,gasoline-wti,
+2016-06,0.1572,0.5924,False,False,I,gasoline-wti,
+2016-07,0.0206,0.5825,True,True,I,gasoline-wti,
+2016-08,0.0857,0.5462,False,False,I,gasoline-wti,
+2016-09,0.0674,0.535,False,False,I,gasoline-wti,
+2016-10,0.0571,0.5572,False,False,I,gasoline-wti,
+2016-11,0.6495,0.6394,False,False,I,gasoline-wti,
+2016-12,0.8049,0.677,False,False,I,gasoline-wti,
+2017-01,0.9786,0.7585,False,False,I,gasoline-wti,
+2017-02,0.5866,0.8615,False,False,I,gasoline-wti,
+2017-03,0.6915,0.9455,False,False,I,gasoline-wti,
+2017-04,0.7411,0.948,False,False,I,gasoline-wti,
+2017-05,0.6992,0.985,False,False,I,gasoline-wti,
+2017-06,0.6483,0.9654,False,False,I,gasoline-wti,
+2017-07,0.2008,1.0052,False,False,I,gasoline-wti,
+2017-08,0.4231,0.9425,False,False,I,gasoline-wti,
+2017-09,0.9777,0.8342,False,False,I,gasoline-wti,
+2017-10,0.7827,0.7391,False,False,I,gasoline-wti,
+2017-11,0.9671,0.8163,False,False,I,gasoline-wti,
+2017-12,0.9186,0.9758,False,False,I,gasoline-wti,
+2018-01,0.8859,1.1283,False,False,I,gasoline-wti,
+2018-02,0.7228,1.1813,False,False,I,gasoline-wti,
+2018-03,0.7439,1.2061,False,False,I,gasoline-wti,
+2018-04,0.812,1.1383,False,False,I,gasoline-wti,
+2018-05,0.5426,1.0566,False,False,I,gasoline-wti,
+2018-06,0.6675,0.9571,False,False,I,gasoline-wti,
+2018-07,0.4886,0.8195,False,False,I,gasoline-wti,
+2018-08,0.2597,0.6491,False,False,I,gasoline-wti,
+2018-09,0.1786,0.4901,False,False,I,gasoline-wti,
+2018-10,0.1571,0.4695,False,False,I,gasoline-wti,
+2018-11,0.6182,0.3962,False,False,I,gasoline-wti,
+2018-12,0.9934,0.6543,False,False,I,gasoline-wti,
+2019-01,0.7487,0.931,False,False,I,gasoline-wti,
+2019-02,0.887,1.0382,False,False,I,gasoline-wti,
+2019-03,0.4673,1.0939,False,False,I,gasoline-wti,
+2019-04,0.2232,1.1124,False,False,I,gasoline-wti,
+2019-05,0.3367,1.1049,False,False,I,gasoline-wti,
+2019-06,0.1031,1.067,False,False,I,gasoline-wti,
+2019-07,0.5452,1.0205,False,False,I,gasoline-wti,
+2019-08,0.7581,0.9896,False,False,I,gasoline-wti,
+2019-09,0.6381,0.9532,False,False,I,gasoline-wti,
+2019-10,0.7888,0.923,False,False,I,gasoline-wti,
+2019-11,0.9105,0.9025,False,False,I,gasoline-wti,
+2019-12,0.9269,0.9501,False,False,I,gasoline-wti,
+2020-01,0.8242,0.9275,False,False,I,gasoline-wti,
+2020-02,0.2421,0.7571,False,False,I,gasoline-wti,
+2020-03,0.2222,0.6095,False,False,I,gasoline-wti,
+2020-04,0.2046,1.0727,False,False,I,gasoline-wti,
+2020-05,0.0015,0.8958,True,True,I,gasoline-wti,
+2020-06,0.016,0.8571,True,False,I,gasoline-wti,
+2020-07,0.0343,0.8522,True,False,I,gasoline-wti,
+2020-08,0.0388,0.8465,True,False,I,gasoline-wti,
+2020-09,0.039,0.8499,True,False,I,gasoline-wti,
+2020-10,0.0555,0.8497,False,False,I,gasoline-wti,
+2020-11,0.069,0.8392,False,False,I,gasoline-wti,
+2020-12,0.0784,0.8289,False,False,I,gasoline-wti,
+2021-01,0.1061,0.8336,False,False,I,gasoline-wti,
+2021-02,0.1554,0.8718,False,False,I,gasoline-wti,
+2021-03,0.0007,0.9319,True,False,I,gasoline-wti,
+2021-04,0.181,0.9483,False,False,I,gasoline-wti,
+2021-05,0.012,1.0956,True,False,I,gasoline-wti,
+2021-06,0.1406,1.2219,False,False,I,gasoline-wti,
+2021-07,0.4645,1.1734,False,False,I,gasoline-wti,
+2021-08,0.0783,1.129,False,False,I,gasoline-wti,
+2021-09,0.0374,1.1119,True,False,I,gasoline-wti,
+2021-10,0.1576,1.1026,False,False,I,gasoline-wti,
+2021-11,0.3354,1.0935,False,False,I,gasoline-wti,
+2021-12,0.0746,1.0606,False,False,I,gasoline-wti,
+2022-01,0.0941,1.0121,False,False,I,gasoline-wti,
+2022-02,0.103,0.9805,False,False,I,gasoline-wti,
+2022-03,0.0732,0.9677,False,False,I,gasoline-wti,
+2022-04,0.0944,0.948,False,False,I,gasoline-wti,
+2022-05,0.1992,0.9773,False,False,I,gasoline-wti,
+2022-06,0.3588,1.05,False,False,I,gasoline-wti,
+2022-07,0.243,1.0936,False,False,I,gasoline-wti,
+2022-08,0.2304,1.0956,False,False,I,gasoline-wti,
+2022-09,0.2329,1.1169,False,False,I,gasoline-wti,
+2022-10,0.2164,1.1191,False,False,I,gasoline-wti,
+2022-11,0.2284,1.1187,False,False,I,gasoline-wti,
+2022-12,0.4413,1.0941,False,False,I,gasoline-wti,
+2023-01,0.6908,1.064,False,False,I,gasoline-wti,
+2023-02,0.8303,0.8787,False,False,I,gasoline-wti,
+2023-03,0.4842,0.7049,False,False,I,gasoline-wti,
+2023-04,0.5405,0.6396,False,False,I,gasoline-wti,
+2023-05,0.5384,0.6434,False,False,I,gasoline-wti,
+2023-06,0.513,0.5743,False,False,I,gasoline-wti,
+2023-07,0.2033,0.2488,False,False,I,gasoline-wti,
+2023-08,0.6011,0.1281,False,False,I,gasoline-wti,
+2023-09,0.6167,0.2962,False,False,I,gasoline-wti,
+2023-10,0.6541,0.621,False,False,I,gasoline-wti,
+2023-11,0.692,0.713,False,False,I,gasoline-wti,
+2023-12,0.4706,0.8007,False,False,I,gasoline-wti,
+2011-07,0.5447,1.5147,False,False,I,diesel-wti,
+2011-08,0.7597,1.4767,False,False,I,diesel-wti,
+2011-09,0.9842,1.0342,False,False,I,diesel-wti,
+2011-10,0.8886,0.6301,False,False,I,diesel-wti,
+2011-11,0.4757,0.418,False,False,I,diesel-wti,
+2011-12,0.2016,0.3418,False,False,I,diesel-wti,
+2012-01,0.0742,0.3521,False,False,I,diesel-wti,
+2012-02,0.0431,0.3581,True,True,I,diesel-wti,
+2012-03,0.1137,0.3678,False,False,I,diesel-wti,
+2012-04,0.2135,0.409,False,False,I,diesel-wti,
+2012-05,0.2198,0.4034,False,False,I,diesel-wti,
+2012-06,0.5309,0.4623,False,False,I,diesel-wti,
+2012-07,0.616,0.5799,False,False,I,diesel-wti,
+2012-08,0.6459,0.5882,False,False,I,diesel-wti,
+2012-09,0.6409,0.6116,False,False,I,diesel-wti,
+2012-10,0.902,0.6282,False,False,I,diesel-wti,
+2012-11,0.9377,0.5628,False,False,I,diesel-wti,
+2012-12,0.8633,0.4864,False,False,I,diesel-wti,
+2013-01,0.7298,0.5017,False,False,I,diesel-wti,
+2013-02,0.8075,0.5385,False,False,I,diesel-wti,
+2013-03,0.7994,0.548,False,False,I,diesel-wti,
+2013-04,0.8198,0.5812,False,False,I,diesel-wti,
+2013-05,0.8612,0.7323,False,False,I,diesel-wti,
+2013-06,0.8306,0.8629,False,False,I,diesel-wti,
+2013-07,0.8212,0.5348,False,False,I,diesel-wti,
+2013-08,0.6348,0.24,False,False,I,diesel-wti,
+2013-09,0.4782,0.1586,False,False,I,diesel-wti,
+2013-10,0.3854,0.1122,False,False,I,diesel-wti,
+2013-11,0.5125,0.1412,False,False,I,diesel-wti,
+2013-12,0.3581,0.2262,False,False,I,diesel-wti,
+2014-01,0.3904,0.2985,False,False,I,diesel-wti,
+2014-02,0.1228,0.3281,False,False,I,diesel-wti,
+2014-03,0.0847,0.3895,False,False,I,diesel-wti,
+2014-04,0.0284,0.4649,True,True,I,diesel-wti,
+2014-05,0.0478,0.4655,True,True,I,diesel-wti,
+2014-06,0.058,0.424,False,False,I,diesel-wti,
+2014-07,0.0164,0.3699,True,True,I,diesel-wti,
+2014-08,0.0596,0.3305,False,False,I,diesel-wti,
+2014-09,0.0911,0.3361,False,False,I,diesel-wti,
+2014-10,0.8787,0.3989,False,False,I,diesel-wti,
+2014-11,0.8566,0.7258,False,False,I,diesel-wti,
+2014-12,0.3484,0.8301,False,False,I,diesel-wti,
+2015-01,0.5252,0.8038,False,False,I,diesel-wti,
+2015-02,0.3783,0.7911,False,False,I,diesel-wti,
+2015-03,0.9537,0.7346,False,False,I,diesel-wti,
+2015-04,0.5353,0.686,False,False,I,diesel-wti,
+2015-05,0.6904,0.6673,False,False,I,diesel-wti,
+2015-06,0.7018,0.6483,False,False,I,diesel-wti,
+2015-07,0.601,0.6382,False,False,I,diesel-wti,
+2015-08,0.5883,0.6357,False,False,I,diesel-wti,
+2015-09,0.4694,0.6157,False,False,I,diesel-wti,
+2015-10,0.5554,0.615,False,False,I,diesel-wti,
+2015-11,0.7334,0.6664,False,False,I,diesel-wti,
+2015-12,0.6628,0.7527,False,False,I,diesel-wti,
+2016-01,0.2446,0.9413,False,False,I,diesel-wti,
+2016-02,0.1921,1.0041,False,False,I,diesel-wti,
+2016-03,0.1906,0.9713,False,False,I,diesel-wti,
+2016-04,0.3684,0.9586,False,False,I,diesel-wti,
+2016-05,0.3919,0.9596,False,False,I,diesel-wti,
+2016-06,0.4325,0.955,False,False,I,diesel-wti,
+2016-07,0.3658,0.9918,False,False,I,diesel-wti,
+2016-08,0.5447,0.9978,False,False,I,diesel-wti,
+2016-09,0.626,0.9547,False,False,I,diesel-wti,
+2016-10,0.7753,0.926,False,False,I,diesel-wti,
+2016-11,0.732,0.9904,False,False,I,diesel-wti,
+2016-12,0.6141,1.0524,False,False,I,diesel-wti,
+2017-01,0.105,1.139,False,False,I,diesel-wti,
+2017-02,0.7601,1.0683,False,False,I,diesel-wti,
+2017-03,0.8482,1.1058,False,False,I,diesel-wti,
+2017-04,0.365,0.99,False,False,I,diesel-wti,
+2017-05,0.1341,0.8591,False,False,I,diesel-wti,
+2017-06,0.1483,0.8737,False,False,I,diesel-wti,
+2017-07,0.171,0.8801,False,False,I,diesel-wti,
+2017-08,0.617,0.8169,False,False,I,diesel-wti,
+2017-09,0.9928,0.7149,False,False,I,diesel-wti,
+2017-10,0.937,0.6414,False,False,I,diesel-wti,
+2017-11,0.9888,0.6619,False,False,I,diesel-wti,
+2017-12,0.9667,0.7804,False,False,I,diesel-wti,
+2018-01,0.9654,0.9478,False,False,I,diesel-wti,
+2018-02,0.7693,1.0832,False,False,I,diesel-wti,
+2018-03,0.5858,1.107,False,False,I,diesel-wti,
+2018-04,0.753,1.0428,False,False,I,diesel-wti,
+2018-05,0.5295,0.9979,False,False,I,diesel-wti,
+2018-06,0.5156,0.9438,False,False,I,diesel-wti,
+2018-07,0.3249,0.8527,False,False,I,diesel-wti,
+2018-08,0.1318,0.7301,False,False,I,diesel-wti,
+2018-09,0.3594,0.638,False,False,I,diesel-wti,
+2018-10,0.423,0.6495,False,False,I,diesel-wti,
+2018-11,0.5311,0.6828,False,False,I,diesel-wti,
+2018-12,0.2547,0.667,False,False,I,diesel-wti,
+2019-01,0.4519,0.6537,False,False,I,diesel-wti,
+2019-02,0.4954,0.6445,False,False,I,diesel-wti,
+2019-03,0.3627,0.6177,False,False,I,diesel-wti,
+2019-04,0.1963,0.6017,False,False,I,diesel-wti,
+2019-05,0.276,0.6016,False,False,I,diesel-wti,
+2019-06,0.1309,0.5939,False,False,I,diesel-wti,
+2019-07,0.1508,0.6089,False,False,I,diesel-wti,
+2019-08,0.091,0.6387,False,False,I,diesel-wti,
+2019-09,0.3308,0.6791,False,False,I,diesel-wti,
+2019-10,0.2001,0.7037,False,False,I,diesel-wti,
+2019-11,0.1937,0.6785,False,False,I,diesel-wti,
+2019-12,0.2042,0.6501,False,False,I,diesel-wti,
+2020-01,0.1991,0.6555,False,False,I,diesel-wti,
+2020-02,0.3678,0.7138,False,False,I,diesel-wti,
+2020-03,0.1995,0.8931,False,False,I,diesel-wti,
+2020-04,0.0438,0.7097,True,True,I,diesel-wti,
+2020-05,0.6201,0.6607,False,False,I,diesel-wti,
+2020-06,0.5457,0.6963,False,False,I,diesel-wti,
+2020-07,0.508,0.7146,False,False,I,diesel-wti,
+2020-08,0.5282,0.7213,False,False,I,diesel-wti,
+2020-09,0.6563,0.7279,False,False,I,diesel-wti,
+2020-10,0.6922,0.7349,False,False,I,diesel-wti,
+2020-11,0.7369,0.7241,False,False,I,diesel-wti,
+2020-12,0.5698,0.7037,False,False,I,diesel-wti,
+2021-01,0.6572,0.6531,False,False,I,diesel-wti,
+2021-02,0.7851,0.5889,False,False,I,diesel-wti,
+2021-03,0.8343,0.5825,False,False,I,diesel-wti,
+2021-04,0.5236,0.6553,False,False,I,diesel-wti,
+2021-05,0.8063,0.8832,False,False,I,diesel-wti,
+2021-06,0.2704,1.0218,False,False,I,diesel-wti,
+2021-07,0.3122,1.0196,False,False,I,diesel-wti,
+2021-08,0.2178,1.0127,False,False,I,diesel-wti,
+2021-09,0.2351,1.0133,False,False,I,diesel-wti,
+2021-10,0.1654,0.9881,False,False,I,diesel-wti,
+2021-11,0.1947,0.9594,False,False,I,diesel-wti,
+2021-12,0.1471,0.9304,False,False,I,diesel-wti,
+2022-01,0.0085,0.9345,True,True,I,diesel-wti,
+2022-02,0.0113,0.9398,True,True,I,diesel-wti,
+2022-03,0.0139,0.9569,True,True,I,diesel-wti,
+2022-04,0.5009,1.0402,False,False,I,diesel-wti,
+2022-05,0.8856,1.1658,False,False,I,diesel-wti,
+2022-06,0.6425,1.3098,False,False,I,diesel-wti,
+2022-07,0.4571,1.4114,False,False,I,diesel-wti,
+2022-08,0.4011,1.4562,False,False,I,diesel-wti,
+2022-09,0.8509,1.5501,False,False,I,diesel-wti,
+2022-10,0.9316,1.5908,False,False,I,diesel-wti,
+2022-11,0.9257,1.5965,False,False,I,diesel-wti,
+2022-12,0.9691,1.5179,False,False,I,diesel-wti,
+2023-01,0.9332,1.1925,False,False,I,diesel-wti,
+2023-02,0.3544,0.5757,False,False,I,diesel-wti,
+2023-03,0.1212,0.1941,False,False,I,diesel-wti,
+2023-04,0.0379,0.3888,True,True,I,diesel-wti,
+2023-05,0.2689,0.4937,False,False,I,diesel-wti,
+2023-06,0.4114,0.7045,False,False,I,diesel-wti,
+2023-07,0.324,0.8076,False,False,I,diesel-wti,
+2023-08,0.111,1.0051,False,False,I,diesel-wti,
+2023-09,0.3011,1.2411,False,False,I,diesel-wti,
+2023-10,0.091,1.3116,False,False,I,diesel-wti,
+2023-11,0.1032,1.3195,False,False,I,diesel-wti,
+2023-12,0.2307,1.3564,False,False,I,diesel-wti,
+2021-01,0.9535,0.6749,False,False,I,btc-eth,
+2021-02,0.3557,0.7709,False,False,I,btc-eth,
+2021-03,0.5398,0.7974,False,False,I,btc-eth,
+2021-04,0.514,0.8459,False,False,I,btc-eth,
+2021-05,0.3958,0.8452,False,False,I,btc-eth,
+2021-06,0.9321,0.7831,False,False,I,btc-eth,
+2021-07,0.8862,0.7477,False,False,I,btc-eth,
+2021-08,0.8909,0.7195,False,False,I,btc-eth,
+2021-09,0.8437,0.6675,False,False,I,btc-eth,
+2021-10,0.787,0.5923,False,False,I,btc-eth,
+2021-11,0.7323,0.5121,False,False,I,btc-eth,
+2021-12,0.682,0.436,False,False,I,btc-eth,
+2022-01,0.6552,0.2956,False,False,I,btc-eth,
+2022-02,0.7174,0.2453,False,False,I,btc-eth,
+2022-03,0.6925,0.2921,False,False,I,btc-eth,
+2022-04,0.0264,0.5502,True,True,I,btc-eth,
+2022-05,0.0015,0.7471,True,True,I,btc-eth,
+2022-06,0.2159,0.7705,False,False,I,btc-eth,
+2022-07,0.2708,0.7603,False,False,I,btc-eth,
+2022-08,0.4743,0.7914,False,False,I,btc-eth,
+2022-09,0.795,0.8301,False,False,I,btc-eth,
+2022-10,0.5578,0.8648,False,False,I,btc-eth,
+2022-11,0.6671,0.851,False,False,I,btc-eth,
+2022-12,0.7641,0.8552,False,False,I,btc-eth,
+2023-01,0.6341,0.9044,False,False,I,btc-eth,
+2023-02,0.6229,0.9224,False,False,I,btc-eth,
+2023-03,0.5944,0.9101,False,False,I,btc-eth,
+2023-04,0.7449,0.8732,False,False,I,btc-eth,
+2023-05,0.7231,0.8844,False,False,I,btc-eth,
+2023-06,0.4972,0.8836,False,False,I,btc-eth,
+2023-07,0.0308,1.005,True,True,I,btc-eth,
+2023-08,0.1434,1.1782,False,False,I,btc-eth,
+2023-09,0.0336,1.2338,True,True,I,btc-eth,
+2023-10,0.1003,1.2484,False,False,I,btc-eth,
+2023-11,0.5912,1.2862,False,False,I,btc-eth,
+2023-12,0.6782,1.3669,False,False,I,btc-eth,
+2011-07,,,,True,U,wti-brent,Student t
+2011-08,,,,True,U,wti-brent,rotated Gumbel
+2011-09,,,,True,U,wti-brent,rotated Gumbel
+2011-10,,,,True,U,wti-brent,rotated Gumbel
+2011-11,,,,True,U,wti-brent,rotated Gumbel
+2011-12,,,,True,U,wti-brent,rotated Gumbel
+2012-01,,,,True,U,wti-brent,rotated Gumbel
+2012-02,,,,True,U,wti-brent,rotated Gumbel
+2012-03,,,,True,U,wti-brent,Student t
+2012-04,,,,True,U,wti-brent,Student t
+2012-05,,,,True,U,wti-brent,Student t
+2012-06,,,,True,U,wti-brent,Student t
+2012-07,,,,True,U,wti-brent,rotated Gumbel
+2012-08,,,,True,U,wti-brent,Student t
+2012-09,,,,True,U,wti-brent,Student t
+2012-10,,,,True,U,wti-brent,Student t
+2012-11,,,,True,U,wti-brent,Student t
+2012-12,,,,True,U,wti-brent,Student t
+2013-01,,,,True,U,wti-brent,Student t
+2013-02,,,,True,U,wti-brent,Student t
+2013-03,,,,True,U,wti-brent,Student t
+2013-04,,,,True,U,wti-brent,Student t
+2013-05,,,,True,U,wti-brent,Student t
+2013-06,,,,True,U,wti-brent,Student t
+2013-07,,,,True,U,wti-brent,Student t
+2013-08,,,,True,U,wti-brent,Student t
+2013-09,,,,True,U,wti-brent,Student t
+2013-10,,,,True,U,wti-brent,Student t
+2013-11,,,,True,U,wti-brent,Student t
+2013-12,,,,True,U,wti-brent,Student t
+2014-01,,,,True,U,wti-brent,Student t
+2014-02,,,,True,U,wti-brent,Student t
+2014-03,,,,True,U,wti-brent,Student t
+2014-04,,,,True,U,wti-brent,Student t
+2014-05,,,,True,U,wti-brent,Student t
+2014-06,,,,True,U,wti-brent,Student t
+2014-07,,,,True,U,wti-brent,Student t
+2014-08,,,,True,U,wti-brent,Student t
+2014-09,,,,True,U,wti-brent,Student t
+2014-10,,,,False,U,wti-brent,Student t
+2014-11,,,,True,U,wti-brent,Student t
+2014-12,,,,True,U,wti-brent,Student t
+2015-01,,,,True,U,wti-brent,Student t
+2015-02,,,,True,U,wti-brent,Student t
+2015-03,,,,True,U,wti-brent,Student t
+2015-04,,,,True,U,wti-brent,Student t
+2015-05,,,,True,U,wti-brent,Student t
+2015-06,,,,True,U,wti-brent,Student t
+2015-07,,,,True,U,wti-brent,Student t
+2015-08,,,,True,U,wti-brent,Student t
+2015-09,,,,True,U,wti-brent,Student t
+2015-10,,,,True,U,wti-brent,Student t
+2015-11,,,,True,U,wti-brent,Student t
+2015-12,,,,True,U,wti-brent,Student t
+2016-01,,,,True,U,wti-brent,Student t
+2016-02,,,,True,U,wti-brent,Student t
+2016-03,,,,True,U,wti-brent,Student t
+2016-04,,,,True,U,wti-brent,Student t
+2016-05,,,,True,U,wti-brent,Student t
+2016-06,,,,True,U,wti-brent,Student t
+2016-07,,,,True,U,wti-brent,Student t
+2016-08,,,,True,U,wti-brent,Student t
+2016-09,,,,True,U,wti-brent,Student t
+2016-10,,,,True,U,wti-brent,Student t
+2016-11,,,,True,U,wti-brent,Student t
+2016-12,,,,True,U,wti-brent,Student t
+2017-01,,,,True,U,wti-brent,Student t
+2017-02,,,,True,U,wti-brent,Student t
+2017-03,,,,True,U,wti-brent,Student t
+2017-04,,,,True,U,wti-brent,Student t
+2017-05,,,,True,U,wti-brent,Student t
+2017-06,,,,True,U,wti-brent,Student t
+2017-07,,,,True,U,wti-brent,Student t
+2017-08,,,,True,U,wti-brent,Student t
+2017-09,,,,True,U,wti-brent,Student t
+2017-10,,,,True,U,wti-brent,Student t
+2017-11,,,,True,U,wti-brent,Student t
+2017-12,,,,True,U,wti-brent,Student t
+2018-01,,,,True,U,wti-brent,Student t
+2018-02,,,,True,U,wti-brent,Student t
+2018-03,,,,True,U,wti-brent,Student t
+2018-04,,,,True,U,wti-brent,Student t
+2018-05,,,,True,U,wti-brent,Student t
+2018-06,,,,True,U,wti-brent,Student t
+2018-07,,,,True,U,wti-brent,Student t
+2018-08,,,,True,U,wti-brent,Student t
+2018-09,,,,True,U,wti-brent,Student t
+2018-10,,,,True,U,wti-brent,Student t
+2018-11,,,,True,U,wti-brent,Student t
+2018-12,,,,True,U,wti-brent,Student t
+2019-01,,,,True,U,wti-brent,Student t
+2019-02,,,,True,U,wti-brent,Student t
+2019-03,,,,True,U,wti-brent,Student t
+2019-04,,,,True,U,wti-brent,Student t
+2019-05,,,,True,U,wti-brent,Student t
+2019-06,,,,True,U,wti-brent,Student t
+2019-07,,,,True,U,wti-brent,Student t
+2019-08,,,,True,U,wti-brent,Student t
+2019-09,,,,True,U,wti-brent,Student t
+2019-10,,,,True,U,wti-brent,Student t
+2019-11,,,,True,U,wti-brent,Student t
+2019-12,,,,True,U,wti-brent,Student t
+2020-01,,,,True,U,wti-brent,Student t
+2020-02,,,,True,U,wti-brent,Student t
+2020-03,,,,True,U,wti-brent,Student t
+2020-04,,,,True,U,wti-brent,Student t
+2020-05,,,,True,U,wti-brent,Student t
+2020-06,,,,True,U,wti-brent,Student t
+2020-07,,,,True,U,wti-brent,Student t
+2020-08,,,,True,U,wti-brent,Student t
+2020-09,,,,True,U,wti-brent,Student t
+2020-10,,,,True,U,wti-brent,Student t
+2020-11,,,,True,U,wti-brent,Student t
+2020-12,,,,True,U,wti-brent,Student t
+2021-01,,,,True,U,wti-brent,Student t
+2021-02,,,,True,U,wti-brent,Student t
+2021-03,,,,True,U,wti-brent,Student t
+2021-04,,,,True,U,wti-brent,Student t
+2021-05,,,,True,U,wti-brent,Student t
+2021-06,,,,True,U,wti-brent,Student t
+2021-07,,,,True,U,wti-brent,Student t
+2021-08,,,,True,U,wti-brent,Student t
+2021-09,,,,True,U,wti-brent,Student t
+2021-10,,,,True,U,wti-brent,Student t
+2021-11,,,,True,U,wti-brent,Student t
+2021-12,,,,True,U,wti-brent,Student t
+2022-01,,,,True,U,wti-brent,Student t
+2022-02,,,,True,U,wti-brent,Student t
+2022-03,,,,True,U,wti-brent,Student t
+2022-04,,,,True,U,wti-brent,Student t
+2022-05,,,,True,U,wti-brent,Student t
+2022-06,,,,True,U,wti-brent,Student t
+2022-07,,,,True,U,wti-brent,Student t
+2022-08,,,,True,U,wti-brent,Student t
+2022-09,,,,True,U,wti-brent,Student t
+2022-10,,,,True,U,wti-brent,Student t
+2022-11,,,,True,U,wti-brent,Student t
+2022-12,,,,True,U,wti-brent,Student t
+2023-01,,,,True,U,wti-brent,Student t
+2023-02,,,,True,U,wti-brent,Student t
+2023-03,,,,True,U,wti-brent,Student t
+2023-04,,,,True,U,wti-brent,Student t
+2023-05,,,,True,U,wti-brent,Student t
+2023-06,,,,True,U,wti-brent,Student t
+2023-07,,,,True,U,wti-brent,Student t
+2023-08,,,,True,U,wti-brent,Student t
+2023-09,,,,True,U,wti-brent,Student t
+2023-10,,,,True,U,wti-brent,Student t
+2023-11,,,,True,U,wti-brent,Student t
+2023-12,,,,True,U,wti-brent,Student t
+2007-05,,,,True,U,gold-silver,Student t
+2007-06,,,,True,U,gold-silver,Student t
+2007-07,,,,True,U,gold-silver,Student t
+2007-08,,,,True,U,gold-silver,Student t
+2007-09,,,,True,U,gold-silver,Student t
+2007-10,,,,True,U,gold-silver,Student t
+2007-11,,,,True,U,gold-silver,Student t
+2007-12,,,,True,U,gold-silver,Student t
+2008-01,,,,True,U,gold-silver,Student t
+2008-02,,,,True,U,gold-silver,Student t
+2008-03,,,,True,U,gold-silver,Student t
+2008-04,,,,True,U,gold-silver,Student t
+2008-05,,,,True,U,gold-silver,Student t
+2008-06,,,,True,U,gold-silver,Student t
+2008-07,,,,True,U,gold-silver,Student t
+2008-08,,,,True,U,gold-silver,Student t
+2008-09,,,,True,U,gold-silver,Student t
+2008-10,,,,True,U,gold-silver,Student t
+2008-11,,,,True,U,gold-silver,Student t
+2008-12,,,,True,U,gold-silver,Student t
+2009-01,,,,True,U,gold-silver,Student t
+2009-02,,,,True,U,gold-silver,Student t
+2009-03,,,,True,U,gold-silver,Student t
+2009-04,,,,True,U,gold-silver,Student t
+2009-05,,,,True,U,gold-silver,Student t
+2009-06,,,,True,U,gold-silver,Student t
+2009-07,,,,True,U,gold-silver,Student t
+2009-08,,,,True,U,gold-silver,Student t
+2009-09,,,,True,U,gold-silver,Student t
+2009-10,,,,True,U,gold-silver,Student t
+2009-11,,,,True,U,gold-silver,Student t
+2009-12,,,,True,U,gold-silver,Student t
+2010-01,,,,True,U,gold-silver,Student t
+2010-02,,,,True,U,gold-silver,Student t
+2010-03,,,,True,U,gold-silver,Student t
+2010-04,,,,True,U,gold-silver,Student t
+2010-05,,,,True,U,gold-silver,Student t
+2010-06,,,,True,U,gold-silver,Student t
+2010-07,,,,True,U,gold-silver,Student t
+2010-08,,,,True,U,gold-silver,Student t
+2010-09,,,,True,U,gold-silver,Student t
+2010-10,,,,True,U,gold-silver,Student t
+2010-11,,,,True,U,gold-silver,Student t
+2010-12,,,,True,U,gold-silver,Student t
+2011-01,,,,True,U,gold-silver,Student t
+2011-02,,,,True,U,gold-silver,Student t
+2011-03,,,,True,U,gold-silver,Student t
+2011-04,,,,True,U,gold-silver,Student t
+2011-05,,,,True,U,gold-silver,Student t
+2011-06,,,,True,U,gold-silver,Student t
+2011-07,,,,True,U,gold-silver,Student t
+2011-08,,,,True,U,gold-silver,Student t
+2011-09,,,,True,U,gold-silver,Student t
+2011-10,,,,True,U,gold-silver,Student t
+2011-11,,,,True,U,gold-silver,Student t
+2011-12,,,,True,U,gold-silver,Student t
+2012-01,,,,True,U,gold-silver,Student t
+2012-02,,,,True,U,gold-silver,Student t
+2012-03,,,,True,U,gold-silver,Student t
+2012-04,,,,True,U,gold-silver,Student t
+2012-05,,,,True,U,gold-silver,Student t
+2012-06,,,,True,U,gold-silver,Student t
+2012-07,,,,True,U,gold-silver,Student t
+2012-08,,,,True,U,gold-silver,Student t
+2012-09,,,,True,U,gold-silver,Student t
+2012-10,,,,True,U,gold-silver,Student t
+2012-11,,,,True,U,gold-silver,Student t
+2012-12,,,,True,U,gold-silver,Student t
+2013-01,,,,True,U,gold-silver,Student t
+2013-02,,,,True,U,gold-silver,Student t
+2013-03,,,,True,U,gold-silver,Student t
+2013-04,,,,True,U,gold-silver,Student t
+2013-05,,,,True,U,gold-silver,Student t
+2013-06,,,,True,U,gold-silver,Student t
+2013-07,,,,True,U,gold-silver,Student t
+2013-08,,,,True,U,gold-silver,Student t
+2013-09,,,,True,U,gold-silver,Student t
+2013-10,,,,True,U,gold-silver,Student t
+2013-11,,,,True,U,gold-silver,Student t
+2013-12,,,,True,U,gold-silver,Student t
+2014-01,,,,True,U,gold-silver,Student t
+2014-02,,,,True,U,gold-silver,Student t
+2014-03,,,,True,U,gold-silver,Student t
+2014-04,,,,True,U,gold-silver,Student t
+2014-05,,,,True,U,gold-silver,Student t
+2014-06,,,,True,U,gold-silver,Student t
+2014-07,,,,True,U,gold-silver,Student t
+2014-08,,,,True,U,gold-silver,Student t
+2014-09,,,,True,U,gold-silver,Student t
+2014-10,,,,True,U,gold-silver,Student t
+2014-11,,,,True,U,gold-silver,Student t
+2014-12,,,,True,U,gold-silver,Student t
+2015-01,,,,True,U,gold-silver,Student t
+2015-02,,,,True,U,gold-silver,Student t
+2015-03,,,,True,U,gold-silver,Student t
+2015-04,,,,True,U,gold-silver,Student t
+2015-05,,,,True,U,gold-silver,Student t
+2015-06,,,,True,U,gold-silver,Student t
+2015-07,,,,True,U,gold-silver,Student t
+2015-08,,,,True,U,gold-silver,Student t
+2015-09,,,,True,U,gold-silver,Student t
+2015-10,,,,True,U,gold-silver,Student t
+2015-11,,,,True,U,gold-silver,Student t
+2015-12,,,,True,U,gold-silver,Student t
+2016-01,,,,True,U,gold-silver,Student t
+2016-02,,,,True,U,gold-silver,Student t
+2016-03,,,,True,U,gold-silver,Student t
+2016-04,,,,True,U,gold-silver,Student t
+2016-05,,,,True,U,gold-silver,Student t
+2016-06,,,,True,U,gold-silver,Student t
+2016-07,,,,True,U,gold-silver,Student t
+2016-08,,,,True,U,gold-silver,Student t
+2016-09,,,,True,U,gold-silver,Student t
+2016-10,,,,True,U,gold-silver,Student t
+2016-11,,,,True,U,gold-silver,Student t
+2016-12,,,,True,U,gold-silver,Student t
+2017-01,,,,True,U,gold-silver,Student t
+2017-02,,,,True,U,gold-silver,Student t
+2017-03,,,,True,U,gold-silver,Student t
+2017-04,,,,True,U,gold-silver,Student t
+2017-05,,,,True,U,gold-silver,Student t
+2017-06,,,,True,U,gold-silver,Student t
+2017-07,,,,True,U,gold-silver,Student t
+2017-08,,,,True,U,gold-silver,Student t
+2017-09,,,,True,U,gold-silver,Student t
+2017-10,,,,True,U,gold-silver,Student t
+2017-11,,,,True,U,gold-silver,Student t
+2017-12,,,,True,U,gold-silver,Student t
+2018-01,,,,True,U,gold-silver,Student t
+2018-02,,,,True,U,gold-silver,Student t
+2018-03,,,,True,U,gold-silver,Student t
+2018-04,,,,True,U,gold-silver,Student t
+2018-05,,,,True,U,gold-silver,Student t
+2018-06,,,,True,U,gold-silver,Student t
+2018-07,,,,True,U,gold-silver,Student t
+2018-08,,,,True,U,gold-silver,Student t
+2018-09,,,,True,U,gold-silver,Student t
+2018-10,,,,True,U,gold-silver,Student t
+2018-11,,,,True,U,gold-silver,Student t
+2018-12,,,,True,U,gold-silver,Student t
+2019-01,,,,True,U,gold-silver,Student t
+2019-02,,,,True,U,gold-silver,Student t
+2019-03,,,,True,U,gold-silver,Student t
+2019-04,,,,True,U,gold-silver,Student t
+2019-05,,,,True,U,gold-silver,Student t
+2019-06,,,,True,U,gold-silver,rotated Gumbel
+2019-07,,,,True,U,gold-silver,rotated Gumbel
+2019-08,,,,True,U,gold-silver,Student t
+2019-09,,,,True,U,gold-silver,rotated Gumbel
+2019-10,,,,True,U,gold-silver,rotated Gumbel
+2019-11,,,,True,U,gold-silver,rotated Gumbel
+2019-12,,,,True,U,gold-silver,rotated Gumbel
+2020-01,,,,True,U,gold-silver,rotated Gumbel
+2020-02,,,,True,U,gold-silver,rotated Gumbel
+2020-03,,,,True,U,gold-silver,Student t
+2020-04,,,,True,U,gold-silver,Student t
+2020-05,,,,True,U,gold-silver,Student t
+2020-06,,,,True,U,gold-silver,Student t
+2020-07,,,,True,U,gold-silver,Student t
+2020-08,,,,True,U,gold-silver,Student t
+2020-09,,,,True,U,gold-silver,Student t
+2020-10,,,,True,U,gold-silver,Student t
+2020-11,,,,True,U,gold-silver,Student t
+2020-12,,,,True,U,gold-silver,Student t
+2021-01,,,,True,U,gold-silver,Student t
+2021-02,,,,True,U,gold-silver,Student t
+2021-03,,,,True,U,gold-silver,Student t
+2021-04,,,,True,U,gold-silver,Student t
+2021-05,,,,True,U,gold-silver,Student t
+2021-06,,,,True,U,gold-silver,Student t
+2021-07,,,,True,U,gold-silver,Student t
+2021-08,,,,True,U,gold-silver,Student t
+2021-09,,,,True,U,gold-silver,Student t
+2021-10,,,,True,U,gold-silver,Student t
+2021-11,,,,True,U,gold-silver,Student t
+2021-12,,,,True,U,gold-silver,Student t
+2022-01,,,,True,U,gold-silver,Student t
+2022-02,,,,True,U,gold-silver,Gumbel
+2022-03,,,,True,U,gold-silver,Student t
+2022-04,,,,True,U,gold-silver,Student t
+2022-05,,,,True,U,gold-silver,Student t
+2022-06,,,,True,U,gold-silver,Student t
+2022-07,,,,True,U,gold-silver,Student t
+2022-08,,,,True,U,gold-silver,Student t
+2022-09,,,,True,U,gold-silver,Student t
+2022-10,,,,True,U,gold-silver,Student t
+2022-11,,,,True,U,gold-silver,Student t
+2022-12,,,,True,U,gold-silver,Student t
+2023-01,,,,True,U,gold-silver,Student t
+2023-02,,,,True,U,gold-silver,Student t
+2023-03,,,,True,U,gold-silver,Student t
+2023-04,,,,True,U,gold-silver,Student t
+2023-05,,,,True,U,gold-silver,Student t
+2023-06,,,,True,U,gold-silver,Student t
+2023-07,,,,True,U,gold-silver,Student t
+2023-08,,,,True,U,gold-silver,Student t
+2023-09,,,,True,U,gold-silver,Student t
+2023-10,,,,True,U,gold-silver,Student t
+2023-11,,,,True,U,gold-silver,Student t
+2023-12,,,,True,U,gold-silver,Student t
+2011-07,,,,True,U,gasoline-wti,Student t
+2011-08,,,,True,U,gasoline-wti,Student t
+2011-09,,,,True,U,gasoline-wti,Student t
+2011-10,,,,True,U,gasoline-wti,Student t
+2011-11,,,,True,U,gasoline-wti,Student t
+2011-12,,,,True,U,gasoline-wti,Student t
+2012-01,,,,True,U,gasoline-wti,Student t
+2012-02,,,,True,U,gasoline-wti,Student t
+2012-03,,,,True,U,gasoline-wti,Student t
+2012-04,,,,True,U,gasoline-wti,Student t
+2012-05,,,,True,U,gasoline-wti,Student t
+2012-06,,,,True,U,gasoline-wti,Student t
+2012-07,,,,True,U,gasoline-wti,Student t
+2012-08,,,,True,U,gasoline-wti,Student t
+2012-09,,,,True,U,gasoline-wti,Student t
+2012-10,,,,True,U,gasoline-wti,Student t
+2012-11,,,,True,U,gasoline-wti,Student t
+2012-12,,,,True,U,gasoline-wti,Student t
+2013-01,,,,True,U,gasoline-wti,Student t
+2013-02,,,,True,U,gasoline-wti,Student t
+2013-03,,,,True,U,gasoline-wti,Student t
+2013-04,,,,True,U,gasoline-wti,Student t
+2013-05,,,,True,U,gasoline-wti,Student t
+2013-06,,,,True,U,gasoline-wti,Student t
+2013-07,,,,True,U,gasoline-wti,Student t
+2013-08,,,,True,U,gasoline-wti,Student t
+2013-09,,,,True,U,gasoline-wti,Student t
+2013-10,,,,True,U,gasoline-wti,Student t
+2013-11,,,,True,U,gasoline-wti,Student t
+2013-12,,,,True,U,gasoline-wti,Student t
+2014-01,,,,True,U,gasoline-wti,Student t
+2014-02,,,,True,U,gasoline-wti,Student t
+2014-03,,,,True,U,gasoline-wti,Student t
+2014-04,,,,True,U,gasoline-wti,Student t
+2014-05,,,,True,U,gasoline-wti,Student t
+2014-06,,,,False,U,gasoline-wti,Student t
+2014-07,,,,False,U,gasoline-wti,Student t
+2014-08,,,,True,U,gasoline-wti,Student t
+2014-09,,,,True,U,gasoline-wti,Student t
+2014-10,,,,True,U,gasoline-wti,Student t
+2014-11,,,,True,U,gasoline-wti,Student t
+2014-12,,,,True,U,gasoline-wti,Student t
+2015-01,,,,True,U,gasoline-wti,Student t
+2015-02,,,,True,U,gasoline-wti,Student t
+2015-03,,,,True,U,gasoline-wti,Student t
+2015-04,,,,True,U,gasoline-wti,Student t
+2015-05,,,,True,U,gasoline-wti,Student t
+2015-06,,,,True,U,gasoline-wti,Student t
+2015-07,,,,True,U,gasoline-wti,Student t
+2015-08,,,,True,U,gasoline-wti,Student t
+2015-09,,,,True,U,gasoline-wti,Student t
+2015-10,,,,True,U,gasoline-wti,Student t
+2015-11,,,,True,U,gasoline-wti,Student t
+2015-12,,,,True,U,gasoline-wti,Student t
+2016-01,,,,True,U,gasoline-wti,Student t
+2016-02,,,,True,U,gasoline-wti,Student t
+2016-03,,,,True,U,gasoline-wti,Student t
+2016-04,,,,True,U,gasoline-wti,Student t
+2016-05,,,,True,U,gasoline-wti,Student t
+2016-06,,,,True,U,gasoline-wti,Student t
+2016-07,,,,True,U,gasoline-wti,Student t
+2016-08,,,,True,U,gasoline-wti,Student t
+2016-09,,,,True,U,gasoline-wti,Student t
+2016-10,,,,True,U,gasoline-wti,Student t
+2016-11,,,,True,U,gasoline-wti,Student t
+2016-12,,,,True,U,gasoline-wti,rotated Gumbel
+2017-01,,,,True,U,gasoline-wti,rotated Gumbel
+2017-02,,,,True,U,gasoline-wti,Student t
+2017-03,,,,True,U,gasoline-wti,Student t
+2017-04,,,,True,U,gasoline-wti,Student t
+2017-05,,,,True,U,gasoline-wti,Student t
+2017-06,,,,True,U,gasoline-wti,Student t
+2017-07,,,,True,U,gasoline-wti,Student t
+2017-08,,,,True,U,gasoline-wti,Student t
+2017-09,,,,True,U,gasoline-wti,Student t
+2017-10,,,,True,U,gasoline-wti,Student t
+2017-11,,,,True,U,gasoline-wti,Student t
+2017-12,,,,True,U,gasoline-wti,Student t
+2018-01,,,,True,U,gasoline-wti,Student t
+2018-02,,,,True,U,gasoline-wti,Student t
+2018-03,,,,True,U,gasoline-wti,Student t
+2018-04,,,,True,U,gasoline-wti,Student t
+2018-05,,,,True,U,gasoline-wti,Student t
+2018-06,,,,True,U,gasoline-wti,Student t
+2018-07,,,,True,U,gasoline-wti,Student t
+2018-08,,,,True,U,gasoline-wti,Student t
+2018-09,,,,True,U,gasoline-wti,Student t
+2018-10,,,,True,U,gasoline-wti,Student t
+2018-11,,,,True,U,gasoline-wti,Student t
+2018-12,,,,True,U,gasoline-wti,Student t
+2019-01,,,,True,U,gasoline-wti,Student t
+2019-02,,,,True,U,gasoline-wti,Student t
+2019-03,,,,True,U,gasoline-wti,Student t
+2019-04,,,,True,U,gasoline-wti,Student t
+2019-05,,,,True,U,gasoline-wti,Student t
+2019-06,,,,True,U,gasoline-wti,Student t
+2019-07,,,,True,U,gasoline-wti,Student t
+2019-08,,,,True,U,gasoline-wti,Student t
+2019-09,,,,True,U,gasoline-wti,Student t
+2019-10,,,,True,U,gasoline-wti,Student t
+2019-11,,,,True,U,gasoline-wti,Student t
+2019-12,,,,True,U,gasoline-wti,Student t
+2020-01,,,,True,U,gasoline-wti,Student t
+2020-02,,,,True,U,gasoline-wti,Student t
+2020-03,,,,True,U,gasoline-wti,Student t
+2020-04,,,,True,U,gasoline-wti,Student t
+2020-05,,,,True,U,gasoline-wti,Student t
+2020-06,,,,True,U,gasoline-wti,Student t
+2020-07,,,,True,U,gasoline-wti,Student t
+2020-08,,,,True,U,gasoline-wti,Student t
+2020-09,,,,True,U,gasoline-wti,Student t
+2020-10,,,,True,U,gasoline-wti,Student t
+2020-11,,,,False,U,gasoline-wti,Student t
+2020-12,,,,True,U,gasoline-wti,Student t
+2021-01,,,,True,U,gasoline-wti,Student t
+2021-02,,,,True,U,gasoline-wti,Student t
+2021-03,,,,True,U,gasoline-wti,Student t
+2021-04,,,,True,U,gasoline-wti,Student t
+2021-05,,,,True,U,gasoline-wti,Student t
+2021-06,,,,True,U,gasoline-wti,Student t
+2021-07,,,,True,U,gasoline-wti,Student t
+2021-08,,,,True,U,gasoline-wti,Student t
+2021-09,,,,True,U,gasoline-wti,Student t
+2021-10,,,,True,U,gasoline-wti,Student t
+2021-11,,,,True,U,gasoline-wti,Student t
+2021-12,,,,True,U,gasoline-wti,Student t
+2022-01,,,,True,U,gasoline-wti,Student t
+2022-02,,,,True,U,gasoline-wti,Student t
+2022-03,,,,True,U,gasoline-wti,Student t
+2022-04,,,,True,U,gasoline-wti,Student t
+2022-05,,,,True,U,gasoline-wti,Student t
+2022-06,,,,True,U,gasoline-wti,Student t
+2022-07,,,,True,U,gasoline-wti,Student t
+2022-08,,,,True,U,gasoline-wti,Student t
+2022-09,,,,True,U,gasoline-wti,Student t
+2022-10,,,,True,U,gasoline-wti,Student t
+2022-11,,,,True,U,gasoline-wti,Student t
+2022-12,,,,True,U,gasoline-wti,Student t
+2023-01,,,,True,U,gasoline-wti,Student t
+2023-02,,,,True,U,gasoline-wti,Student t
+2023-03,,,,True,U,gasoline-wti,Student t
+2023-04,,,,True,U,gasoline-wti,Student t
+2023-05,,,,True,U,gasoline-wti,Student t
+2023-06,,,,True,U,gasoline-wti,Student t
+2023-07,,,,True,U,gasoline-wti,Student t
+2023-08,,,,True,U,gasoline-wti,Student t
+2023-09,,,,True,U,gasoline-wti,Student t
+2023-10,,,,True,U,gasoline-wti,Student t
+2023-11,,,,True,U,gasoline-wti,Student t
+2023-12,,,,True,U,gasoline-wti,Student t
+2011-07,,,,True,U,diesel-wti,Student t
+2011-08,,,,True,U,diesel-wti,Student t
+2011-09,,,,True,U,diesel-wti,Student t
+2011-10,,,,True,U,diesel-wti,Student t
+2011-11,,,,True,U,diesel-wti,Student t
+2011-12,,,,True,U,diesel-wti,Student t
+2012-01,,,,True,U,diesel-wti,Student t
+2012-02,,,,True,U,diesel-wti,Student t
+2012-03,,,,True,U,diesel-wti,Student t
+2012-04,,,,True,U,diesel-wti,Student t
+2012-05,,,,True,U,diesel-wti,Student t
+2012-06,,,,True,U,diesel-wti,Student t
+2012-07,,,,True,U,diesel-wti,rotated Gumbel
+2012-08,,,,True,U,diesel-wti,Student t
+2012-09,,,,True,U,diesel-wti,Student t
+2012-10,,,,True,U,diesel-wti,Student t
+2012-11,,,,True,U,diesel-wti,Student t
+2012-12,,,,True,U,diesel-wti,Student t
+2013-01,,,,True,U,diesel-wti,Student t
+2013-02,,,,True,U,diesel-wti,Student t
+2013-03,,,,True,U,diesel-wti,Student t
+2013-04,,,,True,U,diesel-wti,Student t
+2013-05,,,,True,U,diesel-wti,Student t
+2013-06,,,,True,U,diesel-wti,Student t
+2013-07,,,,True,U,diesel-wti,Student t
+2013-08,,,,True,U,diesel-wti,Student t
+2013-09,,,,True,U,diesel-wti,Student t
+2013-10,,,,True,U,diesel-wti,Student t
+2013-11,,,,True,U,diesel-wti,Student t
+2013-12,,,,True,U,diesel-wti,Student t
+2014-01,,,,True,U,diesel-wti,Student t
+2014-02,,,,True,U,diesel-wti,Student t
+2014-03,,,,True,U,diesel-wti,Student t
+2014-04,,,,True,U,diesel-wti,Student t
+2014-05,,,,True,U,diesel-wti,Student t
+2014-06,,,,True,U,diesel-wti,Student t
+2014-07,,,,False,U,diesel-wti,Student t
+2014-08,,,,True,U,diesel-wti,Student t
+2014-09,,,,True,U,diesel-wti,Student t
+2014-10,,,,True,U,diesel-wti,rotated Gumbel
+2014-11,,,,True,U,diesel-wti,rotated Gumbel
+2014-12,,,,True,U,diesel-wti,rotated Gumbel
+2015-01,,,,True,U,diesel-wti,Student t
+2015-02,,,,True,U,diesel-wti,Student t
+2015-03,,,,True,U,diesel-wti,Student t
+2015-04,,,,True,U,diesel-wti,Student t
+2015-05,,,,True,U,diesel-wti,Student t
+2015-06,,,,True,U,diesel-wti,Student t
+2015-07,,,,True,U,diesel-wti,Student t
+2015-08,,,,True,U,diesel-wti,Student t
+2015-09,,,,True,U,diesel-wti,Student t
+2015-10,,,,True,U,diesel-wti,Student t
+2015-11,,,,True,U,diesel-wti,Student t
+2015-12,,,,True,U,diesel-wti,Student t
+2016-01,,,,True,U,diesel-wti,Student t
+2016-02,,,,True,U,diesel-wti,Student t
+2016-03,,,,True,U,diesel-wti,Student t
+2016-04,,,,True,U,diesel-wti,Student t
+2016-05,,,,True,U,diesel-wti,Student t
+2016-06,,,,True,U,diesel-wti,Student t
+2016-07,,,,True,U,diesel-wti,Student t
+2016-08,,,,True,U,diesel-wti,Student t
+2016-09,,,,True,U,diesel-wti,Student t
+2016-10,,,,True,U,diesel-wti,Student t
+2016-11,,,,True,U,diesel-wti,Student t
+2016-12,,,,True,U,diesel-wti,Student t
+2017-01,,,,True,U,diesel-wti,Student t
+2017-02,,,,True,U,diesel-wti,Student t
+2017-03,,,,True,U,diesel-wti,Student t
+2017-04,,,,True,U,diesel-wti,Student t
+2017-05,,,,True,U,diesel-wti,Student t
+2017-06,,,,True,U,diesel-wti,Student t
+2017-07,,,,True,U,diesel-wti,Student t
+2017-08,,,,True,U,diesel-wti,Student t
+2017-09,,,,True,U,diesel-wti,Student t
+2017-10,,,,True,U,diesel-wti,Student t
+2017-11,,,,True,U,diesel-wti,Student t
+2017-12,,,,True,U,diesel-wti,Student t
+2018-01,,,,True,U,diesel-wti,Student t
+2018-02,,,,True,U,diesel-wti,Student t
+2018-03,,,,True,U,diesel-wti,Student t
+2018-04,,,,True,U,diesel-wti,Student t
+2018-05,,,,True,U,diesel-wti,Student t
+2018-06,,,,True,U,diesel-wti,Student t
+2018-07,,,,True,U,diesel-wti,Student t
+2018-08,,,,True,U,diesel-wti,Student t
+2018-09,,,,True,U,diesel-wti,Student t
+2018-10,,,,True,U,diesel-wti,Student t
+2018-11,,,,True,U,diesel-wti,Student t
+2018-12,,,,True,U,diesel-wti,Student t
+2019-01,,,,True,U,diesel-wti,Student t
+2019-02,,,,True,U,diesel-wti,Student t
+2019-03,,,,True,U,diesel-wti,Student t
+2019-04,,,,True,U,diesel-wti,Student t
+2019-05,,,,True,U,diesel-wti,Student t
+2019-06,,,,True,U,diesel-wti,Student t
+2019-07,,,,True,U,diesel-wti,rotated Gumbel
+2019-08,,,,True,U,diesel-wti,rotated Gumbel
+2019-09,,,,True,U,diesel-wti,rotated Gumbel
+2019-10,,,,True,U,diesel-wti,rotated Gumbel
+2019-11,,,,True,U,diesel-wti,rotated Gumbel
+2019-12,,,,True,U,diesel-wti,rotated Gumbel
+2020-01,,,,True,U,diesel-wti,rotated Gumbel
+2020-02,,,,True,U,diesel-wti,Student t
+2020-03,,,,True,U,diesel-wti,Student t
+2020-04,,,,True,U,diesel-wti,Student t
+2020-05,,,,True,U,diesel-wti,Student t
+2020-06,,,,True,U,diesel-wti,Student t
+2020-07,,,,True,U,diesel-wti,Student t
+2020-08,,,,True,U,diesel-wti,Student t
+2020-09,,,,True,U,diesel-wti,Student t
+2020-10,,,,True,U,diesel-wti,Student t
+2020-11,,,,True,U,diesel-wti,Student t
+2020-12,,,,True,U,diesel-wti,Student t
+2021-01,,,,True,U,diesel-wti,Student t
+2021-02,,,,True,U,diesel-wti,Student t
+2021-03,,,,True,U,diesel-wti,Student t
+2021-04,,,,True,U,diesel-wti,Student t
+2021-05,,,,True,U,diesel-wti,Student t
+2021-06,,,,True,U,diesel-wti,Student t
+2021-07,,,,True,U,diesel-wti,Student t
+2021-08,,,,True,U,diesel-wti,Student t
+2021-09,,,,True,U,diesel-wti,Student t
+2021-10,,,,True,U,diesel-wti,Student t
+2021-11,,,,True,U,diesel-wti,Student t
+2021-12,,,,True,U,diesel-wti,Student t
+2022-01,,,,True,U,diesel-wti,Student t
+2022-02,,,,True,U,diesel-wti,Student t
+2022-03,,,,True,U,diesel-wti,Student t
+2022-04,,,,True,U,diesel-wti,Student t
+2022-05,,,,True,U,diesel-wti,Student t
+2022-06,,,,True,U,diesel-wti,Student t
+2022-07,,,,True,U,diesel-wti,Student t
+2022-08,,,,True,U,diesel-wti,Student t
+2022-09,,,,True,U,diesel-wti,Student t
+2022-10,,,,True,U,diesel-wti,Student t
+2022-11,,,,True,U,diesel-wti,Student t
+2022-12,,,,True,U,diesel-wti,Student t
+2023-01,,,,True,U,diesel-wti,Student t
+2023-02,,,,True,U,diesel-wti,Student t
+2023-03,,,,True,U,diesel-wti,Student t
+2023-04,,,,True,U,diesel-wti,Student t
+2023-05,,,,True,U,diesel-wti,Student t
+2023-06,,,,True,U,diesel-wti,Student t
+2023-07,,,,True,U,diesel-wti,Student t
+2023-08,,,,True,U,diesel-wti,Student t
+2023-09,,,,True,U,diesel-wti,Student t
+2023-10,,,,False,U,diesel-wti,Student t
+2023-11,,,,False,U,diesel-wti,Student t
+2023-12,,,,False,U,diesel-wti,Student t
+2021-01,,,,True,U,btc-eth,rotated Gumbel
+2021-02,,,,True,U,btc-eth,rotated Gumbel
+2021-03,,,,True,U,btc-eth,rotated Gumbel
+2021-04,,,,True,U,btc-eth,rotated Gumbel
+2021-05,,,,True,U,btc-eth,rotated Gumbel
+2021-06,,,,True,U,btc-eth,rotated Gumbel
+2021-07,,,,True,U,btc-eth,rotated Gumbel
+2021-08,,,,True,U,btc-eth,rotated Gumbel
+2021-09,,,,True,U,btc-eth,rotated Gumbel
+2021-10,,,,True,U,btc-eth,rotated Gumbel
+2021-11,,,,False,U,btc-eth,rotated Gumbel
+2021-12,,,,True,U,btc-eth,rotated Gumbel
+2022-01,,,,True,U,btc-eth,rotated Gumbel
+2022-02,,,,True,U,btc-eth,rotated Gumbel
+2022-03,,,,True,U,btc-eth,rotated Gumbel
+2022-04,,,,True,U,btc-eth,rotated Gumbel
+2022-05,,,,True,U,btc-eth,rotated Gumbel
+2022-06,,,,True,U,btc-eth,rotated Gumbel
+2022-07,,,,True,U,btc-eth,rotated Gumbel
+2022-08,,,,True,U,btc-eth,rotated Gumbel
+2022-09,,,,True,U,btc-eth,rotated Gumbel
+2022-10,,,,True,U,btc-eth,Student t
+2022-11,,,,True,U,btc-eth,Student t
+2022-12,,,,True,U,btc-eth,Student t
+2023-01,,,,True,U,btc-eth,Student t
+2023-02,,,,True,U,btc-eth,Student t
+2023-03,,,,True,U,btc-eth,Student t
+2023-04,,,,True,U,btc-eth,Student t
+2023-05,,,,True,U,btc-eth,Student t
+2023-06,,,,True,U,btc-eth,Student t
+2023-07,,,,True,U,btc-eth,Student t
+2023-08,,,,True,U,btc-eth,Student t
+2023-09,,,,True,U,btc-eth,Student t
+2023-10,,,,True,U,btc-eth,Student t
+2023-11,,,,True,U,btc-eth,Student t
+2023-12,,,,True,U,btc-eth,rotated Gumbel
