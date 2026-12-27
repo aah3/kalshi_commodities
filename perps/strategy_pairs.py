@@ -1,4 +1,4 @@
-"""Test of pairs trading by cointegration and copula. Stages: build, check, final, report.
+"""Test of pairs trading by cointegration and copula. Stages: build, check, final, links, report.
 
 See docs/perps/rules/strategy-pairs.md.
 """
@@ -175,7 +175,7 @@ def evaluate(reading: str, stage: str, pool) -> tuple[dict, list[dict], pd.Serie
 
 
 # The last stage each reading reached.
-REACHED = {**dict.fromkeys(READINGS, "build"), "I gold-silver": "check"}
+REACHED = {**dict.fromkeys(READINGS, "build"), "I gold-silver": "check", "Q wti-brent": "check", "Q three energy": "final"}
 
 
 def report() -> None:
@@ -206,13 +206,43 @@ def fits(stage: str) -> pd.DataFrame:
     return pd.concat([d[1].assign(method=m, pair=n) for (m, n, s), d in _weights_cache.items() if s == stage], ignore_index=True)
 
 
+def links() -> pd.DataFrame:
+    """Before 2024, for explanation only: how tied each pair is, and where rule Q's price gains went.
+
+    chained is what holding and rolling earns; quoted is the price on the screen. The gains are
+    sums of daily moves at the weights held, before costs.
+    """
+    prices, rows = Prices(list(pairs.PAIRS), "build"), []
+    for name, markets in pairs.PAIRS.items():
+        energy = all(m in carry.ROOTS for m in markets)
+        moves = {}
+        for kind in ("chained", "quoted") if energy else ("chained",):
+            series = prices.signal("Q" if kind == "quoted" else "I", name).dropna()
+            link = pairs.fit_link(series)
+            gap = link.gap(series)
+            row = {"pair": name, "prices": kind, "days": len(series), "hedge": link.hedge, "pvalue": link.pvalue,
+                   "half_life_days": np.log(0.5) / np.log(np.polyfit(gap[:-1], gap[1:], 1)[0])}
+            if energy:
+                if not moves:
+                    moves["held"] = pairs.weights("Q", prices.signal("Q", name))[0]
+                # Decided one day, traded at the next settlement, earning from the day after.
+                row["rule_q_gain"] = (moves["held"].shift(2) * series.pct_change()).sum().sum()
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=[*STAGE_END, "report"])
+    parser.add_argument("stage", choices=[*STAGE_END, "links", "report"])
     parser.add_argument("--readings", nargs="+", choices=list(READINGS), default=list(READINGS), help="readings still alive")
     args = parser.parse_args()
     if args.stage == "report":
         report()
+        return
+    if args.stage == "links":
+        table = links()
+        table.round(4).to_csv(TABLES / f"{NAME}_links.csv", index=False)
+        print(table.round(3).to_string())
         return
     with ProcessPoolExecutor() as pool:
         fit_all(args.readings, args.stage, pool)
