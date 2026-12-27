@@ -62,6 +62,7 @@ If not, there is no trade to test, and no P&L chart, because nothing says when t
   for stability grew with the kernel and swamped the noise, and a fit could stop at a poor answer. This was judged by the likelihood of the fits, not by forecast error.
 - **The fix:** that number is gone, length scales and height have limits, and every fit tries two or three starting points and keeps the most likely. Likelihood and forecasts now equal scikit-learn's at the same settings.
 - **80 choices became 60.** With one length scale per lag, standardizing does nothing, so 20 were duplicates.
-- **Question 4 reuses the choices picked for question 1**, refitted on the longer history, instead of searching again. This saves over an hour and was decided before any correct result, or any result for the later period, was seen.
+- **Question 4 reuses the choices picked for question 1**, refitted on the longer history, instead of searching again. This saves over an hour and was decided before any result for the later period was seen.
+- **What I had seen by then:** besides the thrown-away run, the checking itself printed the test error of two corrected single fits (3.2% and 5.9% on futures) and one by scikit-learn (4.4%).
 
 The questions, marks, prices, periods and lags are unchanged.
