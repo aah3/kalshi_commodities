@@ -40,12 +40,13 @@ TERMS = {
 def blend(day: pd.Timestamp, last_days: pd.Series) -> dict[int, float]:
     """Share of each contract in the one-month index on ``day``.
 
-    A contract on its last trading day is dropped, because the position has to be out of it.
+    A contract is dropped two trading days before its last one. The small contracts stop
+    trading a day before the full-size ones, and quotes on a last day are not usable.
     """
     target = day + pd.Timedelta(days=TARGET_DAYS)
     far = last_days[last_days >= target].index[0]
     before = last_days[last_days < target]
-    if before.empty or before.iloc[-1] <= day:
+    if before.empty or np.busday_count(day.date(), before.iloc[-1].date()) <= 2:
         return {int(far): 1.0}
     near = before.index[-1]
     w = (last_days[far] - target) / (last_days[far] - last_days[near])
@@ -146,10 +147,12 @@ def always(price: pd.Series) -> pd.Series:
     return out
 
 
-def simulate(d: Data, actions: pd.Series, side: int = -1, cost: float = 1.0, capital: float = 10_000.0) -> Result:
+def simulate(d: Data, actions: pd.Series, side: int = -1, cost: float = 1.0, capital: float = 10_000.0,
+             whole: bool = False) -> Result:
     """Follow ``actions``: 1 = set both legs to the whole account, 0 = close, NaN = only follow the index.
 
-    side is the perp's. Everything is closed on the last day.
+    side is the perp's. Everything is closed on the last day. whole: only whole futures
+    contracts, with the perp cut to match, so just the mix of months is rough.
     """
     terms, fee_bp = TERMS[d.ticker], config.TAKER_FEE_BP["energy"]
     times = d.quotes.index[d.quotes.index >= actions.index[0]]
@@ -175,7 +178,14 @@ def simulate(d: Data, actions: pd.Series, side: int = -1, cost: float = 1.0, cap
             want = 0.0
         elif act == 1:
             want = side * cash / mid
+            if whole:
+                want = side * terms.size * np.floor(cash / mid / terms.size)
         want_futures = -want * d.weights.loc[time]
+        if whole:
+            near = d.weights.columns[d.weights.loc[time] > 0][0]
+            want_futures = (want_futures / terms.size).round() * terms.size
+            rest = -want - want_futures.drop(near).sum()
+            want_futures[near] = rest
         if want != perp:
             size, spread = abs(want - perp), (d.quotes.at[time, "ask_open"] - d.quotes.at[time, "bid_open"]) / 2
             fee, gap = size * mid * fee_bp / 1e4 * cost, size * spread * cost

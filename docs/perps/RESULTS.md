@@ -808,3 +808,60 @@ So the copula result depends on fitting details. Bitcoin-Ether was not recalcula
 
 2024-2025 is used up for cointegration on gold-silver and quoted WTI-Brent, and 2024-2026 for the three energy pairs. To rerun: `python -m perps.strategy_pairs build`, then
 `check --readings "I gold-silver"`; for the third rule `build`, `check` and `final` with `--readings "Q wti-brent" "Q three energy"`; then `links` and `report`.
+
+## Hedged funding on energy (approved by Alfredo, outside the original six)
+
+Short the Kalshi perp and hold the two futures months its index blends. The frozen rule is in
+[rules/strategy-energy-hedge.md](rules/strategy-energy-hedge.md). 2 rules on 3 markets, 6
+readings. **It could not pass, only fail or earn a recheck: 3 earned one, 3 failed.** Returns
+are above Treasury bills, on an account split evenly between Kalshi and a futures broker.
+Both legs are priced at 14:30 ET from real bids and offers, bought from Databento for $1.00.
+
+| Reading | Days | Net in total | Range, a year | 1.5x costs | Without best month | Verdict |
+|---|---|---|---|---|---|---|
+| WTI, A always | 69 | +3.2% | 5.9% to 25.5% | +3.0% | +1.2% | Recheck |
+| WTI, B when it pays | 56 | +2.1% | 1.7% to 24.5% | +2.0% | +0.1% | Recheck |
+| Brent, A always | 36 | +2.4% | 10.9% to 40.4% | +2.2% | +1.1% | Recheck, but 23 of its days gave the idea |
+| Brent, B when it pays | 23 | +1.3% | 11.2% to 35.4% | +1.2% | -0.04% | Fail: loses without its best month |
+| Gas, A always | 36 | -1.9% | -139% to 72% | -2.1% | -3.1% | Fail: lost money |
+| Gas, B when it pays | 23 | +1.1% | -105% to 65% | +1.0% | -0.1% | Fail: range includes zero, loses without its best month |
+
+On the clean days alone, before December's gap was seen, WTI A made 3.2% (range 7.0% to 26.9% a year).
+
+**Why it paid.** When later futures months are cheaper, a one-month index loses a little value
+every day. In gas, funding paid longs back for most of that. In WTI the perp sat on its index and
+longs were not paid back; from October to November they even paid funding on top. In bp a day,
+rule A:
+
+| | Slide and price gap | Funding | Trading costs | Interest | Net |
+|---|---|---|---|---|---|
+| WTI | 4.5 | 1.1 | -0.3 | -0.7 | 4.6 |
+| Brent | 9.9 | -1.7 | -0.8 | -0.7 | 6.6 |
+| Gas | 20.4 | -24.0 | -1.1 | -0.7 | -5.4 |
+
+**It had nearly stopped in WTI.** This was worked out after the result. Net per day was 7.4 bp in
+October, 6.0 in November and 0.3 in December (range -13% to +15% a year). The slide shrank from
+6.0 to 3.3 bp and funding turned from +2.3 to -1.2.
+
+**What the ranges leave out.** They cover ten weeks of one curve shape. Since 2010 the WTI
+curve sloped the paying way on only 42% of days, Brent 69% and gas 23%. Rule A would have been on
+the wrong side of the curve otherwise; rule B would have stood aside.
+
+**Liquidation.** The legs are in separate accounts. After a 10% drift the Kalshi half survives a
+20% rise. WTI rose more than that within two trading days in 13 of 4,171 windows since 2010: ten
+in spring 2020 and three in March 2026. The futures half would have been wiped out in April 2020.
+
+**Other limits.** Order book depth was not measured. With whole contracts only, WTI A makes 2.5%
+on $10,000 and 3.0% on $100,000. The smallest Brent contract is about $90,000. The futures
+commission is from memory.
+
+**Checks.** A separate calculation from the raw quotes gives the same gap for WTI (4.2 bp of the
+starting price against 4.5 of the account) and 4.2 to 4.3 when both legs are priced at 11:00 or
+9:30 instead. Settlement prices with assumed gaps give the same verdicts. One change was made
+after the first run, which could not price the small contracts on their last days: a futures month
+is now dropped two trading days before its last one, not on it. On settlements that moved WTI A
+from 3.5% to 3.2% and changed no verdict.
+
+To rerun: `python -m perps.energy_quotes FOLDER`, then `python -m perps.strategy_energy_hedge
+--quotes data/perps/clean/databento/energy_hedge_small.parquet`. Statistics and chart:
+[on quotes](strategy_energy_hedge_quotes-statistics.md), [on settlements](strategy_energy_hedge-statistics.md).

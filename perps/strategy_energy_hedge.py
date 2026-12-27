@@ -121,7 +121,7 @@ def main() -> None:
         risks += index_rises(ticker)
     for suffix, table in (("", pd.DataFrame(rows)), ("_moves", pd.DataFrame(risks)),
                           ("_days", pd.concat(daily).reset_index(names="time"))):
-        table.round(5).to_csv(tearsheet.TABLES / f"{name}{suffix}.csv", index=False)
+        table.round(dict.fromkeys(table.select_dtypes("number"), 5)).to_csv(tearsheet.TABLES / f"{name}{suffix}.csv", index=False)
         if suffix != "_days":
             print(table.round(4).T.to_string())
     stats = tearsheet.save(name, "Hedged funding on energy: cumulative P&L, share of starting account", readings,

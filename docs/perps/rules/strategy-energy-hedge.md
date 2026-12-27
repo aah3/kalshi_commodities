@@ -66,3 +66,8 @@ bought too, only to show what a larger account would pay.
 Gains on one leg cannot pay for losses on the other in time, because the accounts are separate.
 Since 2010, how often the contract nearest 30 days rose, within one or two trading days, by more
 than the Kalshi half can take, and its largest fall, which the futures half has to pay.
+
+## Change after the first run
+
+The first run on quotes gave no result for WTI and gas, because the small contracts have no usable
+price on the last days. A month is now dropped two trading days before its last one. Nothing else changed.

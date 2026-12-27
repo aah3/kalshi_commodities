@@ -14,7 +14,8 @@ def test_weights_match_the_filing():
     last = pd.Series(pd.to_datetime(["2026-10-20", "2026-11-20"]), index=[1, 2])
     day = pd.Timestamp("2026-09-30")  # 20 and 51 days before the expiries
     assert blend(day, last)[1] == pytest.approx(21 / 31)
-    assert blend(pd.Timestamp("2026-10-20"), last) == {2: 1.0}  # out on the last trading day
+    assert len(blend(pd.Timestamp("2026-10-15"), last)) == 2
+    assert blend(pd.Timestamp("2026-10-16"), last) == {2: 1.0}  # out two trading days before the last
 
 
 def made_up(funding_rate=0.0, near=60.0, far=60.0, premium=0.0):
@@ -65,3 +66,12 @@ def test_costs_are_charged_on_both_legs_and_the_parts_add_up():
     assert p["net"] == pytest.approx(p["price_moves"] - p["fees"] - p["spread"] - p["funding"])
     assert result.fills["quantity"].groupby(result.fills["market"]).sum().abs().max() < 1e-9
     assert p["fees"] > 2 * 10_000 * 2.4e-4
+
+
+def test_whole_contracts_still_match_the_perp():
+    d = made_up()
+    fills = energy_hedge.simulate(d, energy_hedge.always(d.mid), capital=50_000, whole=True).fills
+    perp = fills["market"] == T
+    first = fills[fills["time"] == fills["time"].iloc[0]]
+    assert first.loc[~perp, "quantity"].sum() == pytest.approx(-first.loc[perp, "quantity"].sum()) == 800
+    assert (fills.loc[~perp, "quantity"] % 100 == 0).all()
