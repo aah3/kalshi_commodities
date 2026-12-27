@@ -14,6 +14,7 @@ for _name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):  # one core for each f
 
 import argparse
 import json
+import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -137,7 +138,10 @@ def verdicts(row: dict) -> dict:
 def study(window: str) -> None:
     with ProcessPoolExecutor() as pool:
         jobs = [(name, window, c) for name in SERIES for c in gpr.CONFIGS]
-        scores = list(pool.map(_score, jobs, chunksize=1))
+        scores = []
+        for job, score in zip(jobs, pool.map(_score, jobs, chunksize=1), strict=True):
+            scores.append(score)
+            print(len(scores), "of", len(jobs), *job[2].values(), file=sys.stderr, flush=True)
         search = pd.DataFrame([{"series": n, **c, "fold_rmse": s} for (n, _, c), s in zip(jobs, scores, strict=True)])
         table, daily = [], []
         for name in SERIES:

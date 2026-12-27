@@ -7,6 +7,7 @@ from itertools import product
 
 import numpy as np
 from scipy.linalg import cho_solve, cholesky, solve_triangular
+from scipy.linalg.lapack import dpotri
 from scipy.optimize import minimize
 
 KERNELS = ("exponential", "squared exponential", "matern 3/2", "matern 5/2", "rational quadratic")
@@ -108,8 +109,10 @@ def fit(x: np.ndarray, y: np.ndarray, config: dict, start: np.ndarray | None = N
         except np.linalg.LinAlgError:
             return 1e10, np.zeros_like(theta)
         value = 0.5 * rest @ alpha + np.log(np.diag(low)).sum()
-        inverse = cho_solve((low, True), np.eye(len(y)), check_finite=False)
-        w = inverse - np.outer(alpha, alpha)
+        half = np.tril(dpotri(low, lower=1)[0])  # the inverse; LAPACK fills only the lower half
+        w = half + half.T
+        w[np.diag_indices_from(w)] /= 2
+        w -= np.outer(alpha, alpha)
         grad = np.empty_like(theta)
         weight = w * slope * height
         if n == 1:
