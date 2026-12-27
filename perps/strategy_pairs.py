@@ -6,6 +6,7 @@ See docs/perps/rules/strategy-pairs.md.
 from __future__ import annotations
 
 import argparse
+import json
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -20,9 +21,12 @@ from perps.strategy_gold_silver import grown
 NAME = "strategy_pairs"
 TABLES = config.REPORT_DIR / "tables"
 DRAWS = 200
-GROUPS = {"wti-brent": ["wti-brent"], "gold-silver": ["gold-silver"], "all five": list(pairs.PAIRS)}
-READINGS = {f"{m} {g}": (m, g) for m in pairs.METHODS for g in GROUPS}
-TITLES = {"wti-brent": "WTI against Brent", "gold-silver": "gold against silver", "all five": "all five pairs"}
+GROUPS = {"wti-brent": ["wti-brent"], "gold-silver": ["gold-silver"], "all five": list(pairs.PAIRS),
+          "three energy": ["wti-brent", "gasoline-wti", "diesel-wti"]}
+# Rule Q came after the first six; metals and crypto have no curve, so it is energy only.
+READINGS = {f"{m} {g}": (m, g) for m, groups in (("I", list(GROUPS)[:3]), ("U", list(GROUPS)[:3]), ("Q", ["wti-brent", "three energy"]))
+            for g in groups}
+TITLES = {"three energy": "three energy pairs", "wti-brent": "WTI against Brent", "gold-silver": "gold against silver", "all five": "all five pairs"}
 TRADE_COLUMNS = ["pair", "decided", "ended", "side", "days", "return", "still_open"]
 
 
@@ -37,6 +41,13 @@ class Prices:
             days = self.curves[m].days if m in self.curves else trend.days_for(m)
             self.days[m] = days[days["end"] < STAGE_END[stage]].reset_index(drop=True)
         self.close = pd.DataFrame({m: d.set_index("end")["close"] for m, d in self.days.items()})
+
+    def signal(self, method: str, name: str) -> pd.DataFrame:
+        """The prices a method reads for one pair."""
+        markets = list(pairs.PAIRS[name])
+        if method != "Q":
+            return self.close[markets]
+        return pd.DataFrame({m: pairs.quoted(settlements(m), self.curves[m].decisions["next"]) for m in markets}).reindex(self.close.index)
 
     def market(self, ticker: str, wanted: pd.Series, funding: str, rolls: bool) -> Market:
         if ticker not in self.curves:
@@ -54,13 +65,21 @@ class Prices:
         return run({m: self.market(m, targets[m], funding, rolls) for m in targets}, targets, Config(cost_multiplier=cost))
 
 
+def settlements(ticker: str) -> pd.DataFrame:
+    """A row per day, a column per contract, stamped like the daily candles."""
+    folder, root = load.CLEAN / "databento", carry.ROOTS[ticker]
+    spans, _ = carry.contract_calendar(json.loads((folder / "symbology.json").read_text()), root)
+    table = carry.by_contract(pd.read_parquet(folder / "settlements.parquet"), spans, "price")
+    return table.set_axis(table.index.tz_localize("UTC") + pd.Timedelta(hours=trend.DAY_END))
+
+
 _weights_cache: dict = {}
 
 
 def tables_for(method: str, names: list[str], prices: Prices, stage: str) -> dict[str, pd.DataFrame]:
     for n in names:
         if (method, n, stage) not in _weights_cache:
-            _weights_cache[method, n, stage] = pairs.weights(method, prices.close[list(pairs.PAIRS[n])])
+            _weights_cache[method, n, stage] = pairs.weights(method, prices.signal(method, n))
     return {n: _weights_cache[method, n, stage][0] for n in names}
 
 
@@ -72,9 +91,10 @@ def fit_all(readings: list[str], stage: str, pool) -> None:
     """Fit every book once, in parallel: the copulas take a minute or two one by one."""
     names = list(dict.fromkeys(n for r in readings for n in GROUPS[READINGS[r][1]]))
     methods = list(dict.fromkeys(READINGS[r][0] for r in readings))
-    close = Prices(names, stage).close
-    jobs = [(m, n) for m in reversed(methods) for n in names]
-    done = pool.map(_fit, [(m, close[list(pairs.PAIRS[n])]) for m, n in jobs])
+    prices = Prices(names, stage)
+    jobs = [(m, n) for m in sorted(methods, reverse=True) for n in names
+            if any(READINGS[r][0] == m and n in GROUPS[READINGS[r][1]] for r in readings)]
+    done = pool.map(_fit, [(m, prices.signal(m, n)) for m, n in jobs])
     _weights_cache.update({(m, n, stage): d for (m, n), d in zip(jobs, done, strict=True)})
 
 
@@ -155,7 +175,7 @@ def evaluate(reading: str, stage: str, pool) -> tuple[dict, list[dict], pd.Serie
 
 
 # The last stage each reading reached.
-REACHED = dict.fromkeys(READINGS, "build")
+REACHED = {**dict.fromkeys(READINGS, "build"), "I gold-silver": "check"}
 
 
 def report() -> None:
@@ -176,18 +196,14 @@ def report() -> None:
                      "Without roll costs, as a perp": active(prices.simulate(table, rolls=False), table)}
             sheet.append(tearsheet.Reading(f"{title}, {TITLES[READINGS[reading][1]]}", result, active(result, table),
                                            None if stage == "build" else CHECK_FROM, lines, paired=True))
-        name = f"{NAME}_{title.lower()}"
+        name = f"{NAME}_{title.lower().replace(' ', '_')}"
         table = tearsheet.save(name, f"{title} pairs trading: cumulative P&L, share of starting account", sheet, main="Net of all costs")
         print(tearsheet.markdown(table))
 
 
 def fits(stage: str) -> pd.DataFrame:
     """One row per book: is the pair linked, which copula fits, did it trade."""
-    prices, rows = Prices(list(pairs.PAIRS), stage), []
-    for method in pairs.METHODS:
-        tables_for(method, list(pairs.PAIRS), prices, stage)
-        rows += [_weights_cache[method, n, stage][1].assign(method=method, pair=n) for n in pairs.PAIRS]
-    return pd.concat(rows, ignore_index=True)
+    return pd.concat([d[1].assign(method=m, pair=n) for (m, n, s), d in _weights_cache.items() if s == stage], ignore_index=True)
 
 
 def main() -> None:
@@ -205,11 +221,13 @@ def main() -> None:
     chances = best_of_many(pd.concat([d[2] for d in done], axis=1).fillna(0.0), tries=len(READINGS))
     table["chance_if_no_edge"] = chances.to_numpy()
     periods, bets = pd.DataFrame([p for d in done for p in d[1]]), pd.concat([d[3] for d in done])
+    # Rule Q was added later and has its own files, so the first six stay as they were.
+    name = f"{NAME}_quoted" if all(r[0] == "Q" for r in args.readings) else NAME
     out = [("", table), ("_periods", periods), ("_trades", bets)]
     if args.stage == "build":
         out.append(("_fits", fits("build")))
     for suffix, frame in out:
-        frame.round(4).to_csv(TABLES / f"{NAME}_{args.stage}{suffix}.csv", index=False)
+        frame.round(4).to_csv(TABLES / f"{name}_{args.stage}{suffix}.csv", index=False)
     print(table.round(3).T.to_string())
     print(periods.pivot(index="period", columns="reading", values="return").round(3).to_string())
 

@@ -79,3 +79,31 @@ Shown, not part of the mark: before costs, stressed funding, and the same trades
 - One year of daily prices is a weak test for cointegration, and about 1 in 20 unrelated pairs passes it. That is the published setting.
 - Fund closes and the futures' settlements come before the 21:00 UTC decision time, so no signal uses a later price.
 - Kalshi's funding on energy did not match the futures curve in December 2026, so a pass on dated futures would still need checking on Kalshi.
+
+# Addendum: rule Q, frozen after the first six readings and before any result of its own
+
+Added on 2026-12-27, once rules I and U had been run before 2024 (0 of 6 alive) and gold-silver by cointegration had been opened for 2024-2025.
+It is a new try, so the count goes from 6 to 8.
+
+**Why.** Rules I and U read chained returns, meaning the profit of holding and rolling. A check of prices to 2023, with no trading
+result in it, found that WTI and Brent are not tied together on chained returns (p = 0.49), but are on the prices actually quoted
+(p below 0.001, with gaps halving in about 30 days). Gasoline-WTI and diesel-WTI are too (p = 0.001 and 0.013). The link people talk about is
+in quoted prices, and one year is too short to detect it: only 11% of one-year windows pass for WTI and Brent. The first test did
+not give the idea its best form.
+
+**Q. Cointegration on quoted prices.** Rule I with two changes and nothing else:
+
+- The gap is measured on the settlement of the contract held, not on chained returns. Profit is still counted on what is held, with its rolls.
+- Each book learns from all prices since July 2010, at least 36 months, in place of 12 months.
+
+Test level, 2 standard deviations, close at zero, six-month books, sizes and costs are unchanged.
+
+| Reading | Pairs |
+|---|---|
+| WTI-Brent | WTI, Brent |
+| Three energy | WTI-Brent, gasoline-WTI, diesel-WTI |
+
+Metals funds have no curve, so rule Q would read the same prices as rule I there. Stages and pass mark are as above, with 8 tries in place of 6.
+
+**What is not blind.** I chose this knowing the link holds on quoted prices to 2023, so results before 2024 flatter it. 2024-2026 is unopened for
+these pairs under every rule here. **No further version will be tried.**

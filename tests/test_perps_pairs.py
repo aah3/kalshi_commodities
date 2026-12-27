@@ -115,6 +115,22 @@ def test_money_is_split_over_running_pairs_and_shared_legs_net():
     assert out.loc[index[3], "b"] == pytest.approx(0.25) and np.isnan(out.loc[index[3], "c"])
 
 
+def test_quoted_price_follows_the_contract_held():
+    days = stamps(5)
+    settle = pd.DataFrame({7: [10.0, 11, 12, 13, 14], 8: [20.0, 21, 22, 23, 24]}, index=days)
+    # Contract 7 chosen on the first day, 8 on the third; each is bought a day later.
+    out = pairs.quoted(settle, pd.Series([7, 8], index=days[[0, 2]]))
+    assert out.tolist() == [11, 12, 23, 24] and out.index[0] == days[1]
+
+
+def test_quoted_rule_learns_from_everything_before():
+    prices = linked(1000, seed=7)
+    fits = pairs.weights("Q", prices)[1]
+    assert fits["begin"].iloc[0] == "2023-01"
+    month = prices.index.tz_localize(None).to_period("M")
+    assert fits["hedge"].iloc[1] == pytest.approx(pairs.fit_link(prices[month < pd.Period("2023-02")]).hedge)
+
+
 def test_random_side_flips_both_legs():
     weight = pairs.weights("I", linked(900, seed=6))[0]
     flipped = pairs.random_side(weight, 1)

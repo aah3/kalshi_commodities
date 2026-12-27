@@ -23,7 +23,8 @@ PAIRS = {
     "diesel-wti": ("KXDIESELFUTURE", "KXWTIFUTURE"),
     "btc-eth": ("KXBTCPERP", "KXETHPERP"),
 }
-METHODS = {"I": "Cointegration", "U": "Copula"}
+METHODS = {"I": "Cointegration", "U": "Copula", "Q": "Cointegration on quoted prices"}
+LONG_FORMATION = 36  # months; rule Q learns from all past prices, at least this many
 ENTRY = 2.0  # standard deviations
 SIGNIFICANCE = 0.05
 INDEX_ENTRY = 0.5
@@ -180,7 +181,7 @@ def index_side(first: np.ndarray, second: np.ndarray) -> np.ndarray:
 
 def book(method: str, formation: pd.DataFrame, trading: pd.DataFrame) -> tuple[np.ndarray, float, dict]:
     """Side for each trading day, dollars of the second market per dollar of the first, and the fit."""
-    if method == "I":
+    if method in "IQ":
         link = fit_link(formation)
         side = np.zeros(len(trading))
         if link.tradable:
@@ -192,18 +193,29 @@ def book(method: str, formation: pd.DataFrame, trading: pd.DataFrame) -> tuple[n
     return index_side(*joint.indexes(returns)), 1.0, {"family": joint.family}
 
 
+def quoted(settle: pd.DataFrame, taken: pd.Series) -> pd.Series:
+    """Settlement of the contract held after each day, which is not chained: it jumps at a roll.
+
+    taken: contract chosen at each month-end, bought at the next day's settlement.
+    """
+    held = taken.reindex(settle.index).ffill().shift(1).dropna()
+    return pd.Series([settle.at[d, int(c)] for d, c in held.items()], held.index)
+
+
 def weights(method: str, prices: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Share of the pair's money in each market, a row a day, and one row per book fitted.
 
     A book puts $1 in the two legs together, split by the hedge ratio, and holds a sixth of
-    the money. The table starts once all six books are running.
+    the money. The table starts once all six books are running. ``prices`` feeds the signal:
+    chained returns for rules I and U, quoted prices for rule Q.
     """
+    wait = LONG_FORMATION if method == "Q" else FORMATION_MONTHS
     prices = prices.dropna()
     month = prices.index.tz_localize(None).to_period("M")
     first = month[0] if prices.index[0].day <= 4 else month[0] + 1  # whole months only
     total, running, fits = np.zeros((len(prices), 2)), np.zeros(len(prices), dtype=int), []
-    for begin in pd.period_range(first + FORMATION_MONTHS, month[-1], freq="M"):
-        learn = (month >= begin - FORMATION_MONTHS) & (month < begin)
+    for begin in pd.period_range(first + wait, month[-1], freq="M"):
+        learn = (month >= (first if method == "Q" else begin - FORMATION_MONTHS)) & (month < begin)
         trade = (month >= begin) & (month < begin + TRADING_MONTHS)
         side, hedge, fit = book(method, prices[learn], prices[trade])
         total[trade] += np.outer(side, np.array([1.0, -hedge]) / (1 + hedge))
