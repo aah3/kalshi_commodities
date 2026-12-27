@@ -1,0 +1,2 @@
+reading,stage,from,to,trades,gross_bp,cost_bp,net_bp,net_bp_low95,net_bp_high95,liquidations,return_a_year,total_return,mean_low95,mean_high95,sharpe,sharpe_low95,sharpe_high95,worst_fall,return_1.5x_costs,return_no_costs,return_stressed_funding,return_without_best_month,random_sharpe_median,random_beaten_pct,chance_if_no_edge
+O gas,check,2023-12-29,2025-12-31,19,-287.2269,19.9882,-307.2151,-738.671,154.9571,0,-0.3042,-0.5171,-0.7528,0.0347,-1.2695,-2.6733,0.1442,-0.5315,-0.5251,-0.5008,-0.8023,-0.5568,-0.0112,3.5,1.0
