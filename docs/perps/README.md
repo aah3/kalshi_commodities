@@ -25,6 +25,7 @@ python -m perps.strategy_pairs report      # pairs by cointegration and copula, 
 python -m perps.strategy_crossover report  # 20/50-day averages with and without RSI, under a minute
 python -m perps.strategy_energy_hedge    # short energy perps against futures; --quotes for bought minute quotes
 python -m perps.study_reversal run          # do moves reverse, from one minute to one year; about 90 seconds
+python -m perps.strategy_silver_resting download   # then reversal, then fills: silver reversal with resting orders
 python -m perps.weather_download forecasts # NOAA forecasts at US and European cities, about 40 minutes
 python -m perps.strategy_weather explain   # weather against prices, hindsight; report gives the trading rules
 ```
