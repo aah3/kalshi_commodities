@@ -11,7 +11,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from perps import carry, events, load, tearsheet
+from perps import carry, events, load, tearsheet, trend
 from perps.backtest import Config, Result, run
 from perps.stats import part, trade_table, weekly_range
 from perps.strategy1 import CHECK_FROM, STAGE_END
@@ -56,6 +56,22 @@ class FadeFutures(FadeDaily):
         return run(built, wanted[markets].dropna(how="all"), Config(cost_multiplier=cost))
 
 
+class FadeFund(FadeDaily):
+    """Gasoline on the fund UGA, with closes and next opens, as the first energy test did."""
+
+    def __init__(self, reading: str, stage: str):
+        self.rule, self.family, self.hold, self.markets = "F", "scheduled", events.FAMILIES["scheduled"], [RBOB]
+        every = trend.days_for(RBOB)
+        self.days = {RBOB: every[every["end"] < STAGE_END[stage]].reset_index(drop=True)}
+        self.calendar = pd.DatetimeIndex(self.days[RBOB]["end"])
+        self.close = events.closes(self.days, self.calendar)
+        table = event_table(self.family)
+        self.seen = events.reactions(table[table["since"] > self.calendar[0].tz_localize(None)], self.close)
+        followed = events.follow(self.seen, self.markets)
+        self.signals = followed.assign(side=-followed["side"])
+        self.moves = events.later_moves(self.days, self.calendar, self.hold)
+
+
 STUDY = Study(NAME, READINGS, FadeFutures)
 
 
@@ -69,11 +85,10 @@ def own_trades(products: pd.DataFrame, crude: pd.DataFrame) -> pd.DataFrame:
 
 def compare() -> None:
     """Information only: like for like with crude and gas, and trades crude did not make."""
-    crude = FadeFutures("crude-gas", "final")
-    rows = [{"reading": "crude-gas", "period": k, **judge(crude, s)} for k, s in {"before 2024": None, **SPANS["final"]}.items()
-            if k != "before 2024"]
-    before = FadeFutures("crude-gas", "build")
-    rows.insert(0, {"reading": "crude-gas", "period": "before 2024", **judge(before, None)})
+    crude, rows = FadeFutures("crude-gas", "final"), []
+    for name, kind in (("crude-gas", FadeFutures), ("UGA", FadeFund)):
+        spans = {"before 2024": ("build", None), **{k: ("final", v) for k, v in SPANS["final"].items()}}
+        rows += [{"reading": name, "period": k, **judge(kind(name, stage), start)} for k, (stage, start) in spans.items()]
     table = pd.DataFrame(rows)
     table.to_csv(TABLES / f"{NAME}_compare.csv", index=False, float_format="%.4f")
     print(table.round(3).T.to_string())

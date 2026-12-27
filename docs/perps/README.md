@@ -20,6 +20,7 @@ python -m perps.strategy_intraday report   # gas report day, oil's last half hou
 python -m perps.strategy5           # Sunday oil reopen, a few seconds
 python -m perps.strategy_events report     # after major events: Fed, CPI, jobs, wars, selloffs
 python -m perps.strategy_fade report       # against the first move after scheduled news
+python -m perps.strategy_fade_products report   # the same bet on gasoline and diesel futures
 ```
 
 Data lives in `data/perps/`, which git ignores. `raw/` holds each response
