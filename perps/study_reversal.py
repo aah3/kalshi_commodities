@@ -1,6 +1,6 @@
 """Where do commodities mean-revert? Design: docs/perps/rules/study-reversal.md.
 
-python -m perps.study_reversal run      about two minutes; writes tables/reversal.csv
+python -m perps.study_reversal run      about 90 seconds on four cores; writes tables/reversal.csv
 python -m perps.study_reversal charts
 """
 
@@ -12,7 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 
-from perps import carry, clean, config, load, reversal
+from perps import carry, clean, config, load, reversal, reversal_charts
 from perps.intraday import Quotes
 from perps.rawstore import RawStore
 from perps.reversal import Series
@@ -215,7 +215,7 @@ def run() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", choices=["run", "charts"])
-    {"run": run, "charts": lambda: __import__("perps.reversal_charts", fromlist=["draw"]).draw()}[parser.parse_args().step]()
+    {"run": run, "charts": reversal_charts.draw}[parser.parse_args().step]()
 
 
 if __name__ == "__main__":

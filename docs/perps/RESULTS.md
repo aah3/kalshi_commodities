@@ -917,3 +917,35 @@ trade between two gas contract months, which a perp cannot make. NOAA's forecast
 
 2024-2025 is used up for the gas outlook rule; the explanation tables show all years for weather against these prices. To rerun: `python -m perps.weather_download actuals`, then `forecasts`, then
 `python -m perps.strategy_weather build`, `check --readings "O gas"`, `explain` and `report`.
+
+## Where do commodities mean-revert? (Alfredo's question, a measurement and not a strategy)
+
+![Share of moves given back, by market and horizon](charts/study_reversal.png)
+
+**Only over minutes, and the reversal is too small to pay Kalshi's costs with market orders.** No commodity
+shows reliable reversal at any horizon from one hour to one year.
+
+Design, fixed first: [rules/study-reversal.md](rules/study-reversal.md). Every market and horizon is in
+`tables/reversal.csv`. Costs are the lowest fee tier plus spread. No rule was traded, so there is no P&L curve or verdict.
+
+| Where reversal passes the luck test | Share of a move undone | Average gain, all moves | Average gain, large moves | Round-trip cost |
+|---|---|---|---|---|
+| Gas futures, 1 to 10 minutes, Thursday mornings 2010-23 | 3% to 4% | 0.1 to 0.8 bp | 1.1 to 4.8 bp | 16 bp |
+| WTI futures, 2 minutes, 2010-23 | 1% | 0.1 bp | 0.2 bp | 8 bp |
+| Silver on Kalshi, 15 minutes, Sep-Dec 2026 | 5% | 0.6 bp | 3.4 bp (1.9 to 4.8) | 3.3 bp |
+| Crypto on Kalshi, 1 to 5 minutes, Jun-Dec 2026 | 1% to 3% | 0.1 to 0.2 bp | up to 0.9 bp | 25 to 28 bp |
+
+- **Silver is the closest.** Large 15-minute moves break even, and the effect was weaker in the second half (8% undone, then 3%). Gold,
+  platinum and palladium lean the same way at 15 to 30 minutes but do not pass the luck test.
+- **WTI, Brent and gas on Kalshi itself show no minute reversal**, on 5 to 10 weeks of quotes.
+- **Days to months lean the other way.** Energy moves tended to continue over a week and a month (Brent 21%, WTI 12% at one month, before 2024), but not beyond
+  luck across the set. Momentum tests on these markets have already failed.
+- **Spot is not the same as futures.** Spot gas undid 10% of its two-day moves, which passes the luck test within its own set. The futures undid 1%: they already price the return to normal.
+- **Three months and longer is not settled.** One year has only about 13 separate stretches, so a moderate effect there could go unseen.
+- Binance hourly prices show no reversal in any commodity that passes the luck test either.
+
+**Checks.** Quote midpoints have no bid-ask bounce, contracts are chained without roll jumps, and skipping a bar leaves every pass in place. A separate
+recount without shared code gave the same signs and similar sizes for silver, gold, platinum and Bitcoin. Counting real bid and ask with a slightly
+different volatility measure, large silver moves lost 0.8 bp after costs. Funding is left out, which flatters long horizons.
+
+Daily prices after 2023 were not opened for this. To rerun: `python -m perps.study_reversal run`, then `charts`.
