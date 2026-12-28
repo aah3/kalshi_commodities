@@ -1,0 +1,13 @@
+outcome,model,score,r2,r2_sd
+WTI,Linear regression,without,0.42949,0.12119
+WTI,Linear regression,with,0.42856,0.11786
+WTI,Random forest,without,0.40722,0.0926
+WTI,Random forest,with,0.40055,0.09242
+WTI,LightGBM,without,0.33572,0.11009
+WTI,LightGBM,with,0.32975,0.10416
+next_WTI,Linear regression,without,-0.12007,0.13908
+next_WTI,Linear regression,with,-0.12962,0.13879
+next_WTI,Random forest,without,-0.13596,0.16855
+next_WTI,Random forest,with,-0.13999,0.16476
+next_WTI,LightGBM,without,-0.29078,0.17742
+next_WTI,LightGBM,with,-0.29718,0.19177

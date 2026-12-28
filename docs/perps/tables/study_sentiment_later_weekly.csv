@@ -1,0 +1,25 @@
+question,score,weeks,effect_of_one_sd,t_plain,t,p,adjusted_r2
+Same week's return,SESTM,205,-0.01232,-1.59428,-1.67885,0.09518,0.17662
+"Same week's return, with other markets",SESTM,205,-0.01104,-1.55022,-1.87776,0.06239,0.3607
+Next week's return,SESTM,204,0.00147,0.15996,0.17892,0.85823,-0.15913
+"Commercial traders, same week",SESTM,205,-0.00031,-0.35986,-0.32563,0.74516,0.14077
+"Non-commercial traders, same week",SESTM,205,0.00022,0.25723,0.23084,0.81775,0.10819
+Same week's return,HIV,205,0.00481,0.53225,0.9175,0.3603,0.16472
+"Same week's return, with other markets",HIV,205,0.00043,0.05252,0.08778,0.93017,0.35027
+Next week's return,HIV,204,-0.00132,-0.12296,-0.21957,0.8265,-0.1592
+"Commercial traders, same week",HIV,205,-0.0002,-0.20488,-0.23484,0.81465,0.14027
+"Non-commercial traders, same week",HIV,205,-9e-05,-0.08655,-0.09413,0.92513,0.10784
+Same week's return,LM,205,0.00219,0.2381,0.39328,0.69465,0.16351
+"Same week's return, with other markets",LM,205,0.00179,0.21616,0.39055,0.69669,0.35046
+Next week's return,LM,204,-0.00046,-0.04258,-0.10176,0.91908,-0.1593
+"Commercial traders, same week",LM,205,5e-05,0.04898,0.04878,0.96116,0.14004
+"Non-commercial traders, same week",LM,205,-0.00033,-0.3321,-0.3252,0.74548,0.10846
+Same week's return,VADER,205,0.00583,0.65702,0.88098,0.37968,0.16551
+"Same week's return, with other markets",VADER,205,0.00129,0.15938,0.20502,0.83784,0.35037
+Next week's return,VADER,204,-0.00236,-0.22462,-0.35084,0.72618,-0.15894
+"Commercial traders, same week",VADER,205,-0.00144,-1.49693,-1.76285,0.07996,0.15268
+"Non-commercial traders, same week",VADER,205,0.00116,1.19127,1.34268,0.1814,0.11616
+"Commercial, same week, oil's return known",SESTM,205,-0.00044,-0.5094,-0.46479,0.64276,0.14527
+"Non-commercial, same week, oil's return known",SESTM,205,0.00035,0.40226,0.36555,0.71522,0.1122
+"Commercial, next week, oil's return known",SESTM,204,0.00016,0.18905,0.18153,0.8562,0.19575
+"Non-commercial, next week, oil's return known",SESTM,204,3e-05,0.03166,0.03136,0.97503,0.14384

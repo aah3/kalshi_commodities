@@ -2,6 +2,7 @@
 
 python -m perps.study_sentiment paper     trained on 2014-2016, judged on 2017-2019, as in the paper
 python -m perps.study_sentiment later     the same recipe trained on 2014-2019, judged on 2020-2023
+python -m perps.study_sentiment explain   after the fact: other ways to read the same articles
 python -m perps.study_sentiment report    statistics and charts of what was already run
 """
 
@@ -218,7 +219,10 @@ def weekly(table: pd.DataFrame) -> pd.DataFrame:
     before = held["open_interest"].shift(1)
     out = pd.DataFrame({"commercial": (held["commercial_long"] - held["commercial_short"]).diff() / before,
                         "other": (held["other_long"] - held["other_short"]).diff() / before})
-    week = lambda index: held.index[np.minimum(held.index.searchsorted(index), len(held) - 1)]  # noqa: E731
+
+    def week(index):
+        return held.index[np.minimum(held.index.searchsorted(index), len(held) - 1)]
+
     inside = table[table.index <= held.index[-1]]
     out = out.join(inside.groupby(week(inside.index))[list(SCORES)].mean())
     every = days()["same"][table.index[0]:held.index[-1]]
@@ -323,7 +327,45 @@ def go(window: str) -> None:
         print(f"\n{name}\n{t.round(4).to_string()}")
 
 
+# After the fact, to understand a failed control. Nothing here can pass or fail anything.
+
+UP = (r"\b(?:ris(?:e|es|ing)|rose|jump(?:s|ed)?|gain(?:s|ed)?|surg(?:e|es|ed|ing)|"
+      r"climb(?:s|ed)?|rall(?:y|ies|ied)|higher|soar(?:s|ed|ing)?|rebound(?:s|ed)?|recover(?:s|ed)?)\b")
+DOWN = (r"\b(?:fall(?:s|ing)?|fell|drop(?:s|ped)?|slump(?:s|ed)?|slid(?:e|es)?|lower|"
+        r"sink(?:s|ing)?|plung(?:e|es|ed|ing)|declin(?:e|es|ed|ing)|tumbl(?:e|es|ed)|weak(?:er|ens)?)\b")
+
+
+def explain() -> None:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+
+    rows, news = [], articles()
+
+    def judge(name, frame, value):
+        table = frame.assign(value=value).groupby("date").agg(value=("value", "mean")).join(days())
+        for outcome in ("same", "next", "after", "morning"):
+            rows.append({"signal": name, "return": outcome, **rule(table, "value", outcome)})
+
+    for window, (first, last, _, end) in WINDOWS.items():
+        old, new = news[news["date"].between(first, last)], news[(news["date"] > last) & (news["date"] <= end)]
+        words = TfidfVectorizer(min_df=5, ngram_range=(1, 2), stop_words="english", sublinear_tf=True)
+        model = LogisticRegression(max_iter=2000).fit(words.fit_transform(old["text"]), old["same"] > 0)
+        judge(f"logistic regression, {window}", new, model.predict_proba(words.transform(new["text"]))[:, 1] - (old["same"] > 0).mean())
+        up, down = (new["title"].str.contains(w, case=False).astype(int) for w in (UP, DOWN))
+        judge(f"headline says up or down, {window}", new, up - down)
+    table = pd.DataFrame(rows)
+    moves = days()["same"]["2016-04-27":"2019-12-31"]
+    limit = pd.DataFrame([{"days": len(moves), "average_move_bp": 1e4 * moves.abs().mean(), "claimed_bp": 1e4 * CLAIMED_A_DAY,
+                           "claimed_share_of_perfect_foresight": CLAIMED_A_DAY / moves.abs().mean()}])
+    for name, t in (("explain", table), ("limit", limit)):
+        t.round(4).to_csv(TABLES / f"{NAME}_{name}.csv", index=False)
+        print(t.round(3).to_string())
+
+
 def report() -> None:
+    from perps import sentiment_charts
+
+    sentiment_charts.draw()
     sheet = []
     for window, title in (("paper", "The paper's years, 2017 to 2019"), ("later", "Later years, 2020 to 2023")):
         table, _, _ = daily_scores(window)
@@ -336,9 +378,9 @@ def report() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=[*WINDOWS, "report"])
+    parser.add_argument("what", choices=[*WINDOWS, "explain", "report"])
     what = parser.parse_args().what
-    report() if what == "report" else go(what)
+    {"report": report, "explain": explain}.get(what, lambda: go(what))()
 
 
 if __name__ == "__main__":

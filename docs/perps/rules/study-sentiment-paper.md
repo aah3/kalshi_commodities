@@ -77,3 +77,8 @@ That is one rule judged on two periods: 2 readings. The dictionary scores are sh
 - What I had seen: article counts, sample headlines, and that a day's oil return has no link with the next day's. No score or trade result.
 - The code was first run on fake data. With articles shuffled across dates, every link vanished. With words planted that echo the day's move, "same day" earned 117 bp and "after" 0 bp, as it should.
 - **No other word list, threshold, holding time or news filter will be tried to rescue the result.**
+
+## Added after the results, 2026-12-27
+
+The control in question 1 failed, so `explain` reads the same articles in two other ways: a standard classifier (logistic regression on words and word pairs) and a plain count
+of up and down words in headlines. This was to see whether the articles or the method were at fault. It is information only and cannot pass. The marks and the rule above are unchanged.
