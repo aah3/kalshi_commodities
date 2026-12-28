@@ -1,0 +1,5 @@
+period,instrument,frequency,lag,n,effect_bp,low95_bp,high95_bp,t,p,extra_r2
+check,wti,daily,0,491,1.7555,-17.2533,20.7644,0.1815,0.8561,0.0001
+check,brent,daily,0,491,1.2932,-16.6683,19.2548,0.1415,0.8876,0.0001
+final,wti,daily,0,247,38.347,3.4316,73.2624,2.1635,0.0315,0.0153
+final,brent,daily,0,247,41.7444,7.3089,76.1799,2.388,0.0177,0.0205

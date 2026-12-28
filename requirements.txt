@@ -20,5 +20,9 @@ scikit-learn>=1.5
 lightgbm>=4.5
 pysentiment2>=0.1.1
 vaderSentiment>=3.3
+# news_index only
+onnxruntime>=1.20
+tokenizers>=0.20
+safetensors>=0.4
 # Optional oil-expert LLM stack. Rules assessor works without this.
 # strands-agents[openai]>=1.0.0

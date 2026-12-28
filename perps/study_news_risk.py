@@ -4,6 +4,7 @@ python -m perps.study_news_risk quality FACTOR     # is the index sound? Reads n
 python -m perps.study_news_risk audit FACTOR       # headlines to read by hand
 python -m perps.study_news_risk links FACTOR       # regressions, corrected for the number of tries
 python -m perps.study_news_risk robust FACTOR      # the same links under other reasonable choices
+python -m perps.study_news_risk periods FACTOR     # the same-day link by regime, and what a few days add
 python -m perps.study_news_risk shocks FACTOR      # what prices did around jumps in the index
 python -m perps.study_news_risk trade FACTOR STAGE # trading rules: build, check, final
 python -m perps.study_news_risk report FACTOR      # index series, charts and statistics of what was run
@@ -42,9 +43,11 @@ LAGGED_HOURS = (2, 8, 14, 20)  # every other file, to compare the index with its
 
 
 def save(table: pd.DataFrame, factor: Factor, name: str, show: bool = True, index: bool = False) -> pd.DataFrame:
-    table.round(4).to_csv(TABLES / f"study_news_{factor.name}_{name}.csv", index=index)
+    number = table.select_dtypes("number").columns
+    table = table.assign(**{k: table[k].round(4) for k in number}) if table.columns.is_unique else table
+    table.to_csv(TABLES / f"study_news_{factor.name}_{name}.csv", index=index)
     if show:
-        print(f"\n{name}\n{table.round(3).to_string()}")
+        print(f"\n{name}\n{table.to_string()}")
     return table
 
 
@@ -211,6 +214,25 @@ def robust(factor: Factor) -> None:
     save(pd.DataFrame(summary_rows), factor, "robust_summary")
 
 
+def periods(factor: Factor) -> None:
+    """Information only: oil's and gold's same-day link by regime, and without the days that dominate it."""
+    r, z, c = news_markets.returns(), level(factor), news_markets.controls()[news_tests.CONTROLS]
+    move, rows = news_tests.change(z), []
+    spans = {"2016 to 2021": ("2016", "2021"), "2022 to 2026": ("2022", "2026"), "2024 to 2026": ("2024", "2026"), "all years": ("2016", "2026")}
+    for name in ("wti", "brent", "gold"):
+        for label, (a, b) in spans.items():
+            rows.append({"instrument": name, "days": label, **news_tests.link(r[name].loc[a:b], move.loc[a:b], c.loc[a:b], "daily", 0)})
+        both = pd.concat([r[name], move], axis=1).dropna()
+        for n in (1, 10):
+            weight = (both.iloc[:, 0] * both.iloc[:, 1]).abs().nlargest(n).index
+            rows.append({"instrument": name, "days": f"all years without the {n} most influential",
+                         **news_tests.link(r[name].drop(weight), move.drop(weight), c.drop(weight), "daily", 0)})
+    save(pd.DataFrame(rows), factor, "periods")
+    other = pd.DataFrame({"vix": c["vix"], "shares": c["shares"], "dollar": c["dollar"],
+                          "published risk index": np.log(published().reindex(move.index)).diff()})
+    save(other.corrwith(move).rename("correlation").rename_axis("daily change in").reset_index(), factor, "correlations")
+
+
 def shock_study(factor: Factor) -> None:
     r, z = news_markets.returns(), level(factor)
     use = z.dropna().index
@@ -255,7 +277,7 @@ def targets(rule: str, z: pd.Series, legs: int = LEGS) -> pd.DataFrame:
         side = pd.Series(np.where(move >= JUMP, 1.0, np.where(move <= -JUMP, -1.0, np.nan)), z.index).ffill(limit=HOLD - 1).fillna(0.0)
         table = pd.DataFrame({t: side * size[t] / 2 for t in ("KXWTIFUTURE", "KXBRENTFUTURE")})
         turned = side.ne(side.shift(fill_value=0.0))
-        table = table[turned]
+        table = table.reindex(side.index)[turned]
     else:
         slope = exposures(z)
         week = slope.index.to_period("W-FRI")
@@ -306,6 +328,9 @@ def report(factor: Factor, stages: dict[str, str]) -> None:
     from perps import news_charts
 
     news_charts.draw(factor)
+    built = news_index.index(factor, news_markets.sessions())
+    built["index"] = built[f"z_{CHOSEN[factor.name]}"]
+    save(built.rename_axis("day").reset_index(), factor, "index", show=False)
     z, sheet = level(factor), []
     for rule, stage in stages.items():
         table = targets(rule, z)
@@ -317,7 +342,7 @@ def report(factor: Factor, stages: dict[str, str]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=["quality", "audit", "links", "robust", "shocks", "trade", "report"])
+    parser.add_argument("what", choices=["quality", "audit", "links", "robust", "periods", "shocks", "trade", "report"])
     parser.add_argument("factor", choices=list(FACTORS))
     parser.add_argument("stage", nargs="?", choices=list(STAGE_END), default="build")
     parser.add_argument("--rules", nargs="+", choices=list(RULES), default=list(RULES), help="rules still alive")
@@ -329,7 +354,7 @@ def main() -> None:
     elif args.what == "report":
         report(factor, dict(r.split("=") for r in args.reached))
     else:
-        {"quality": quality, "audit": audit, "links": links, "robust": robust, "shocks": shock_study}[args.what](factor)
+        {"quality": quality, "audit": audit, "links": links, "robust": robust, "shocks": shock_study, "periods": periods}[args.what](factor)
 
 
 if __name__ == "__main__":

@@ -1104,3 +1104,77 @@ periods, clearly. That link is not there once the day is over, though 2020-2023 
 **Checks.** On fake data the code found a planted same-day echo (117 bp) and nothing after it. A separate recount of the deciding trade with other code and the second futures month gave -2.9 bp a day, against -2.6.
 
 **Not tested:** 2024-2026, since the archive ends in 2023, and the paper's own outlets. Prices of 2017-2023 and these articles are now used up for news sentiment. To rerun: `python -m perps.oil_news news`, `positions` and `markets`, then `python -m perps.study_sentiment paper`, `later`, `explain` and `report`.
+
+## A news index of Middle East war risk (Alfredo's request, first factor of a planned set)
+
+1.17 million headlines from GDELT, eight files a day from 2015 to 2026, are scored for how closely they match three sentences about war in the Middle East, then turned
+into a daily index. **The index tracks the news well, but it does not forecast prices: 0 of 114 forecasts survive the correction for many tries, and all 3 trading rules failed before 2024.**
+The design was frozen before any price was compared: [rules/study-news-risk.md](rules/study-news-risk.md). Statistics: [study_news_mideast_war_escalation-statistics.md](study_news_mideast_war_escalation-statistics.md).
+The daily series is `tables/study_news_mideast_war_escalation_index.csv`, column `index`.
+
+![Index](charts/study_news_mideast_war_escalation_index.png)
+
+**Is the index sound? Six of seven marks met, so gate 1 is not passed.**
+
+| Check | Result | Mark |
+|---|---|---|
+| Two rewordings of the sentences, lowest correlation | 0.90 | 0.9 |
+| Two other embedding models, lowest correlation | 0.87 | 0.7 |
+| Half the files against the other half | 0.80 | 0.6 |
+| Weekly link with the published geopolitical risk index, before 2024 | 0.34 (0.51 since) | 0.3 |
+| Link with the amount of all news | 0.17 | at most 0.3 |
+| Known shocks spotted within three sessions | 16 of 16 (13% by chance) | 70% |
+| Strong headlines that fit, read by Claude | **75 of 100** | 80 |
+
+A stricter cut for strong headlines fits about 95 of 100, but then the rewordings agree only 0.83. The day-to-day **change** of the index, which the tests use, is noisier: 0.54 between halves.
+
+**Does it go with prices? Weakly, on the same day only. Gate 2 is not passed.**
+
+![Links](charts/study_news_mideast_war_escalation_links.png)
+
+| Tests, 2016-2023 | Number | p below 5% | Expected by chance | Survive the correction |
+|---|---|---|---|---|
+| Same day, week or month | 57 | 6 | 3 | 0 |
+| Forecast, 1 to 3 days, 1 to 2 weeks, 1 month | 114 | 7 | 6 | 0 |
+
+- **Oil, same day:** a one standard deviation rise goes with +12 bp in Brent in 2016-2023 (0 to 24), +1 bp in 2024-2025, +42 bp in 2026 (7 to 76), and 7 bp for 2024-2026 together (-10 to 24). It explains 0.2% of Brent's daily moves.
+- **A few days make most of it:** without the 10 most influential of 2,722 days the Brent link falls from 11 to 6 bp and its range includes zero. Abqaiq in September 2019 (Brent +15%) is the largest.
+- **Gold:** nothing before 2022, +7 bp since (1 to 13). Noticed after the fact.
+- **Spreads:** Brent less WTI and near less far months show nothing. Gasoline and diesel lag crude on such days (-8 and -9 bp), but neither survives the correction.
+- **Weekly and monthly** links are no clearer than daily ones. No frequency or lag forecasts.
+- **Walk forward:** at most 1 of 19 daily forecasts and no weekly one beat a plain average in any period, about what chance gives.
+- **Regimes:** the oil link is 7 bp in 2016-2021 and 13 bp in 2022-2026, neither clear of zero.
+
+![Stability](charts/study_news_mideast_war_escalation_stability.png)
+
+**After a jump in the index** (30 of them), Brent rose 1.2% on the day, and on average had given it back within three weeks. The fall afterward is not distinguishable from chance.
+
+**Other choices.** Across 18 versions the same-day oil link before 2024 stays positive every time, but is significant in only 44% of them, so it is fragile. Holding a broad commodity index fixed too, which is mostly oil, cuts it to 2 bp.
+
+**Trading rules. 3 readings, 0 passed.** All lost before costs in 2016-2023, so 2024-2026 was not opened.
+
+| Rule | Gain before costs on $10,000 | Costs | Net | Sharpe (range) | Verdict |
+|---|---|---|---|---|---|
+| P. Long the two markets that gain most with tension, short the two that lose most | -$5,555 | $1,250 | -68% | -0.60 (-1.32 to 0.12) | Fail: cost check |
+| T. The same, turned round after a week of falling tension | -$3,951 | $2,615 | -66% | -0.57 (-1.37 to 0.20) | Fail: cost check |
+| O. WTI and Brent for five sessions after a one-day jump or drop | -$3,359 | $3,739 | -71% | -0.24 (-0.96 to 0.45) | Fail: cost check |
+
+One or three markets a side also lost. Do not flip the rules on this evidence: the ranges include zero.
+
+**Limits and untested assumptions**
+
+- Eight 15-minute files a day are 1 in 12 of what GDELT saw. Files are missing in parts of 2018, 2020 and June 2025; 33 sessions since 2016 have no index.
+- Headlines come from page addresses, which drop numbers and small words. English only.
+- An index standardized on 120 sessions adapts: by late 2026 it reads below zero although the war news is still far above 2025. It measures news that is new, not the level of danger.
+- The similarity score cannot tell escalation from a ceasefire reliably. The version that counts easing headlines against did no better.
+- The sentences and known shocks were written with hindsight, and the models learned from text up to about 2021-2023.
+- About 35 earlier tests here used the same prices. Only news after 2026-12-28 is a clean test.
+- Not tested: moves inside the day, options, single shares, and correlations between factors, since only one exists. Oil moves within minutes of such news, so eight files a day are too slow to show whether a faster feed would help.
+- One person's reading of headlines, and that person is Claude.
+
+A separate recount of the index with other code correlates 0.9996 with it, and the same regression on the fund USO gives 11 bp, against 12.5 on WTI futures.
+
+**Other factors.** A new one needs only an entry in `perps/news_factors.py`. By the frozen rule none was built, because this one did not pass the gates.
+
+To rerun: `python -m perps.headlines collect` (40 minutes), `python -m perps.news_markets`, `python -m perps.news_index models`, `python -m perps.news_index score mideast_war_escalation` (35 minutes),
+then `python -m perps.study_news_risk` with `quality`, `links`, `robust`, `periods`, `shocks`, `trade` and `report`.
