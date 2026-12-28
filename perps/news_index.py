@@ -242,15 +242,15 @@ def candidates(stats: pd.DataFrame, window: int = WINDOW, ewma: bool = False) ->
     return out
 
 
-def strong_mark(table: pd.DataFrame, column: str) -> float:
-    return float(table.loc[table["session"] <= WARM_UP_END, column].quantile(STRONG))
+def strong_mark(table: pd.DataFrame, column: str, strong: float = STRONG) -> float:
+    return float(table.loc[table["session"] <= WARM_UP_END, column].quantile(strong))
 
 
 def index(factor: Factor, trading_days: pd.DatetimeIndex, column: str = "score", window: int = WINDOW,
-          ewma: bool = False, table: pd.DataFrame | None = None, cover: pd.DataFrame | None = None) -> pd.DataFrame:
+          ewma: bool = False, strong: float = STRONG, table: pd.DataFrame | None = None, cover: pd.DataFrame | None = None) -> pd.DataFrame:
     table = scored(factor, trading_days) if table is None else table
     cover = coverage(trading_days) if cover is None else cover
-    stats = daily(table, cover, column, strong_mark(table, column))
+    stats = daily(table, cover, column, strong_mark(table, column, strong))
     return stats.join(candidates(stats, window, ewma).add_prefix("z_"))
 
 

@@ -65,14 +65,14 @@ def link(returns: pd.Series, move: pd.Series, others: pd.DataFrame, frequency: s
 
 
 def links(returns: pd.DataFrame, level: pd.Series, controls: pd.DataFrame, period: str, only: pd.DataFrame | None = None,
-          frequencies=tuple(FREQUENCIES), lags=None) -> pd.DataFrame:
+          frequencies=tuple(FREQUENCIES), lags=None, held=CONTROLS) -> pd.DataFrame:
     """Every instrument, frequency and lag in one period. ``only`` keeps the combinations listed in it."""
     first, last = PERIODS[period]
     move = change(level).rename("index").to_frame()
     rows = []
     for f in frequencies:
         # Cut first, then sum, so that no week or month mixes two periods.
-        r, m, c = (by_frequency(t[first:last], f) for t in (returns, move, controls[CONTROLS]))
+        r, m, c = (by_frequency(t[first:last], f) for t in (returns, move, controls[list(held)]))
         for lag in (0, *LAGS[f]) if lags is None else [k for k in lags if k == 0 or k in LAGS[f]]:
             for name in returns:
                 if only is not None and not ((only["instrument"] == name) & (only["frequency"] == f) & (only["lag"] == lag)).any():

@@ -25,7 +25,7 @@ from perps.stats import by_period, daily_returns, part, summary, weekly_range
 from perps.strategy1 import CHECK_FROM, FINAL_FROM, STAGE_END, without_best_month
 
 TABLES = config.REPORT_DIR / "tables"
-CHOSEN: dict[str, str] = {}  # which index each factor uses: set from `quality`, before any price is read
+CHOSEN = {"mideast_war_escalation": "attention"}  # which index each factor uses: set from `quality`, before any price is read
 # Dated shocks written down from general knowledge before the index was built. They test the index, never a price.
 KNOWN = {"mideast_war_escalation": {
     "2016-01-04": "Saudi Arabia cuts ties with Iran", "2017-04-07": "US missiles strike Syria",
@@ -174,7 +174,7 @@ def choices(factor: Factor) -> dict[str, dict]:
     grid |= {f"wording {k}": {"column": f"reworded_{k}"} for k in range(1, len(factor.rewordings) + 1)}
     grid |= {f"model {m}": {"column": f"score_{m}"} for m in news_index.MODELS if m != news_index.MAIN_MODEL}
     grid |= {f"{n}-day window": {"window": n} for n in (60, 250)}
-    return grid | {"fading average": {"ewma": True}}
+    return grid | {"fading average": {"ewma": True}, "stricter strong mark": {"strong": 0.9}}
 
 
 def robust(factor: Factor) -> None:
@@ -194,6 +194,10 @@ def robust(factor: Factor) -> None:
         for period in news_tests.PERIODS:
             got = news_tests.links(r, z, c, period, frequencies=("daily", "weekly"), lags=(0, 1))
             rows.append(got.assign(choice=name))
+    for period in news_tests.PERIODS:
+        got = news_tests.links(r, series["as chosen"], c, period, frequencies=("daily", "weekly"), lags=(0,),
+                               held=[*news_tests.CONTROLS, "commodities"])
+        rows.append(got.assign(choice="broad commodity index also held fixed"))
     out = pd.concat(rows)
     save(out, factor, "robust", show=False)
     # A link is fragile if a reasonable choice turns its sign or takes away its significance.

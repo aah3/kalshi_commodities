@@ -78,3 +78,10 @@ still positive at 1.5 times costs and without the best month. One and three mark
 - The sentences were written knowing which conflicts happened. That is hindsight, and it flatters the known-shocks check most.
 
 **No other sentence, threshold, holding time or market will be tried to rescue a result.**
+
+## Added after the index check, still before any price, 2026-12-28
+
+- **Index used: `attention`.** It is the only candidate that meets every numeric mark: rewordings 0.90, models 0.87, halves 0.80, published index 0.34, all news 0.17, all 16 known shocks (13% by chance).
+- **One mark is missed.** Reading 100 strong headlines, 75 were clearly about conflict or threat to supply; the mark is 80. The misses are mostly nuclear talks, ordinary Saudi news and Ukraine talks held in the Gulf.
+- **One change was tried:** a stricter strong mark, the 90th percentile. About 95 of 100 new headlines fit, but rewordings fall to 0.83, under the mark of 0.9. So neither version passes gate 1 in full.
+- The original version is kept, since it was fixed first. The stricter one joins the list of other choices. The price tests go ahead for this factor. **Gate 1 is recorded as not met, so no other factor is built without Alfredo's say.**
