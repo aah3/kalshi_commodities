@@ -10,6 +10,8 @@ oil settles, and is standardized against earlier days only.
 from __future__ import annotations
 
 import argparse
+import os
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -28,6 +30,7 @@ MODELS = {
     "potion": ("minishlab/potion-base-8M", "bf8b056651a2c21b8d2565580b8569da283cab23", "model.safetensors", "lookup"),
 }
 MAIN_MODEL = "minilm"
+BLOCK = 20_000  # headlines scored in one go
 LONGEST = 32  # word pieces; headlines are shorter
 
 CUT = 14  # New York hour. News seen later belongs to the next session.
@@ -103,7 +106,9 @@ class Embedder:
             import onnxruntime
 
             self.tokenizer.enable_padding()
-            self.run = onnxruntime.InferenceSession(str(folder / network.split("/")[-1]), providers=["CPUExecutionProvider"])
+            options = onnxruntime.SessionOptions()
+            options.intra_op_num_threads = 1  # speed comes from scoring blocks side by side
+            self.run = onnxruntime.InferenceSession(str(folder / network.split("/")[-1]), options, providers=["CPUExecutionProvider"])
             self.inputs = {i.name for i in self.run.get_inputs()}
 
     def raw(self, texts: list[str], batch: int = 256) -> np.ndarray:
@@ -129,6 +134,15 @@ class Embedder:
             return hidden[:, 0]
         weight = mask[..., None].astype(np.float32)
         return (hidden * weight).sum(1) / weight.sum(1)
+
+
+def many_scores(texts: list[str], factor: Factor, model: str) -> pd.DataFrame:
+    # Sorted by length first: blocks of like headlines need little padding.
+    order = sorted(texts, key=len)
+    blocks = [order[k:k + BLOCK] for k in range(0, len(order), BLOCK)]
+    with ProcessPoolExecutor(os.cpu_count()) as pool:
+        parts = list(pool.map(scores, blocks, [factor] * len(blocks), [model] * len(blocks)))
+    return pd.concat([p.set_index(pd.Index(b, name="headline")) for b, p in zip(blocks, parts, strict=True)])
 
 
 def scores(texts: list[str], factor: Factor, model: str = MAIN_MODEL) -> pd.DataFrame:
@@ -255,7 +269,7 @@ def score(factor: Factor, models=tuple(MODELS)) -> None:
         old = pd.read_parquet(path) if path.exists() else None
         new = list(words) if old is None else list(words.difference(old.index))
         if new:
-            fresh = scores(new, factor, model).set_index(pd.Index(new, name="headline"))
+            fresh = many_scores(new, factor, model)
             old = fresh if old is None else pd.concat([old, fresh])
             old.to_parquet(path)
         print(f"{model}: {len(new):,} scored", flush=True)

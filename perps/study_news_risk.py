@@ -88,7 +88,8 @@ def quality(factor: Factor) -> None:
     rows, seen = [], {}
     for c in SIMPLEST_FIRST:
         z = main[f"z_{c}"]
-        now, then = weekly_mean(z), weekly_mean(risk)
+        now = weekly_mean(z)
+        then = weekly_mean(risk).reindex(now.index)
         old = now.index <= pd.Period("2023-12-29", "W-FRI")
         got = spotted(z, known)
         seen[c] = got
