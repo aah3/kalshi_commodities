@@ -1,0 +1,121 @@
+series,kernel,own_scales,basis,standardize,fold_rmse
+futures,exponential,False,none,False,3.15516
+futures,exponential,False,none,True,3.1518
+futures,exponential,False,constant,False,3.19228
+futures,exponential,False,constant,True,3.19202
+futures,exponential,False,linear,False,1.91159
+futures,exponential,False,linear,True,1.91142
+futures,exponential,False,quadratic,False,1.98097
+futures,exponential,False,quadratic,True,1.98084
+futures,exponential,True,none,True,2.81941
+futures,exponential,True,constant,True,2.8562
+futures,exponential,True,linear,True,1.82444
+futures,exponential,True,quadratic,True,1.99571
+futures,squared exponential,False,none,False,3.206
+futures,squared exponential,False,none,True,3.20013
+futures,squared exponential,False,constant,False,3.01327
+futures,squared exponential,False,constant,True,3.00812
+futures,squared exponential,False,linear,False,2.01911
+futures,squared exponential,False,linear,True,2.01941
+futures,squared exponential,False,quadratic,False,2.08076
+futures,squared exponential,False,quadratic,True,2.08098
+futures,squared exponential,True,none,True,3.69292
+futures,squared exponential,True,constant,True,2.77185
+futures,squared exponential,True,linear,True,1.91355
+futures,squared exponential,True,quadratic,True,2.04527
+futures,matern 3/2,False,none,False,2.54132
+futures,matern 3/2,False,none,True,2.54765
+futures,matern 3/2,False,constant,False,2.47414
+futures,matern 3/2,False,constant,True,2.47831
+futures,matern 3/2,False,linear,False,1.97831
+futures,matern 3/2,False,linear,True,1.97836
+futures,matern 3/2,False,quadratic,False,2.02825
+futures,matern 3/2,False,quadratic,True,2.02853
+futures,matern 3/2,True,none,True,2.70329
+futures,matern 3/2,True,constant,True,2.47198
+futures,matern 3/2,True,linear,True,1.89668
+futures,matern 3/2,True,quadratic,True,2.01964
+futures,matern 5/2,False,none,False,2.83317
+futures,matern 5/2,False,none,True,2.83144
+futures,matern 5/2,False,constant,False,2.65581
+futures,matern 5/2,False,constant,True,2.65331
+futures,matern 5/2,False,linear,False,1.99514
+futures,matern 5/2,False,linear,True,1.99555
+futures,matern 5/2,False,quadratic,False,2.04448
+futures,matern 5/2,False,quadratic,True,2.04472
+futures,matern 5/2,True,none,True,2.75471
+futures,matern 5/2,True,constant,True,2.54595
+futures,matern 5/2,True,linear,True,1.90613
+futures,matern 5/2,True,quadratic,True,2.02958
+futures,rational quadratic,False,none,False,2.22727
+futures,rational quadratic,False,none,True,2.22541
+futures,rational quadratic,False,constant,False,2.24954
+futures,rational quadratic,False,constant,True,2.25171
+futures,rational quadratic,False,linear,False,2.01481
+futures,rational quadratic,False,linear,True,2.01431
+futures,rational quadratic,False,quadratic,False,2.08073
+futures,rational quadratic,False,quadratic,True,2.08095
+futures,rational quadratic,True,none,True,2.13335
+futures,rational quadratic,True,constant,True,2.22698
+futures,rational quadratic,True,linear,True,1.89772
+futures,rational quadratic,True,quadratic,True,2.02076
+spot,exponential,False,none,False,3.20991
+spot,exponential,False,none,True,3.20689
+spot,exponential,False,constant,False,3.25418
+spot,exponential,False,constant,True,3.25316
+spot,exponential,False,linear,False,1.92539
+spot,exponential,False,linear,True,1.92565
+spot,exponential,False,quadratic,False,1.95617
+spot,exponential,False,quadratic,True,1.95605
+spot,exponential,True,none,True,2.90233
+spot,exponential,True,constant,True,2.94578
+spot,exponential,True,linear,True,1.91397
+spot,exponential,True,quadratic,True,1.96039
+spot,squared exponential,False,none,False,1.91826
+spot,squared exponential,False,none,True,1.91848
+spot,squared exponential,False,constant,False,2.96089
+spot,squared exponential,False,constant,True,2.95824
+spot,squared exponential,False,linear,False,1.98552
+spot,squared exponential,False,linear,True,1.98696
+spot,squared exponential,False,quadratic,False,2.00827
+spot,squared exponential,False,quadratic,True,2.00772
+spot,squared exponential,True,none,True,3.75889
+spot,squared exponential,True,constant,True,1.79095
+spot,squared exponential,True,linear,True,1.95378
+spot,squared exponential,True,quadratic,True,1.99203
+spot,matern 3/2,False,none,False,2.483
+spot,matern 3/2,False,none,True,2.48565
+spot,matern 3/2,False,constant,False,2.47573
+spot,matern 3/2,False,constant,True,2.47809
+spot,matern 3/2,False,linear,False,1.97226
+spot,matern 3/2,False,linear,True,1.97184
+spot,matern 3/2,False,quadratic,False,1.98331
+spot,matern 3/2,False,quadratic,True,1.98288
+spot,matern 3/2,True,none,True,2.62896
+spot,matern 3/2,True,constant,True,2.49183
+spot,matern 3/2,True,linear,True,1.9549
+spot,matern 3/2,True,quadratic,True,1.98619
+spot,matern 5/2,False,none,False,2.75208
+spot,matern 5/2,False,none,True,2.75089
+spot,matern 5/2,False,constant,False,2.69023
+spot,matern 5/2,False,constant,True,2.68924
+spot,matern 5/2,False,linear,False,1.9812
+spot,matern 5/2,False,linear,True,1.98027
+spot,matern 5/2,False,quadratic,False,1.99126
+spot,matern 5/2,False,quadratic,True,1.99076
+spot,matern 5/2,True,none,True,3.2313
+spot,matern 5/2,True,constant,True,2.66305
+spot,matern 5/2,True,linear,True,1.96601
+spot,matern 5/2,True,quadratic,True,1.98718
+spot,rational quadratic,False,none,False,2.23973
+spot,rational quadratic,False,none,True,2.24097
+spot,rational quadratic,False,constant,False,2.24617
+spot,rational quadratic,False,constant,True,2.24742
+spot,rational quadratic,False,linear,False,1.98731
+spot,rational quadratic,False,linear,True,1.98797
+spot,rational quadratic,False,quadratic,False,2.00827
+spot,rational quadratic,False,quadratic,True,2.0077
+spot,rational quadratic,True,none,True,2.18825
+spot,rational quadratic,True,constant,True,2.27182
+spot,rational quadratic,True,linear,True,1.96381
+spot,rational quadratic,True,quadratic,True,1.98039

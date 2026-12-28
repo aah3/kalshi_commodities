@@ -1,0 +1,3 @@
+series,fold_rmse,no_change_fold_rmse,rows_left_out,days,relative_rmse,no_change_relative_rmse,mae,no_change_mae,correlation,no_change_correlation,error_removed,error_removed_low95,error_removed_high95,dm,dm_chance,direction_right,direction_low95,direction_high95,said_up,went_up,commoner_direction,move_correlation
+futures,1.82444,1.76037,11,506,2.50884,2.45027,1.63241,1.57702,0.98454,0.9851,-0.04838,-0.08676,-0.01093,-2.39865,0.99159,0.46521,0.42393,0.5067,0.18688,0.53082,0.53082,-0.03209
+spot,1.79095,1.76754,11,503,2.47386,2.4288,1.61351,1.567,0.98568,0.98593,-0.03745,-0.06978,-0.00783,-2.45104,0.99271,0.46016,0.42052,0.50066,0.11355,0.5259,0.5259,-0.03724
