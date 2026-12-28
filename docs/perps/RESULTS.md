@@ -1061,3 +1061,46 @@ no-change row looks wrong, as read through a summary tool: a mean absolute error
 **Checks.** The first run was wrong and was thrown away; the design file says what happened. Fits now give the same likelihood as scikit-learn at the same settings, and the same forecasts to 9 decimals. No change on Yahoo's prices is 2.45%, the same as on ours.
 
 To rerun: `python -m perps.study_gpr paper` (about 45 minutes), then `later`, `explain` and `charts`.
+
+## Replicating "Predicting crude oil returns and trading position: evidence from news sentiment" (Alfredo's request)
+
+[Jung and Kim (2025)](https://doi.org/10.1108/JDQS-12-2024-0050) learn a sentiment score from oil news and report that going long or short on it for a day earns 0.8% a day before costs in WTI.
+**Traded after the article's day is over, the rebuilt score lost 40% in 2017-2019 and 35% in 2020-2023 after costs. Fail, 0 of 2 readings.** The frozen design is in
+[rules/study-sentiment-paper.md](rules/study-sentiment-paper.md); full statistics are in [study_sentiment-statistics.md](study_sentiment-statistics.md).
+
+![Gain by timing](charts/study_sentiment_timing.png)
+
+| Average gain a day before costs, bp (range) | 2017-2019 | 2020-2023 |
+|---|---|---|
+| Paper's claim | 80 | |
+| Paper's method, same day, on its own training articles | 122 (101 to 144) | 95 (80 to 110) |
+| Paper's method, same day, new articles | 8 (-9 to 26) | 10 (-20 to 37) |
+| **Paper's method, after the article's day. This one decides** | **-3 (-18 to 13)** | **7 (-19 to 33)** |
+| Paper's method, from 9:30 the next morning | -3 (-15 to 9) | 1 (-17 to 20) |
+| Standard classifier, same day, new articles (after the fact) | 34 (18 to 51) | 68 (40 to 101) |
+| Standard classifier, after the article's day (after the fact) | -10 (-24 to 5) | 20 (-7 to 50) |
+
+![Cumulative P&L](charts/study_sentiment.png)
+
+| Question | Answer |
+|---|---|
+| Does our score behave like the paper's? | **No, the control failed.** The weekly link with the same week's return is -0.13 (-0.27 to 0.03) in 2017-2019, against 0.44 in the paper |
+| Is 0.8% a day the same-day move? | It fits, but is not proven. We only get near it with same-day prices, and with the paper's method only on articles it was trained on |
+| Can it be traded? | No. Net loss in both periods, before costs too once compounded |
+| Does the score go with trader positions? | No. Commercial t = -0.5, non-commercial 0.3 in 2017-2019, and nothing in 2020-2023 |
+
+**What the failed control means.** This does not show that the paper's own score is empty. Our articles come from nasdaq.com, many about oil shares, not from the Wall Street Journal, the Financial Times and RTTNews. With 2,181 training
+articles the method learned words like "Algeria", "body" and "exporter" that mean nothing in new years. The articles themselves are not empty: a standard classifier finds the same-day move in both
+periods, clearly. That link is not there once the day is over, though 2020-2023 is too wild to exclude a small effect (up to 50 bp a day).
+
+**Why 0.8% a day is hard to believe, from the paper's own numbers.**
+
+- WTI moved 1.46% on an average day, up or down. Making 0.8% a day means catching 55% of what someone who knew every day's direction would earn. The Sharpe ratio would be above 6.
+- The paper trains on 2014-2016 and says it tests on 2017-2019, but reports 192 weeks and 926 trading days. Counting 192 weeks back from the end of 2019 gives late April 2016, and there are 928 trading days from then. So about eight months of training articles seem to be in the test. On training articles our same-day gain is 122 bp.
+- The score is fitted to the return of the article's own day, and the paper finds nothing in past weeks' scores. It says it trades when the article is released, but shows no intraday prices.
+
+**Machine learning table.** On random picks of weeks, adding our score changed nothing (R-squared 0.41 without and 0.40 with, random forest, 2017-2019). For the next week every model did worse than a plain average, with or without the score.
+
+**Checks.** On fake data the code found a planted same-day echo (117 bp) and nothing after it. A separate recount of the deciding trade with other code and the second futures month gave -2.9 bp a day, against -2.6.
+
+**Not tested:** 2024-2026, since the archive ends in 2023, and the paper's own outlets. Prices of 2017-2023 and these articles are now used up for news sentiment. To rerun: `python -m perps.oil_news news`, `positions` and `markets`, then `python -m perps.study_sentiment paper`, `later`, `explain` and `report`.

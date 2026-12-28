@@ -15,5 +15,10 @@ xlrd>=2.0
 # weather_download only
 eccodes>=2.40
 numcodecs>=0.15
+# study_sentiment only
+scikit-learn>=1.5
+lightgbm>=4.5
+pysentiment2>=0.1.1
+vaderSentiment>=3.3
 # Optional oil-expert LLM stack. Rules assessor works without this.
 # strands-agents[openai]>=1.0.0

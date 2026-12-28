@@ -1,0 +1,25 @@
+question,score,weeks,effect_of_one_sd,t_plain,t,p,adjusted_r2
+Same week's return,SESTM,151,-0.00711,-1.90443,-2.12226,0.03598,0.01272
+"Same week's return, with other markets",SESTM,151,-0.00489,-1.77686,-2.10084,0.03805,0.50881
+Next week's return,SESTM,150,0.00405,1.03934,1.16972,0.24458,-0.07888
+"Commercial traders, same week",SESTM,151,-0.00069,-0.58507,-0.51862,0.60509,0.13005
+"Non-commercial traders, same week",SESTM,151,0.0004,0.34218,0.29868,0.76576,0.09844
+Same week's return,HIV,151,0.0012,0.29218,0.23291,0.81625,-0.01793
+"Same week's return, with other markets",HIV,151,0.00026,0.08793,0.07015,0.94421,0.49408
+Next week's return,HIV,150,-0.00498,-1.19071,-1.044,0.29871,-0.07569
+"Commercial traders, same week",HIV,151,-0.00191,-1.54853,-1.14583,0.2544,0.14624
+"Non-commercial traders, same week",HIV,151,0.00161,1.30317,0.99468,0.32212,0.11143
+Same week's return,LM,151,0.00298,0.71806,0.57105,0.56909,-0.0141
+"Same week's return, with other markets",LM,151,0.00268,0.87916,0.83689,0.40456,0.49774
+Next week's return,LM,150,-0.01054,-2.55964,-2.69098,0.00821,-0.0295
+"Commercial traders, same week",LM,151,-0.00116,-0.90228,-0.63871,0.52436,0.13382
+"Non-commercial traders, same week",LM,151,0.00071,0.54962,0.38705,0.69948,0.09998
+Same week's return,VADER,151,0.00374,1.00875,1.26379,0.20888,-0.00968
+"Same week's return, with other markets",VADER,151,-0.00283,-1.03017,-0.98363,0.32756,0.4991
+Next week's return,VADER,150,-0.00362,-0.94526,-1.03989,0.30061,-0.08065
+"Commercial traders, same week",VADER,151,-0.00074,-0.65082,-0.71015,0.47914,0.1307
+"Non-commercial traders, same week",VADER,151,0.00044,0.38875,0.47736,0.63407,0.09872
+"Commercial, same week, oil's return known",SESTM,151,-0.00143,-1.34737,-1.26193,0.20972,0.30359
+"Non-commercial, same week, oil's return known",SESTM,151,0.00136,1.39879,1.21196,0.2282,0.39966
+"Commercial, next week, oil's return known",SESTM,150,-0.00026,-0.23835,-0.22077,0.8257,0.25442
+"Non-commercial, next week, oil's return known",SESTM,150,0.0007,0.63003,0.62716,0.5319,0.22184
