@@ -1,0 +1,13 @@
+months_ahead,regression,score,effect_in_sd,t,months
+1,"forecasts, curve and move held fixed",ours,0.0593,1.4512,116
+1,"forecasts, curve and move held fixed",theirs,-0.0991,-1.5891,116
+1,level and revision,level,0.0316,0.9266,119
+1,level and revision,revision,-0.0163,-0.3532,119
+1,"supply and demand parts, crops",supply,0.3416,1.4084,119
+1,"supply and demand parts, crops",demand,0.0541,0.2444,119
+3,"forecasts, curve and move held fixed",ours,0.2419,2.4144,114
+3,"forecasts, curve and move held fixed",theirs,-0.3184,-1.9492,114
+3,level and revision,level,0.1088,1.3634,117
+3,level and revision,revision,-0.0132,-0.1504,117
+3,"supply and demand parts, crops",supply,0.7193,1.2436,117
+3,"supply and demand parts, crops",demand,0.1424,0.3074,117

@@ -1,0 +1,9 @@
+reading,book,total_return,sharpe,low_97.5,high_97.5
+A,Forecasts alone,-0.1699,-0.1075,-0.838,0.5453
+A,Curve and move alone,-0.5809,-0.5382,-1.1497,0.0668
+A,"Gap, energy only",0.196,0.2054,-0.4841,0.8894
+A,"Gap, farm only",0.1215,0.1531,-0.7102,0.8811
+B,Forecasts alone,0.1323,0.1745,-0.5555,0.9108
+B,Curve and move alone,-0.5855,-0.6923,-1.3821,-0.0017
+B,"Gap, energy only",0.3164,0.3093,-0.4175,1.0319
+B,"Gap, farm only",0.0098,0.056,-0.785,0.8386

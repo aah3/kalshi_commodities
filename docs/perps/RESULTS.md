@@ -1178,3 +1178,43 @@ A separate recount of the index with other code correlates 0.9996 with it, and t
 
 To rerun: `python -m perps.headlines collect` (40 minutes), `python -m perps.news_markets`, `python -m perps.news_index models`, `python -m perps.news_index score mideast_war_escalation` (35 minutes),
 then `python -m perps.study_news_risk` with `quality`, `links`, `robust`, `periods`, `shocks`, `trade` and `report`.
+
+## Supply gap: forecasts of tightness against the futures curve (Alfredo's request)
+
+**Not strong enough to trade. 2 readings, 0 passed.** Held three months it made money, but too little to tell from luck. Held one month it made nothing.
+
+The idea was to find shortages and gluts the market has not fully priced, and hold for the medium term. Official forecasts, exactly as first published, say how tight
+each of 13 energy and farm markets will be. The futures curve and the past three months' move say how tight the market already treats it. The book is long the four
+markets where forecasts are tightest beyond what prices show, and short the four at the other end. The [rule](rules/strategy-supply-gap.md) was frozen before the prices were downloaded.
+
+![Supply gap](charts/strategy_supply_gap.png)
+
+| October 2013 to December 2023 | Net | Sharpe (97.5% range) | Costs | At double costs | Worst fall | Verdict |
+|---|---|---|---|---|---|---|
+| A. Held one month | -0.8% | 0.05 (-0.80 to 0.90) | 8.4% | -9.5% | -32% | Fail |
+| B. Held three months | +31.6% | 0.31 (-0.53 to 1.12) | 7.0% | +22.5% | -24% | Fail: range includes zero |
+
+Because neither passed, **2024 to 2026 was not opened for this rule**. The [full statistics](strategy_supply_gap-statistics.md) are on their own page.
+
+**The forecast score itself is sound.** It agrees with the market on average (correlation 0.35, mark 0.2) and had the right sign in 9 of 9 known gluts and shortages. Cattle is the exception: no link at all.
+
+**Shown, not judged**
+
+- **Forecasts alone:** -17% held one month, +13% held three.
+- **Curve and move alone** (long what already looks tight): -58% either way. Following the market's own signals was the losing side in these years.
+- **Energy or farm alone:** held three months, +32% and +1%. Neither is clear of zero.
+- **Across markets, three months ahead:** a tighter forecast went with higher returns once curve and move are held fixed (t 2.4). It is the only one of 12 such figures above 2, so chance could explain it, and one month ahead shows only t 1.5.
+- **Which part?** The level of expected stocks does more than the revision, which adds nothing. Supply changes point the right way more than demand changes, but neither is clear.
+
+**Limits**
+
+- The test needs a Sharpe of about 0.7 to pass. A real but modest edge of 0.3 would fail about nine times in ten, so this does not prove there is none.
+- 13 markets, five of them energy that moves together. Metals, coffee, sugar, cocoa and cotton are missing.
+- The first position is in October 2013, not July as the rule says, because the scores needed three more months of history. Kansas wheat joins in 2017.
+- After the freeze, the code was changed twice before any result: four empty settlements were removed, and a market closed on a month end keeps its last chosen contract.
+- Fills are at the next settlement with fractions of a contract. Reading B's profit is only 22.5% at double costs.
+- Energy prices of these years have been used by about 20 earlier tests here. Crop and livestock futures had not been used.
+
+A separate recount from the raw price table, with no costs, gives +8.3% and +40.5%, against +8.6% and +41.4%.
+
+To rerun: `python -m perps.balances steo`, `wasde`, `clean`; `python -m perps.databento curves`; then `python -m perps.strategy_supply_gap agree`, `build`, `report`.

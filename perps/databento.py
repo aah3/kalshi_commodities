@@ -4,6 +4,7 @@ python -m perps.databento quote          what the request would cost; free
 python -m perps.databento buy --max 3    submit it, if it costs at most this many dollars
 python -m perps.databento fetch JOB JOB  download finished jobs, free for 30 days
 python -m perps.databento clean          raw files to parquet
+python -m perps.databento curves         settlements of 13 energy and farm markets by delivery month
 
 The key is never read here: the environment adds it to requests on the way out.
 Elsewhere, put it in ~/.netrc as the login for hist.databento.com with no password.
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 from urllib.parse import urlsplit
 
 import pandas as pd
@@ -21,7 +23,7 @@ import pyarrow.compute as pc
 import pyarrow.csv as pacsv
 import requests
 
-from perps import carry, config
+from perps import carry, config, supply_gap
 
 HOST = "https://hist.databento.com"
 RAW = config.DATA_DIR / "raw" / "databento"
@@ -71,8 +73,8 @@ def fetch(job: str) -> None:
         print(target.name, len(body))
 
 
-def _rows(schema: str, columns: list[str], keep=lambda batch: batch) -> pd.DataFrame:
-    path = next(RAW.glob(f"*.{schema}.csv.zst"))
+def _rows(schema: str, columns: list[str], keep=lambda batch: batch, path=None) -> pd.DataFrame:
+    path = path or next(RAW.glob(f"*.{schema}.csv.zst"))
     source = pa.CompressedInputStream(pa.OSFile(str(path)), "zstd")
     text = {c: pa.string() for c in columns if c.startswith("ts_")}
     reader = pacsv.open_csv(source, convert_options=pacsv.ConvertOptions(include_columns=columns, column_types=text))
@@ -90,9 +92,48 @@ def clean() -> None:
     daily.rename(columns={"instrument_id": "id"}).to_parquet(CLEAN / "daily.parquet", index=False)
 
 
+def curves() -> None:
+    """One table for the supply gap test, from three purchases: energy near, farm, and contracts a year out.
+
+    curves/*.statistics.csv.zst are the last two; curves/names.json says which contract each id was and
+    which was first in line, from Databento's free symbology.
+    """
+    folder = RAW / "curves"
+    names = json.loads((folder / "names.json").read_text())
+    columns = ["ts_recv", "ts_ref", "instrument_id", "price", "stat_type", "stat_flags"]
+    rows = [carry.settlements(_rows("statistics", columns, lambda b: b.filter(pc.equal(b["stat_type"], carry.SETTLEMENT)), path))
+            for path in sorted(folder.glob("*.statistics.csv.zst"))]
+    rows = pd.concat([pd.read_parquet(CLEAN / "settlements.parquet"), *rows]).drop_duplicates(["day", "id"], keep="last")
+    spans = pd.DataFrame(names["names"], columns=["id", "symbol", "from", "until"])
+    spans[["from", "until"]] = spans[["from", "until"]].apply(pd.to_datetime)
+    rows = rows.merge(spans, on="id")
+    rows = rows[(rows["day"] >= rows["from"]) & (rows["day"] < rows["until"])]
+    found = [supply_gap.delivery(s, d) for s, d in zip(rows["symbol"], rows["day"])]
+    rows["market"], rows["contract"] = [m for m, _ in found], [c for _, c in found]
+    # A contract's last day is the day before the next one becomes first in line.
+    last = {}
+    for market in rows["market"].unique():
+        for span in names["ranks"][f"{market}.c.0"]:
+            start, until = pd.Timestamp(span["d0"]), pd.Timestamp(span["d1"])
+            symbol = spans[(spans["id"] == int(span["s"])) & (spans["from"] < until) & (spans["until"] > start)]["symbol"]
+            if len(symbol) and until < pd.Timestamp(names["end"]):
+                last[supply_gap.delivery(symbol.iloc[-1], start)] = until - pd.Timedelta(days=1)
+    for market, contract in sorted(set(zip(rows["market"], rows["contract"]))):
+        if (market, contract) not in last:  # not expired yet: the same month in an earlier year, moved on
+            back = next((n for n in range(1, 4) if (market, contract - 12 * n) in last), None)
+            if back:
+                last[market, contract] = last[market, contract - 12 * back] + pd.DateOffset(years=back)
+    rows = rows[(rows["price"] > 0) | (rows["market"] == "CL")]  # four empty settlements; crude did go below zero in April 2020
+    rows["last_day"] = pd.Series([last.get(k) for k in zip(rows["market"], rows["contract"])], index=rows.index)
+    rows = rows.dropna(subset=["last_day"]).drop_duplicates(["market", "contract", "day"], keep="last")
+    rows["contract"] = rows["contract"].astype(str)
+    rows[["market", "contract", "day", "price", "last_day"]].to_parquet(CLEAN / "farm_energy_settlements.parquet", index=False)
+    print(rows.groupby("market").agg(contracts=("contract", "nunique"), first=("day", "min"), last=("day", "max"), rows=("day", "size")))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["quote", "buy", "fetch", "clean"])
+    parser.add_argument("step", choices=["quote", "buy", "fetch", "clean", "curves"])
     parser.add_argument("jobs", nargs="*")
     parser.add_argument("--max", type=float, default=0.0, help="most dollars to spend")
     args = parser.parse_args()
@@ -103,6 +144,8 @@ def main() -> None:
     elif args.step == "fetch":
         for job in args.jobs:
             fetch(job)
+    elif args.step == "curves":
+        curves()
     else:
         clean()
 
