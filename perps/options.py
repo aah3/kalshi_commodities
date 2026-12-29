@@ -65,14 +65,19 @@ def black(f: float, k: np.ndarray, sd: np.ndarray, call: np.ndarray) -> tuple[np
     return np.where(call, price, price - f + k), np.where(call, ndtr(d1), ndtr(d1) - 1)
 
 
-def deltas(f: float, k: np.ndarray, price: np.ndarray, call: np.ndarray) -> np.ndarray:
-    """Delta at the volatility that explains each price, by halving."""
-    low, high = np.full(len(k), 1e-4), np.full(len(k), 3.0)
+def implied(f, k, price, call) -> np.ndarray:
+    """Total volatility to expiry that explains each price, by halving."""
+    f, k, price, call = np.broadcast_arrays(f, k, price, call)
+    low, high = np.full(k.shape, 1e-4), np.full(k.shape, 3.0)
     for _ in range(50):
         mid = (low + high) / 2
         dear = black(f, k, mid, call)[0] > price
         low, high = np.where(dear, low, mid), np.where(dear, mid, high)
-    return black(f, k, (low + high) / 2, call)[1]
+    return (low + high) / 2
+
+
+def deltas(f: float, k: np.ndarray, price: np.ndarray, call: np.ndarray) -> np.ndarray:
+    return black(f, k, implied(f, k, price, call), call)[1]
 
 
 @dataclass
