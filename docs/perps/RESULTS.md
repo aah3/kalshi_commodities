@@ -1317,3 +1317,82 @@ Wide ranges in oil and metals mean a rebound of 2 to 3% in a month could be ther
 A separate recount with other code gives nearly the same shocks and averages, for example +1.27% against +1.12% a month after S&P 500 shocks (bill interest not taken off) and -0.14% against -0.13% the day after calming.
 
 To rerun: `python -m perps.study_vol_shock download`, then `run`, `lead`, `charts`.
+
+## Selling volatility on ETFs (Alfredo's idea, a measurement)
+
+**Volatility sellers were paid on average in every market, but waiting for a spike did not pay them more.** The pay is for carrying rare, very large losses.
+This uses volatility indexes in place of option prices, so it gives no verdict on straddles or iron condors. The [design](rules/study-vol-selling.md) was fixed first. Data to the end of 2023.
+It cannot be traded on Kalshi, which lists no options.
+
+| Market | Index expected | Volatility that followed | Expected was higher | Approximate straddle, kept per month (range) | Losing months | Worst month |
+|---|---|---|---|---|---|---|
+| S&P 500 | 19.7 | 16.0 | 84% | +0.58% (0.35 to 0.80) | 36% | -29% |
+| Nasdaq-100 | 25.6 | 21.3 | 82% | +0.39% (0.04 to 0.74) | 43% | -23% |
+| Russell 2000 | 24.6 | 21.1 | 82% | +0.48% (0.08 to 0.87) | 38% | -36% |
+| WTI | 38.8 | 33.3 | 78% | -0.12% (-0.90 to 0.65) | 45% | -49% |
+| Brent | 37.4 | 30.3 | 82% | +0.37% (-0.45 to 1.18) | 40% | -45% |
+| Gold | 18.7 | 15.7 | 82% | +0.24% (-0.05 to 0.52) | 39% | -15% |
+| Silver | 30.6 | 26.0 | 82% | +0.12% (-0.44 to 0.69) | 43% | -48% |
+
+Straddle results are in percent of the ETF's price, with 10% taken off the premium because the index overstates what a straddle collects. That 10% is a guess and matters: without it every market
+shows a gain of 0.7% to 1.2% a month.
+
+- **After a spike:** sellers after shocks did about as well as on any day in shares and oil. In metals the average was higher, but within luck (41% among eight comparisons).
+- **One of eight comparisons passed:** in gold and silver, selling paid more when the volatility index was above its past-year median (0.2% chance, both halves agree). Gold kept +0.69% a month above it and -0.06% below. In shares and oil the level made no difference.
+
+**What real sellers earned, above Treasury bills**
+
+| To 2023 | A year | Sharpe | Worst fall | Worst day | S&P 500 over the same years |
+|---|---|---|---|---|---|
+| S&P 500 put selling index, from 1996, before trading costs | 5.9% | 0.51 | -38% | -10% | 7.2%, Sharpe 0.45, worst fall -60% |
+| Short VIX futures index, from 2005 | 17.7% | 0.59 | -92% | -42% | 8.4%, 0.51, -56% |
+| Short VIX fund SVXY, from 2011 | 12.0% | 0.58 | -95% | -83% | 13.3%, 0.82, -34% |
+
+- Put selling earned a similar return per unit of risk to holding shares, and its daily moves are 0.87 correlated with them. Much of it is share risk under another name.
+- Cboe's own iron condor index had a worst fall of [19%, against 47% for its iron butterfly and 51% for the S&P 500](https://www.cboe.com/insights/posts/benchmark-indices-series-volatility-management-with-cboes-bfly-and-cndr-indices/), measured month to month. Capping the loss works, but costs part of the premium.
+
+SVXY, the split by level and the removal of one false price (PUT, 2020-03-13, up 35% and back in a day) were added after the first run. None changes the eight comparisons.
+
+**Next step, not started:** real quotes. Databento has SPY, QQQ, IWM, GLD, SLV and USO options from April 2013. One minute of quotes each Friday costs an estimated $24 for all years, $16 of it before 2024.
+
+To rerun: `python -m perps.study_vol_shock download`, `python -m perps.study_vol_selling download`, then `run`.
+
+## Selling straddles and iron condors at real quotes (Alfredo's request, outside Kalshi)
+
+**8 readings, 0 passed.** Every group of straddles or condors either lost money after costs or made too little to tell from luck. Bid and ask spreads took most of what sellers were paid.
+
+Options on SPY, QQQ, IWM, GLD, SLV and USO, about 30 days long, sold every week from April 2013 to December 2023 at the bid, closed at expiry at the ask. The
+[rule](rules/strategy-vol-selling.md) was frozen before the quotes were bought. 2024 to 2026 was not bought.
+
+![Selling volatility](charts/strategy_vol_selling.png)
+
+| 2013 to 2023 | Net | Sharpe (95% range) | Before spread and fees | Worst fall | Sales won | Beyond the ETF's own moves, a year (range) | Chance if no edge |
+|---|---|---|---|---|---|---|---|
+| Straddles, shares | +6.7% | 0.12 (-0.43 to 0.79) | +20.7% | -25% | 57% | -1.1% (-5.5 to 3.4) | 79% |
+| Straddles, metals | -13.5% | -0.09 (-0.66 to 0.55) | +18.3% | -35% | 57% | -0.8% (-7.0 to 4.9) | 96% |
+| Straddles, oil | -64.2% | -0.42 (-0.94 to 0.22) | -28.4% | -78% | 53% | -6.8% (-17.6 to 3.3) | 100% |
+| Straddles, metals, high volatility only | +11.4% | 0.17 (-0.39 to 0.81) | +28.5% | -24% | 63% | +1.3% (-3.3 to 5.3) | 72% |
+| Iron condors, shares | -4.5% | -0.03 (-0.57 to 0.64) | +17.9% | -25% | 69% | -1.8% (-5.9 to 2.3) | 93% |
+| Iron condors, metals | -48.1% | -0.64 (-1.16 to -0.05) | +10.7% | -53% | 68% | -5.7% (-11.0 to -0.4) | 100% |
+| Iron condors, oil | -91.7% | -1.15 (-1.59 to -0.66) | -47.0% | -94% | 63% | -20.0% (-30.8 to -10.1) | 100% |
+| Iron condors, metals, high volatility only | -9.9% | -0.12 (-0.64 to 0.52) | +26.5% | -24% | 73% | -0.7% (-4.7 to 2.8) | 97% |
+
+Results are above Treasury bills. Straddles are sized at 1x the account and condors at 2x. The [full statistics](strategy_vol_selling-statistics.md) are on their own page.
+
+- **Why the index study looked better.** Real SPY straddles collected 84% of what VIX implies, where that study guessed 90%. The years differ too: the same estimate gives +0.34% a month for these years, against +0.58% since 1993. Real quotes gave +0.15% before costs and +0.09% after.
+- **Winning often is not winning.** Condors won 63% to 73% of the time and all four condor readings lost.
+- **Capping the loss cost more than it saved.** Four legs mean four spreads. In shares, condors had the same worst fall as straddles at these sizes and ended lower.
+- **Costs decide it in metals and oil.** A GLD straddle paid about 0.12% of the price in costs, SLV 0.37% and USO 0.54%, against 0.15%, 0.19% and -0.11% earned before costs.
+- **The high-volatility rule for metals did not hold up.** Its straddles were the best reading, but far from the mark, on the very years that suggested it. GLD alone averaged +0.43% a sale and SLV +0.09%; picking GLD now would be choosing after the fact.
+- **Losses come together.** Shares lost 8.3% of the account in the week to February 28, 2020. Metals lost 9.4% in the week to July 24, 2020, in a rally.
+
+**Limits**
+
+- A trader who gets filled between bid and ask would do better. Even with no costs at all, the best reading made 28.5% in almost eleven years, with a 24% fall on the way.
+- Valued once a week, with no margin calls or early assignment. 2008 is not included.
+- 55 leg quotes were missing or out of line and were replaced as the rule says. 83 of 6,732 planned sales were skipped, 40 of them because no expiry fitted.
+- One change was made after the freeze and before any result: a faster way to arrange the quotes, with the same tests passing.
+
+A separate program, written without the test's code, chose the same strikes and credits on 99.5% to 100% of the straddles it could match in SPY, IWM, SLV and USO, with average results within 0.03 percentage points.
+
+To rerun: `python -m perps.study_vol_shock download`; copy the quotes from the project folder to `data/perps/clean/options`; `python -m perps.strategy_vol_selling build`.

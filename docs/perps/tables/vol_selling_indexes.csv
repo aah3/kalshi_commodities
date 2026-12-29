@@ -1,0 +1,4 @@
+index,from,yearly_pct,sharpe,worst_fall_pct,worst_day_pct,spy_yearly_pct,spy_sharpe,spy_worst_fall_pct,spy_worst_day_pct,link_to_spy
+S&P 500 put selling,1996-08-05,5.887,0.5052,-37.53,-9.841,7.184,0.4547,-60.08,-9.845,0.8738
+Short VIX futures,2005-12-21,17.74,0.5917,-92.32,-41.65,8.359,0.5055,-56.14,-10.94,0.7465
+Short VIX fund (SVXY),2011-10-05,12.05,0.5789,-95.44,-82.96,13.31,0.8224,-33.76,-10.94,0.6347

@@ -1,0 +1,17 @@
+reading,market,size,mean,min
+"Iron condors, metals",GLD,549,-0.1014,-6.0852
+"Iron condors, metals",SLV,547,-0.3859,-15.7584
+"Iron condors, metals, high volatility only",GLD,230,0.0972,-5.2025
+"Iron condors, metals, high volatility only",SLV,235,-0.242,-15.7584
+"Iron condors, oil",USO,541,-0.9118,-22.0201
+"Iron condors, shares",IWM,556,-0.0142,-12.5757
+"Iron condors, shares",QQQ,558,-0.024,-7.6509
+"Iron condors, shares",SPY,556,0.0089,-7.4805
+"Straddles, metals",GLD,558,0.0263,-9.9532
+"Straddles, metals",SLV,558,-0.1766,-43.7017
+"Straddles, metals, high volatility only",GLD,236,0.4303,-9.6583
+"Straddles, metals, high volatility only",SLV,238,0.0923,-43.7017
+"Straddles, oil",USO,554,-0.6467,-47.1539
+"Straddles, shares",IWM,557,0.106,-35.1947
+"Straddles, shares",QQQ,558,0.024,-20.5903
+"Straddles, shares",SPY,557,0.0892,-27.1313

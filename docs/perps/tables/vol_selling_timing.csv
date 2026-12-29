@@ -1,0 +1,9 @@
+group,what,after,low95,high95,any_day,z,chance_alone,chance_in_all,first_half,second_half
+Short VIX futures,5 days after shock,1.307,-0.8269,3.442,0.7743,-0.5831,0.5577,0.998,0.2874,-0.3795
+Short VIX futures,21 days after shock,4.912,0.3542,9.47,3.293,-0.5298,0.6447,0.9995,0.04406,-0.1286
+shares,"straddle, shock",,,,,0.5692,0.5767,0.9985,0.003275,0.02844
+oil,"straddle, shock",,,,,0.1962,0.8516,1,-0.03344,0.06066
+metals,"straddle, shock",,,,,1.845,0.06247,0.4098,0.2225,0.04127
+shares,"straddle, level",,,,,-0.4527,0.6687,1,0.01849,-0.03487
+oil,"straddle, level",,,,,-0.03324,0.9705,1,-0.03865,0.05821
+metals,"straddle, level",,,,,3.438,0.0004998,0.001999,0.158,0.1006
