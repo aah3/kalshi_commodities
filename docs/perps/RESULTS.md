@@ -1525,3 +1525,27 @@ Average result of a spread as a share of the most it could lose, limit order fil
 A separate program with its own volatility solver and settlement matched the strikes of all 10,229 spreads and every average result to 0.001 points.
 
 To rerun, after the steps above: `python -m perps.strategy_put_spreads`.
+
+### Check on 2024 to 2026: put spreads sold only when volatility is high
+
+**Dropped.** The spreads made money on the new years, but less than shares with the same exposure. The [rule](rules/check-put-spreads-high-vol.md) was frozen before the quotes were bought ($0.87, approved by Alfredo).
+
+One rule: sell 4, 5 and 6 week spreads on SPY, QQQ or IWM only when VIX was at or above 22.33 the day before (VXN 27.04, RVX 27.55), limit order filled at the middle. 185 spreads in 31 different weeks, August 2024 to December 2026.
+
+![High-volatility check](charts/check_put_spreads.png)
+
+| Average per spread, share of the most it could lose | 2013 to 2023, stormiest fifth, 4 to 6 weeks | 2024 to 2026 (95% range) |
+|---|---|---|
+| Limit order at the middle | 10.0% to 11.9% | +9.5% (-0.7 to 14.6) |
+| Crossing the spread | 9.6% to 11.5% | +9.2% |
+| Shares with the same exposure | 6.7% to 8.0% | +11.3% |
+| Beyond those shares | 3.2 to 4.0 points | -1.8 points (-5.0 to 3.3) |
+
+The account made 10.3% in 2.4 years with at most 25% at risk, a Sharpe of 0.58 and a worst fall of 8.7%. Shares with the same exposure made 11.9% with a worst fall of 4.1%. The [full statistics](check_put_spreads-statistics.md) are on their own page.
+
+- **High volatility was again a good time to be long shares**, and the spread was a way to be long. It won 91% of the time and capped the gain as well as the loss, so it missed part of the rebounds.
+- **The fill did not matter.** Crossing took 0.3 points of 9.5.
+- **The sample is small.** 31 weeks in 9 quarters, and the range still includes a small edge. The rule said in advance that zero or below ends the idea.
+- Between sale and expiry the account is valued with a model, so falls on the way are estimates. Results at expiry are not.
+
+A separate program matched all 185 spreads. To rerun: copy the quotes from the project folder to `data/perps/clean/options_check`, then `python -m perps.check_put_spreads build`.
