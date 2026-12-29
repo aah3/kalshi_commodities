@@ -1,0 +1,9 @@
+reading,period,strategy,same_risk
+"Selling puts, every week","crash, Feb 14 to Mar 20 2020",-0.2485,-0.1986
+"Selling puts, every week","slow fall, 2022",-0.129,-0.1462
+"Selling puts, only after spikes","crash, Feb 14 to Mar 20 2020",-0.2207,-0.1612
+"Selling puts, only after spikes","slow fall, 2022",0.0155,-0.1174
+"Collars, every week","crash, Feb 14 to Mar 20 2020",-0.1475,-0.1977
+"Collars, every week","slow fall, 2022",-0.1918,-0.1455
+"Collars, only after spikes","crash, Feb 14 to Mar 20 2020",-0.1793,-0.2681
+"Collars, only after spikes","slow fall, 2022",-0.2522,-0.2016

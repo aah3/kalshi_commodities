@@ -1437,3 +1437,36 @@ Results are above Treasury bills. The [full statistics](strategy_vol_hedged-stat
 A separate program with its own volatility solver and hedge chose the same strikes on every matched sale. Average results before costs: SPY straddles 0.157% against 0.148%, IWM straddles 0.252% against 0.246%, SLV puts 0.193% against 0.180%, with correlations of 0.99 or more.
 
 To rerun, after the steps above: `python -m perps.strategy_vol_hedged implied`, then `python -m perps.strategy_vol_hedged build`.
+
+## Selling puts, and collars, against holding the ETFs (Alfredo's request, outside Kalshi)
+
+**4 readings, 0 passed; 18 tries on these quotes, 0 passed.** All four made money, because shares rose. None did better than holding the same ETFs at the same risk, not even before costs.
+
+SPY, QQQ and IWM in equal parts, April 2013 to December 2023, on the quotes already owned. The [rule](rules/strategy-puts-collars.md) was frozen before any of these results was seen.
+
+![Puts and collars](charts/strategy_puts_collars.png)
+
+| 2013 to 2023 | Before costs | Half the costs | After all costs | ETFs at the same risk | Sharpe, against 0.75 for the ETFs | Worst fall, against the ETFs at the same risk | Gap a year (95% range) |
+|---|---|---|---|---|---|---|---|
+| Selling puts, every week | +101% | +95% | +89% | +115% | 0.63 | -25%, -20% | -1.2% (-3.7 to 1.2) |
+| Selling puts, only after spikes | +49% | +47% | +44% | +86% | 0.46 | -25%, -16% | -2.4% (-6.1 to 1.3) |
+| Collars, every week | +97% | +90% | +83% | +115% | 0.60 | -22%, -20% | -1.5% (-3.1 to 0.1) |
+| Collars, only after spikes | +163% | +158% | +153% | +182% | 0.68 | -30%, -27% | -1.0% (-3.9 to 1.9) |
+
+"At the same risk" is the size of ETF holding with the same weekly volatility, from 0.45 to 0.79 of the account, worked out afterwards. Results are above Treasury bills, dividends included. The ETFs in full made +258% with a 33% fall. The [full statistics](strategy_puts_collars-statistics.md) are on their own page.
+
+- **Costs were not the problem this time.** Before costs, puts every week trailed the same-risk holding by 0.6% a year and collars by 0.8%, within luck. Costs added about 0.6% a year to each.
+- **Selling puts is a smaller share holding with a worse crash.** It moved 0.52 for each 1 of the ETFs, and lost 25% from mid February to March 20, 2020, against 20% for the same-risk holding. It won 77% of the time.
+- **Collars protect against a fast crash, not a slow one.** Weekly collars lost 15% in that crash against 20%, but 19% in 2022 against 15%, as the calls sold gave up the rebounds and new puts started lower each time.
+- **Waiting for a spike did not help reliably.** A put sold after a spike made 0.73% of the ETF price on average (0.23 to 1.19), against 0.54% (0.26 to 0.80) in other weeks. The ranges overlap almost entirely.
+
+**Limits**
+
+- One period, mostly rising. A long flat market would suit put sellers better, and is not in these years.
+- About 58 packages after spikes for each ETF, often on the same days.
+- Valued once a week. Early assignment, taxes and margin are ignored.
+- Selling the call and the put without the hedge or the ETF was covered by the first test.
+
+A separate program with its own strikes, spike dates and account matched all 3,330 packages: averages within 0.006 percentage points, and before-cost results of +102%, +49%, +98% and +165%, against +101%, +49%, +97% and +163%.
+
+To rerun, after the steps above: `python -m perps.strategy_puts_collars`.

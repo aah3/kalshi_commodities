@@ -213,13 +213,31 @@ def build() -> None:
     timing = each.groupby(["kind", "market", "when"])[["before", "after"]].agg(["size", "mean"])
     timing.columns = ["packages", "before", "drop", "after"]
     timing = timing.drop(columns="drop").reset_index()
+    ranges = []
+    for kind, d in each.groupby("kind"):
+        weeks = d.pivot_table(index="day", columns="when", values="after")
+        for when in weeks:
+            w = weeks[when].dropna()
+            w.index = w.index.tz_localize("UTC")
+            low, high = weekly_range(w.rename("x").rename_axis("time").reset_index(), "time", "x")
+            ranges.append({"kind": kind, "market": "all three", "when": when, "packages": int((d["when"] == when).sum()), "after": w.mean(), "low95": low, "high95": high})
+    timing = pd.concat([timing, pd.DataFrame(ranges)])
     timing.round(4).to_csv(tearsheet.TABLES / f"{NAME}_timing.csv", index=False)
-    full = pd.concat([mix, *(e.set_axis(e.index.tz_localize("UTC") + STAMP) for _, e in etfs.items())], axis=1, keys=["equal mix", *MARKETS]).dropna()
+    full = pd.concat([mix, *(e.set_axis(e.index.tz_localize("UTC") + STAMP) for _, e in etfs.items())], axis=1, keys=["equal mix", *MARKETS], sort=True).dropna()
     alone = pd.DataFrame([{"held": k, **{a: v for a, v in summary(grow(full[k], sheets[0].curve.index[0])).items()}} for k in full])
     alone.round(4).to_csv(tearsheet.TABLES / f"{NAME}_holding.csv", index=False)
+    falls = pd.DataFrame([{"reading": s.title, "period": n, "strategy": part(c, a, b).iloc[-1] / part(c, a, b).iloc[0] - 1,
+                           "same_risk": part(h, a, b).iloc[-1] / part(h, a, b).iloc[0] - 1}
+                          for s in sheets for c, h in [(s.curve, s.lines["Holding the ETFs at the same risk"])]
+                          for n, a, b in (("crash, Feb 14 to Mar 20 2020", *pd.to_datetime(["2020-02-15", "2020-03-21"], utc=True)),
+                                          ("slow fall, 2022", *pd.to_datetime(["2022-01-01", "2023-01-01"], utc=True)))])
+    falls.round(4).to_csv(tearsheet.TABLES / f"{NAME}_falls.csv", index=False)
+    print(falls.to_string())
     tearsheet.save(NAME, "Selling puts and collars on share ETFs: cumulative P&L, share of starting account", sheets, main="After all costs")
     page = tearsheet.PAGES / f"{NAME}-statistics.md"
-    page.write_text(page.read_text().replace("Funding received a year", "Return on the ETFs held a year, after their costs"))
+    text = page.read_text().replace("Funding received a year", "Return on the ETFs held a year, after their costs").replace("Time in the market", "Time with options open")
+    # A collar's options cost about nothing together, so their turnover says nothing.
+    page.write_text("\n".join(line for line in text.split("\n") if not line.startswith("| Turnover")))
     print(t.T.to_string(), timing.to_string(), alone.to_string(), {m: (v[1], sum(x["replaced"] for x in v[0])) for m, v in done.items()}, sep="\n\n")
 
 
