@@ -1,7 +1,7 @@
 # Supply gap: is supply tighter than the market thinks? Design, before any return was computed
 
-Draft of 2026-12-28. Alfredo asked for a factor that captures expected supply or demand shocks the market has not fully priced, traded for the
-medium term. It is frozen once the crop reports are loaded and before returns are computed; the only thing still open is marked **open**.
+Written 2026-12-28, frozen and committed 2026-12-29. Alfredo asked for a factor that captures expected supply or demand shocks the market has not fully priced, traded for the
+medium term. When it was frozen, the futures prices for this test had not been downloaded. Code: `perps/balances.py`, `perps/supply_gap.py`, `perps/strategy_supply_gap.py`. If this page and the code disagree, the run does not count.
 
 **Idea.** Score how tight official forecasts say each market will be. Score how tight the market already treats it. Trade the difference, one to three months.
 
@@ -17,11 +17,13 @@ medium term. It is frozen once the crop reports are loaded and before returns ar
 - **Revision:** minus the log change over three months in the forecast for the *same* future month or season. This is the shock part.
 - Each is measured against that market's own past (average and standard deviation of all earlier months, at least 36, limited to 3). **View** is their average.
 - The revision is also split into supply (output, imports, opening stocks) and demand (use), kept in separate columns. The split explains results and is not traded.
-- **Open:** Kansas wheat needs stocks by wheat class in every report. If they are not there, Kansas wheat is dropped.
+- Chicago wheat uses US soft red winter stocks and Kansas wheat US hard red winter, each averaged with world wheat. World stocks are a share of home use.
+- A season counts from the first report that forecasts it. Its revision is zero in that report, and is measured from its oldest forecast of the last three months until it has three.
+- Kansas wheat futures appear in this data only in March 2014, so that market joins in 2017, once it has 36 months of its own.
 
 ## The market's view, from dated futures
 
-- **Curve:** log price of the nearest contract at least 45 days from expiry less that of the contract closest to 12 months later, so the season cancels out.
+- **Curve:** log price of the nearest contract at least 45 days from expiry less that of the contract closest to 12 months later (9 to 15), so the season cancels out.
 - **Move:** that contract's return over the past three months, rolled, never across two contracts.
 - Both measured against the market's own past in the same way. **Market** is their average.
 
@@ -33,9 +35,10 @@ A plain difference, View less Market, would amount to betting against carry and 
 ## Trade, 2 readings
 
 - Signal at the last session of the month. Both reports are out by mid-month, so everything used is at least two weeks old. Fill at the next session's settlement.
-- Long the four markets with the largest gap, short the four with the smallest, each sized to the same volatility (past 60 sessions). At most two of the four oil markets on a side. Book aimed at 10% yearly volatility.
+- Long the four markets with the largest gap, short the four with the smallest, each sized to the same volatility (past 60 sessions). At most two of the four oil markets on a side. Book aimed at 10% yearly volatility, at most 4 times the account.
 - **Reading A:** hold one month. **Reading B:** hold three months, a third of the book renewed each month.
-- **Costs:** one tick and $2.50 per contract each way, rolls included.
+- **Costs:** one tick and $2.50 per contract each way, rolls included. Fractions of a contract are allowed.
+- A month needs at least nine markets with both scores.
 - If a month has no report (Oct 2013, Jan 2019 and Oct 2025 for crops), the last one is kept.
 
 ## Checks before any return
@@ -46,8 +49,10 @@ A plain difference, View less Market, would amount to betting against carry and 
 
 ## Pass, all required
 
-1. **July 2013 to December 2023:** yearly Sharpe after costs with a 97.5% range above zero (two readings), and above zero at double costs. Otherwise stop.
+1. **July 2013 to December 2023:** yearly Sharpe of monthly returns after costs with a 97.5% range above zero (two readings; whole quarters resampled), and above zero at double costs. Otherwise stop.
 2. **2024 to 2026, opened once:** above zero after costs, also without its best month.
+
+**What I had seen when this was frozen:** the forecast scores alone. All nine episodes above already had the right sign, so that check can no longer fail. The correlation with the curve, and every return, was still unknown. On 28 sets of made-up random prices the test found an edge in one or none.
 
 Shown beside it, not judged: View alone, Market alone, energy and farm markets apart, supply and demand parts, results with carry and momentum held fixed, the statistics table and cumulative chart.
 
