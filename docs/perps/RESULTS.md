@@ -1241,7 +1241,7 @@ Costs are totals, as a share of the starting account. Because neither passed, **
 - **It is not ordinary momentum or curve slope.** Ranked on those alone, the same book lost 73% and 68%.
 - **Random rankings:** reading A beat 98.5% of 200 before costs, reading B 89.5%.
 - **Energy or farm alone:** Sharpe 0.66 (0.10 to 1.26) and 0.31 (-0.29 to 0.92). The energy range clears zero, but it is one of many side figures and holds only five markets, so it is not a pass.
-- **Where the profit came from:** gas gave about a third of it, mostly from being short, and soybean oil a quarter. No single market explains it: without gas the Sharpe before costs is 0.43, without soybean oil 0.46.
+- **Where the profit came from:** gas gave about a third of it, all from being short, and soybean oil a quarter. No single market explains it: without gas the Sharpe before costs is 0.43, without soybean oil 0.46.
 - **Which years:** 2022 made +54%, about a third of the total. Without it the Sharpe before costs is 0.44. It lost 16%, 16% and 11% in 2012, 2020 and 2021.
 - **Buy and hold** of all markets, at half the size, made 7%.
 
