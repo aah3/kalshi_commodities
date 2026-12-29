@@ -2,7 +2,8 @@
 
 python -m perps.study_vol_shock download   Yahoo and FRED, a few seconds
 python -m perps.study_vol_shock count      how many shocks; shows no return
-python -m perps.study_vol_shock run        about a minute; writes tables/vol_shock_*.csv
+python -m perps.study_vol_shock run        about ten seconds; writes tables/vol_shock_*.csv
+python -m perps.study_vol_shock lead       a closer look at what passed, added after the results
 python -m perps.study_vol_shock charts
 """
 
@@ -202,6 +203,35 @@ def buckets(name: str, d: pd.DataFrame, h: int = 21) -> list[dict]:
     return out
 
 
+def lead() -> None:
+    """Added after the results: a closer look at the one thing that passed, shares the day after "calmed"."""
+    rows = []
+    for name in (n for n in MARKETS if MARKETS[n][0] == "shares"):
+        d = market(name)
+        r = np.log(d["price"]).diff()
+        size, at = vol_shock.surprise(r), events(d)["calmed"]
+        next_day = {"close to close": vol_shock.ahead(d["price"], 1), "close to next open": d["open"].shift(-1) / d["price"] - 1,
+                    "next open to close": d["price"].shift(-1) / d["open"].shift(-1) - 1}
+        up = np.flatnonzero(size >= np.median(size.iloc[at]))
+        wild = vol_shock.signals(d["price"], d["vol"])["level"].to_numpy() > 0
+        picks = {("calmed", k): (at, v) for k, v in next_day.items()}
+        years = d.index[at].year
+        ordinary = np.setdiff1d(up, at)
+        everything = next_day["close to close"]
+        picks |= {("calmed, before 2008", "close to close"): (at[years < 2008], everything),
+                  ("calmed, 2008-2009", "close to close"): (at[(years == 2008) | (years == 2009)], everything),
+                  ("calmed, 2010-2019", "close to close"): (at[(years >= 2010) & (years < 2020)], everything),
+                  ("calmed, 2020-2023", "close to close"): (at[years >= 2020], everything),
+                  ("other days up as much", "close to close"): (ordinary, everything),
+                  ("other days up as much, high volatility", "close to close"): (ordinary[wild[ordinary]], everything)}
+        for (what, span), (rows_at, v) in picks.items():
+            x = v.iloc[rows_at].dropna()
+            mean, low, high = mean_range(x.to_numpy() * 100, quarter(x.index))
+            rows.append({"market": name, "what": what, "span": span, "days": len(x), "mean": mean, "low95": low, "high95": high,
+                         "down_pct": (x < 0).mean() * 100, "that_day": np.median(np.expm1(r.iloc[rows_at])) * 100})
+    pd.DataFrame(rows).to_csv(TABLES / "vol_shock_lead.csv", index=False, float_format="%.4g")
+
+
 def run() -> None:
     data = {n: market(n) for n in MARKETS}
     single, group = scores(data)
@@ -225,13 +255,13 @@ def count() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["download", "count", "run", "charts"])
+    parser.add_argument("step", choices=["download", "count", "run", "lead", "charts"])
     step = parser.parse_args().step
     if step == "charts":
         from perps import vol_shock_charts
         vol_shock_charts.draw()
     else:
-        {"download": download, "count": count, "run": run}[step]()
+        {"download": download, "count": count, "run": run, "lead": lead}[step]()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+market,what,span,days,mean,low95,high95,down_pct,that_day
+S&P 500,calmed,close to close,178,-0.1312,-0.3109,0.04846,52.25,0.9371
+S&P 500,calmed,close to next open,178,-0.09487,-0.2098,0.02007,53.37,0.9371
+S&P 500,calmed,next open to close,178,-0.03661,-0.1896,0.1164,47.19,0.9371
+S&P 500,"calmed, before 2008",close to close,83,-0.02374,-0.2476,0.2002,51.81,0.7999
+S&P 500,"calmed, 2008-2009",close to close,15,-0.1185,-1.259,1.022,46.67,1.259
+S&P 500,"calmed, 2010-2019",close to close,53,-0.321,-0.6487,0.006646,56.6,0.983
+S&P 500,"calmed, 2020-2023",close to close,27,-0.09624,-0.6841,0.4916,48.15,0.9106
+S&P 500,other days up as much,close to close,817,-0.01913,-0.1088,0.07059,48.71,1.396
+S&P 500,"other days up as much, high volatility",close to close,384,-0.05491,-0.2236,0.1138,50.26,1.693
+Nasdaq-100,calmed,close to close,115,-0.3006,-0.5601,-0.04104,54.78,1.217
+Nasdaq-100,calmed,close to next open,115,-0.1074,-0.2492,0.03438,50.43,1.217
+Nasdaq-100,calmed,next open to close,115,-0.1909,-0.4492,0.06738,58.26,1.217
+Nasdaq-100,"calmed, before 2008",close to close,25,0.008332,-0.4332,0.4498,56,1.217
+Nasdaq-100,"calmed, 2008-2009",close to close,11,0.2042,-1.143,1.551,45.45,1.771
+Nasdaq-100,"calmed, 2010-2019",close to close,55,-0.4248,-0.7704,-0.07932,54.55,1.143
+Nasdaq-100,"calmed, 2020-2023",close to close,24,-0.569,-1.337,0.1992,58.33,1.149
+Nasdaq-100,other days up as much,close to close,615,0.07555,-0.05244,0.2035,43.74,1.807
+Nasdaq-100,"other days up as much, high volatility",close to close,269,-0.005836,-0.2554,0.2437,43.12,2.148
+Russell 2000,calmed,close to close,112,-0.3991,-0.6691,-0.129,54.46,1.324
+Russell 2000,calmed,close to next open,112,-0.2071,-0.3498,-0.06439,63.39,1.324
+Russell 2000,calmed,next open to close,112,-0.1923,-0.4223,0.03773,52.68,1.324
+Russell 2000,"calmed, before 2008",close to close,23,0.04482,-0.3359,0.4255,43.48,1.296
+Russell 2000,"calmed, 2008-2009",close to close,12,-0.864,-2.836,1.108,58.33,1.985
+Russell 2000,"calmed, 2010-2019",close to close,54,-0.3916,-0.7041,-0.07921,57.41,1.093
+Russell 2000,"calmed, 2020-2023",close to close,23,-0.6177,-1.249,0.01329,56.52,1.459
+Russell 2000,other days up as much,close to close,501,-0.06479,-0.2258,0.09626,48.7,1.98
+Russell 2000,"other days up as much, high volatility",close to close,221,-0.1529,-0.4903,0.1846,49.32,2.303

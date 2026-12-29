@@ -1252,3 +1252,68 @@ Costs are totals, as a share of the starting account. Because neither passed, **
 - 13 markets, not the paper's 21. Its metals and softs are missing.
 - Shorting gas in regular futures earns the curve. On Kalshi that arrives as funding, which paid only part of the slope in the one month checked, so reading A does not carry straight over.
 - The paper's definitions were read through a tool that summarizes its draft, not from the printed article.
+
+## Volatility spikes and price rebounds (Alfredo's request, a measurement)
+
+**Volatility falls back within weeks, but the price does not rebound in any way that beats an ordinary day.** 51 comparisons
+across shares, oil and metals: one passed the luck test, and it points the other way, to share indexes slipping the day after volatility calms.
+
+A shock is a day when the price falls and its volatility index jumps, both by at least 1.5 standard deviations. The
+[design](rules/study-vol-shock.md) was fixed before any return was computed. Everything stops at the end of 2023; 2024 to 2026 was not opened.
+
+![Price paths after shocks](charts/study_vol_shock.png)
+
+### How fast does each go back?
+
+| Market | Shocks | Volatility jump undone after 5 / 10 / 21 days | Days to regain the lost price | Same for ordinary days | Regained within 63 days | Ordinary |
+|---|---|---|---|---|---|---|
+| S&P 500 | 180 | 36% / 55% / 60% | 8 | 11 | 89% | 86% |
+| Nasdaq-100 | 113 | 30% / 51% / 59% | 10 | 12 | 83% | 84% |
+| Russell 2000 | 113 | 27% / 43% / 54% | 15 | 12 | 80% | 84% |
+| WTI | 77 | 16% / 30% / 64% | 21 | 15 | 69% | 73% |
+| Brent | 62 | 29% / 36% / 69% | 23 | 15 | 65% | 75% |
+| Gold | 50 | 28% / 45% / 97% | 17 | 14 | 70% | 75% |
+| Silver | 49 | 50% / 50% / 62% | 29 | 23 | 63% | 69% |
+
+Medians, on shocks with 63 days after them. "Ordinary" is the wait for a gain of the same size, relative to expected volatility, starting from any day.
+
+- **Oil recovers more slowly than usual, not faster.** WTI returned -0.8% in the month after a shock, against -0.3% in an average month. Dated futures agree there is nothing: +0.3% against +0.2%.
+- **The S&P 500 is the only one that looks like a rebound:** +1.1% in the next month against +0.7% on average. It is within luck, and falls that volatility did not react to were followed by the same +1.2%. So the volatility jump adds nothing.
+- **The inverse link is a same-day link.** The correlation of the volatility index with the price is -0.66 to -0.72 in shares and about -0.43 in oil on the same day, and between -0.04 and +0.05 with the next day's price. In gold and silver it is close to zero even on the same day.
+- **The volatility fall itself cannot be traded here.** Kalshi lists no volatility perp.
+
+### Does high volatility today mean higher returns later?
+
+![Next month's return by volatility level](charts/study_vol_shock_levels.png)
+
+Not reliably. In the S&P 500 the highest fifth of days was followed by +1.3% in a month against +0.7% in the lowest, but with swings almost twice as large.
+In WTI the highest fifth was followed by the worst average, -2.5%. No level, change or premium reading passed in any group.
+
+Four hints had a chance under 5% on their own, where two or three are expected from luck: shares over the next 5 days after high (2%) or rising (1%) volatility,
+oil over 63 days after a low premium (3%), and metals the day after volatility calms (5%, down). Silver alone rose after high volatility; as a single market it does not count.
+
+### What passed: shares slip the day after volatility calms
+
+"Calmed" is the first close at which volatility has given back a third of its rise. It is usually an up day of about 1%.
+
+| Next day, average | S&P 500 | Nasdaq-100 | Russell 2000 |
+|---|---|---|---|
+| All | -0.13% (-0.31 to 0.05) | -0.30% (-0.56 to -0.04) | -0.40% (-0.67 to -0.13) |
+| Before 2008 | -0.02% | +0.01% | +0.04% |
+| 2010 to 2019 | -0.32% | -0.42% | -0.39% |
+| 2020 to 2023 | -0.10% | -0.57% | -0.62% |
+| Other days up as much | -0.02% | +0.08% | -0.06% |
+
+The chance of this among all 51 is 0.05%, and both halves agree. The rows by period and the comparison with other up days were added after the result. Reasons for caution:
+
+- **Rare and small.** Five or six days a year in each index, mostly the same days: about 1.5% a year before costs at one times the account.
+- **Absent before 2008.**
+- **2024 to 2026 cannot settle it.** Those years hold about 16 such days per index, and one day's swing is 1.4%, so the 95% range would be about 0.7% either way, wider than the effect.
+- It contradicts the original idea. Waiting for volatility to turn before buying was the worse entry for the next day, and no better after a month.
+
+**Limits.** Funds stand in for perps. Bitcoin is missing because its volatility index is on a site this environment cannot reach. Silver uses two sources joined in February 2022.
+Wide ranges in oil and metals mean a rebound of 2 to 3% in a month could be there and be missed.
+
+A separate recount with other code gives nearly the same shocks and averages, for example +1.27% against +1.12% a month after S&P 500 shocks (bill interest not taken off) and -0.14% against -0.13% the day after calming.
+
+To rerun: `python -m perps.study_vol_shock download`, then `run`, `lead`, `charts`.
