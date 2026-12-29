@@ -19,7 +19,8 @@ from perps.rawstore import RawStore
 from perps.reversal import mean_range
 from perps.study_vol_shock import DRAWS, END, GROUPS, MARKETS, TABLES, alone, draw_shifts, events, market, quarter
 
-INDEXES = {"PUT": "S&P 500 put selling", "SHORTVOL": "Short VIX futures"}
+INDEXES = {"PUT": "S&P 500 put selling", "SHORTVOL": "Short VIX futures", "SVXY": "Short VIX fund (SVXY)"}  # SVXY added later
+BAD = {"PUT": ["2020-03-13"]}  # 35% up and 28% down the next day, while shares moved 9% and 11%
 MONTH, HAIRCUT = 21, 0.9
 
 
@@ -27,9 +28,11 @@ def download() -> None:
     client, store, now = Client(), RawStore(config.DATA_DIR / "raw"), int(time.time())
     client.session.headers["User-Agent"] = "Mozilla/5.0"
     for s in INDEXES:
-        body = fetch(client, store, f"yahoo/{s}/{_stamp(now)}", f"{config.YAHOO}/^{s}",
+        body = fetch(client, store, f"yahoo/{s}/{_stamp(now)}", f"{config.YAHOO}/{s if s == 'SVXY' else '^' + s}",
                      {"period1": 0, "period2": now, "interval": "1d", "events": "div,split"})
-        clean._write(clean.yahoo_frame(body), load.CLEAN / "funds" / f"{s}.parquet")
+        rows = clean.yahoo_frame(body)
+        rows = rows[~rows["date"].isin(pd.to_datetime(BAD.get(s, [])))].reset_index(drop=True)
+        clean._write(rows, load.CLEAN / "funds" / f"{s}.parquet")
 
 
 def straddle(price: pd.Series, vol: pd.Series, keep: float = HAIRCUT) -> pd.DataFrame:
@@ -79,6 +82,18 @@ def index_row(symbol: str) -> dict:
                 f"{label}sharpe": x.pct_change().mean() / x.pct_change().std() * np.sqrt(vol_shock.YEAR),
                 f"{label}worst_fall_pct": (x / x.cummax() - 1).min() * 100, f"{label}worst_day_pct": x.pct_change().min() * 100}
     return out | {"link_to_spy": days.pct_change().corr(share.pct_change())}
+
+
+def by_level(name: str, d: pd.DataFrame) -> list[dict]:
+    """Added after the results: the straddle when volatility is above or below its past-year median."""
+    s, level = straddle(raw_price(name, d), d["vol"]), vol_shock.signals(d["price"], d["vol"])["level"]
+    out = []
+    for label, pick in (("above", level > 0), ("below", level <= 0)):
+        x = s[pick].dropna()
+        mean, low, high = mean_range(x["kept"].to_numpy() * 100, quarter(x.index))
+        out.append({"market": name, "volatility": label, "days": len(x), "kept": mean, "low95": low, "high95": high,
+                    "share_of_premium_pct": (x["kept"] / x["premium"]).mean() * 100, "worst": x["kept"].min() * 100})
+    return out
 
 
 def timing() -> pd.DataFrame:
@@ -132,7 +147,8 @@ def timing() -> pd.DataFrame:
 
 def run() -> None:
     tables = {"premium": pd.DataFrame([premium_row(n, market(n)) for n in MARKETS]),
-              "indexes": pd.DataFrame([index_row(s) for s in INDEXES]), "timing": timing()}
+              "indexes": pd.DataFrame([index_row(s) for s in INDEXES]), "timing": timing(),
+              "level": pd.DataFrame([r for n in MARKETS for r in by_level(n, market(n))])}
     for name, t in tables.items():
         t.to_csv(TABLES / f"vol_selling_{name}.csv", index=False, float_format="%.4g")
         print(t.T.to_string() if name != "timing" else t.to_string())

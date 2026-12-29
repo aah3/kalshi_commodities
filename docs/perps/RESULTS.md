@@ -1317,3 +1317,42 @@ Wide ranges in oil and metals mean a rebound of 2 to 3% in a month could be ther
 A separate recount with other code gives nearly the same shocks and averages, for example +1.27% against +1.12% a month after S&P 500 shocks (bill interest not taken off) and -0.14% against -0.13% the day after calming.
 
 To rerun: `python -m perps.study_vol_shock download`, then `run`, `lead`, `charts`.
+
+## Selling volatility on ETFs (Alfredo's idea, a measurement)
+
+**Volatility sellers were paid on average in every market, but waiting for a spike did not pay them more.** The pay is for carrying rare, very large losses.
+This uses volatility indexes in place of option prices, so it gives no verdict on straddles or iron condors. The [design](rules/study-vol-selling.md) was fixed first. Data to the end of 2023.
+It cannot be traded on Kalshi, which lists no options.
+
+| Market | Index expected | Volatility that followed | Expected was higher | Approximate straddle, kept per month (range) | Losing months | Worst month |
+|---|---|---|---|---|---|---|
+| S&P 500 | 19.7 | 16.0 | 84% | +0.58% (0.35 to 0.80) | 36% | -29% |
+| Nasdaq-100 | 25.6 | 21.3 | 82% | +0.39% (0.04 to 0.74) | 43% | -23% |
+| Russell 2000 | 24.6 | 21.1 | 82% | +0.48% (0.08 to 0.87) | 38% | -36% |
+| WTI | 38.8 | 33.3 | 78% | -0.12% (-0.90 to 0.65) | 45% | -49% |
+| Brent | 37.4 | 30.3 | 82% | +0.37% (-0.45 to 1.18) | 40% | -45% |
+| Gold | 18.7 | 15.7 | 82% | +0.24% (-0.05 to 0.52) | 39% | -15% |
+| Silver | 30.6 | 26.0 | 82% | +0.12% (-0.44 to 0.69) | 43% | -48% |
+
+Straddle results are in percent of the ETF's price, with 10% taken off the premium because the index overstates what a straddle collects. That 10% is a guess and matters: without it every market
+shows a gain of 0.7% to 1.2% a month.
+
+- **After a spike:** sellers after shocks did about as well as on any day in shares and oil. In metals the average was higher, but within luck (41% among eight comparisons).
+- **One of eight comparisons passed:** in gold and silver, selling paid more when the volatility index was above its past-year median (0.2% chance, both halves agree). Gold kept +0.69% a month above it and -0.06% below. In shares and oil the level made no difference.
+
+**What real sellers earned, above Treasury bills**
+
+| To 2023 | A year | Sharpe | Worst fall | Worst day | S&P 500 over the same years |
+|---|---|---|---|---|---|
+| S&P 500 put selling index, from 1996, before trading costs | 5.9% | 0.51 | -38% | -10% | 7.2%, Sharpe 0.45, worst fall -60% |
+| Short VIX futures index, from 2005 | 17.7% | 0.59 | -92% | -42% | 8.4%, 0.51, -56% |
+| Short VIX fund SVXY, from 2011 | 12.0% | 0.58 | -95% | -83% | 13.3%, 0.82, -34% |
+
+- Put selling earned a similar return per unit of risk to holding shares, and its daily moves are 0.87 correlated with them. Much of it is share risk under another name.
+- Cboe's own iron condor index had a worst fall of [19%, against 47% for its iron butterfly and 51% for the S&P 500](https://www.cboe.com/insights/posts/benchmark-indices-series-volatility-management-with-cboes-bfly-and-cndr-indices/), measured month to month. Capping the loss works, but costs part of the premium.
+
+SVXY, the split by level and the removal of one false price (PUT, 2020-03-13, up 35% and back in a day) were added after the first run. None changes the eight comparisons.
+
+**Next step, not started:** real quotes. Databento has SPY, QQQ, IWM, GLD, SLV and USO options from April 2013. One minute of quotes each Friday costs an estimated $24 for all years, $16 of it before 2024.
+
+To rerun: `python -m perps.study_vol_shock download`, `python -m perps.study_vol_selling download`, then `run`.
