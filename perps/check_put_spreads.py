@@ -174,7 +174,7 @@ def build() -> None:
                       | {f"shares_{f}": s["tilt"] * s["spot"] * s["etf"] / ps.outcome(s, x)[1] * 100 for f, x in ps.FILLS.items()} for s in sales])
     for f in ps.FILLS:
         d[f"beyond_{f}"] = d[f] - d[f"shares_{f}"]
-    d.round(4).to_csv(tearsheet.TABLES / f"{NAME}_trades.csv", index=False)
+    d.to_csv(tearsheet.TABLES / f"{NAME}_trades.csv", index=False, float_format="%.4f")
     rows = []
     groups = [("all", d), *((f"{n} weeks", g) for n, g in d.groupby("weeks")), *d.groupby("market"), *((str(y), g) for y, g in d.groupby(d["day"].dt.year))]
     for name, g in groups:
