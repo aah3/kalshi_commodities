@@ -29,6 +29,10 @@ python -m perps.study_reversal run          # do moves reverse, from one minute 
 python -m perps.study_gpr paper             # replication of a Gaussian process WTI paper; about 45 minutes
 python -m perps.oil_news news               # then positions and markets: articles for the next line, about 3 minutes
 python -m perps.study_sentiment paper       # replication of a news sentiment WTI paper; then later, explain, report; about 5 minutes
+python -m perps.headlines collect           # timed news headlines from GDELT, 2015 on, about 40 minutes
+python -m perps.news_index score FACTOR     # news risk index; factors are listed in perps/news_factors.py
+python -m perps.study_news_risk links FACTOR   # also quality, audit, robust, periods, shocks, trade, report
+python -m perps.balances steo                 # EIA stock forecasts as first published, 231 monthly files; then clean
 python -m perps.strategy_silver_resting download   # then reversal, then fills: silver reversal with resting orders
 python -m perps.weather_download forecasts # NOAA forecasts at US and European cities, about 40 minutes
 python -m perps.strategy_weather explain   # weather against prices, hindsight; report gives the trading rules
