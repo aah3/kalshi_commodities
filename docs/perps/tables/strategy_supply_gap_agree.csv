@@ -1,0 +1,25 @@
+check,value,mark
+"correlation of forecasts and market, all markets",0.3509,0.2
+  BZ,0.6061,
+  CL,0.5314,
+  HE,0.2456,
+  HO,0.4831,
+  KE,0.4778,
+  LE,-0.0076,
+  NG,0.4602,
+  RB,0.1312,
+  ZC,0.5681,
+  ZL,0.2363,
+  ZM,0.1231,
+  ZS,0.5167,
+  ZW,0.3055,
+Oil glut 2015,-1.7597,-1.0
+Oil glut spring 2020,-2.0838,-1.0
+Oil tightness 2022,0.9551,1.0
+Gas glut 2020,-0.0722,-1.0
+Gas tightness 2021-22,0.3607,1.0
+Gas glut 2023,-0.5917,-1.0
+Corn and soybeans 2021,1.0767,1.0
+Wheat 2022,0.1978,1.0
+Hogs 2014,2.0057,1.0
+share of episodes with the right sign,1.0,0.7

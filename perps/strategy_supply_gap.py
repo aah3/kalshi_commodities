@@ -63,7 +63,7 @@ def load(book: dict[str, sg.Futures] | None = None, view=None) -> Data:
     ours, theirs = ours.align(theirs, join="inner")
     ready = ours.notna() & theirs.notna()
     ours, theirs = ours.where(ready), theirs.where(ready)
-    return Data(book, pd.DataFrame(chosen), pd.DataFrame(returns).sort_index(), {"gap": sg.gap(ours, theirs), "ours": ours, "theirs": theirs}, parts)
+    return Data(book, pd.DataFrame(chosen).ffill(), pd.DataFrame(returns).sort_index(), {"gap": sg.gap(ours, theirs), "ours": ours, "theirs": theirs}, parts)
 
 
 def targets(data: Data, score: str, months_held: int, markets=None, until: pd.Timestamp | None = None) -> pd.DataFrame:

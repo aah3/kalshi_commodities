@@ -123,6 +123,7 @@ def curves() -> None:
             back = next((n for n in range(1, 4) if (market, contract - 12 * n) in last), None)
             if back:
                 last[market, contract] = last[market, contract - 12 * back] + pd.DateOffset(years=back)
+    rows = rows[(rows["price"] > 0) | (rows["market"] == "CL")]  # four empty settlements; crude did go below zero in April 2020
     rows["last_day"] = pd.Series([last.get(k) for k in zip(rows["market"], rows["contract"])], index=rows.index)
     rows = rows.dropna(subset=["last_day"]).drop_duplicates(["market", "contract", "day"], keep="last")
     rows["contract"] = rows["contract"].astype(str)
