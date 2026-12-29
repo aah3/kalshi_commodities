@@ -1218,3 +1218,37 @@ Because neither passed, **2024 to 2026 was not opened for this rule**. The [full
 A separate recount from the raw price table, with no costs, gives +8.3% and +40.5%, against +8.6% and +41.4%.
 
 To rerun: `python -m perps.balances steo`, `wasde`, `clean`; `python -m perps.databento curves`; then `python -m perps.strategy_supply_gap agree`, `build`, `report`.
+
+## Curve momentum: have nearby futures been beating the next ones? (Claude's idea, approved by Alfredo)
+
+**A near miss, not a pass. 2 readings, 0 passed.** Trading nearby contracts tripled the account over 12.5 years, but the range for its Sharpe still includes zero. Nearby against next contract made nothing after costs.
+
+Each month the 13 energy and farm markets are ranked by how far the nearest contract has beaten the next one over 12 months. The book buys the top four and sells the
+bottom four. This is "basis-momentum" from Boons and Prado (Journal of Finance, 2019). The [rule](rules/strategy-curve-momentum.md) was frozen before any score or return was computed.
+
+![Curve momentum](charts/strategy_curve_momentum.png)
+
+| July 2011 to December 2023 | Net | A year | Sharpe (97.5% range) | Costs | At double costs | Worst fall | Verdict |
+|---|---|---|---|---|---|---|---|
+| A. Nearby contracts | +213% | 9.6% | 0.55 (-0.08 to 1.20) | 24% | +172% | -48% | Fail: range includes zero |
+| B. Nearby against next contract | -2.9% | -0.2% | -0.07 (-0.69 to 0.52) | 14% | -15.6% | -12% | Fail: lost money |
+
+Costs are totals, as a share of the starting account. Because neither passed, **2024 to 2026 was not opened for this rule**. The [full statistics](strategy_curve_momentum-statistics.md) are on their own page.
+
+**Shown, not judged**
+
+- **After the paper's data ended** (March 2014 on), reading A had a Sharpe of 0.66 (-0.08 to 1.41). Before that it had 0.18. The paper reports 0.92 before costs; here it is 0.61 before costs.
+- **It is not ordinary momentum or curve slope.** Ranked on those alone, the same book lost 73% and 68%.
+- **Random rankings:** reading A beat 98.5% of 200 before costs, reading B 89.5%.
+- **Energy or farm alone:** Sharpe 0.66 (0.10 to 1.26) and 0.31 (-0.29 to 0.92). The energy range clears zero, but it is one of many side figures and holds only five markets, so it is not a pass.
+- **Where the profit came from:** gas gave about a third of it, mostly from being short, and soybean oil a quarter. No single market explains it: without gas the Sharpe before costs is 0.43, without soybean oil 0.46.
+- **Which years:** 2022 made +54%, about a third of the total. Without it the Sharpe before costs is 0.44. It lost 16%, 16% and 11% in 2012, 2020 and 2021.
+- **Buy and hold** of all markets, at half the size, made 7%.
+
+**Limits**
+
+- The test needs a Sharpe of about 0.63 to pass. A true 0.55 would fail more often than not, so this does not show there is no edge.
+- A 48% fall, from April 2020 to early 2022, is what holding this would have meant.
+- 13 markets, not the paper's 21. Its metals and softs are missing.
+- Shorting gas in regular futures earns the curve. On Kalshi that arrives as funding, which paid only part of the slope in the one month checked, so reading A does not carry straight over.
+- The paper's definitions were read through a tool that summarizes its draft, not from the printed article.
