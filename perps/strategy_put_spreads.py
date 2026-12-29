@@ -96,14 +96,15 @@ def packages(symbol: str) -> tuple[list[dict], dict]:
             credit, cross = (sb + sa - bb - ba) / 2, (sa - sb + ba - bb) / 2
             legs = [("P", sold, -1), ("P", bought, 1)]
             sale = op.Sale(symbol, day, expiry, end, legs, 0.0, credit, credit - cross)
-            f = float(puts[day, expiry]["forward"].iloc[0])
+            rows = puts[day, expiry].set_index("strike")
+            f, tilt = float(rows["forward"].iloc[0]), float(rows.at[bought, "delta"] - rows.at[sold, "delta"])
             marks = {}
             for w in days[i + 1:i + n]:
                 level = prices.at[w, "close"]
                 marks[w] = min(max(op.value(sale, look(w, expiry), level, False)[0], 0.0), sold - bought)
             paid, share_cost, how = settle(sold, bought, prices.at[end, "close"], prices.at[end, "overnight"])
             out.append({"market": symbol, "weeks": n, "day": day, "close": end, "sold": sold, "bought": bought, "spot": f, "credit": credit, "cross": cross,
-                        "marks": marks, "paid": paid, "share_cost": share_cost, "how": how, "vol": float(vol[vol.index < day].iloc[-1]),
+                        "marks": marks, "paid": paid, "share_cost": share_cost, "how": how, "tilt": tilt, "vol": float(vol[vol.index < day].iloc[-1]),
                         "etf": prices.at[end, "close"] / prices.at[day, "close"] - 1})
     return out, skipped
 
@@ -163,6 +164,9 @@ def by_vol(sales: list[dict]) -> pd.DataFrame:
     d = pd.DataFrame([{k: s[k] for k in ("market", "weeks", "day", "vol", "etf", "how")}
                       | {f: outcome(s, x)[0] / outcome(s, x)[1] * 100 for f, x in FILLS.items()}
                       | {"needs": outcome(s, 0.0)[1] / (s["sold"] - s["bought"]) * 100} for s in sales])
+    # Added after the first results: shares with the spread's own exposure at the start, held to expiry, per dollar at risk.
+    d["shares"] = [s["tilt"] * s["spot"] * s["etf"] / outcome(s, 0.0)[1] * 100 for s in sales]
+    d["beyond"] = d["limit"] - d["shares"]
     level = d.drop_duplicates(["market", "day"]).copy()
     level["fifth"] = level.groupby("market")["vol"].transform(lambda v: pd.qcut(v.rank(method="first"), 5, labels=False))
     d = d.merge(level[["market", "day", "fifth"]], on=["market", "day"])
@@ -176,7 +180,8 @@ def by_vol(sales: list[dict]) -> pd.DataFrame:
                      "limit": g["limit"].mean(), "limit_low95": low, "limit_high95": high, "halfway": g["halfway"].mean(),
                      "crossing": g["crossing"].mean(), "crossing_low95": clow, "crossing_high95": chigh, "won_pct": (g["limit"] > 0).mean() * 100,
                      "needs_pct": g["needs"].mean(), "assigned_pct": (g["how"] == "assigned").mean() * 100, "full_loss_pct": (g["how"] == "full loss").mean() * 100,
-                     "etf_pct": g["etf"].mean() * 100})
+                     "etf_pct": g["etf"].mean() * 100, "same_shares": g["shares"].mean(), "beyond": g["beyond"].mean(),
+                     **dict(zip(("beyond_low95", "beyond_high95"), quarter_range(g["beyond"], g["day"])))})
     return pd.DataFrame(rows).sort_values(["weeks", "volatility"], ignore_index=True)
 
 

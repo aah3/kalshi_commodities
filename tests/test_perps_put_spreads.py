@@ -27,7 +27,7 @@ def test_settlement():
 
 def sale(paid, how="lapsed"):
     return {"market": "SPY", "weeks": 2, "day": DAYS[0], "close": DAYS[2], "sold": 100.0, "bought": 95.0, "spot": 104.0, "credit": 1.0, "cross": 0.1,
-            "marks": {DAYS[1]: 2.0}, "paid": paid, "share_cost": 0.0, "how": how, "vol": 15.0, "etf": 0.0}
+            "marks": {DAYS[1]: 2.0}, "paid": paid, "share_cost": 0.0, "how": how, "vol": 15.0, "etf": 0.0, "tilt": 0.15}
 
 
 def test_loss_is_capped_at_the_share_put_at_risk():

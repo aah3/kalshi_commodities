@@ -1470,3 +1470,58 @@ SPY, QQQ and IWM in equal parts, April 2013 to December 2023, on the quotes alre
 A separate program with its own strikes, spike dates and account matched all 3,330 packages: averages within 0.006 percentage points, and before-cost results of +102%, +49%, +98% and +165%, against +101%, +49%, +97% and +163%.
 
 To rerun, after the steps above: `python -m perps.strategy_puts_collars`.
+
+## Selling put spreads, 1 to 8 weeks to expiry, by volatility (Alfredo's request, outside Kalshi)
+
+**7 readings, 0 passed; 25 tries on these quotes, 0 passed.** Even with every limit order filled at the middle price, no expiry beat holding the same ETFs at the same risk. Grouped by volatility, the spreads sold in the stormiest weeks did best, and about two thirds of their extra came from the ETFs rebounding.
+
+SPY, QQQ and IWM, April 2013 to December 2023, on the quotes already owned: sell the 0.25-delta put, buy the 0.10-delta put, hold to expiry, sell assigned shares at the next open. At most 25% of the account at risk at once. The [rule](rules/strategy-put-spreads.md) was frozen before any of these results was seen.
+
+![Put spreads](charts/strategy_put_spreads.png)
+
+| Expiry | Limit order at the middle | Crossing the spread | ETFs at the same risk | Sharpe, limit order | Worst fall, limit order | Same-risk ETFs' worst fall | Gap a year (95% range) |
+|---|---|---|---|---|---|---|---|
+| 1 week | -24% | -63% | +1,552% | 0.32 | -96% | -80% | -26% (-60 to 7) |
+| 2 weeks | +162% | +98% | +681% | 0.45 | -71% | -54% | -10% (-24 to 4) |
+| 3 weeks | +245% | +186% | +449% | 0.58 | -46% | -44% | -4% (-14 to 6) |
+| 4 weeks | +180% | +143% | +356% | 0.55 | -43% | -39% | -4% (-13 to 4) |
+| 5 weeks | +148% | +121% | +289% | 0.54 | -37% | -35% | -4% (-11 to 3) |
+| 6 weeks | +121% | +101% | +243% | 0.51 | -30% | -32% | -4% (-11 to 2) |
+| 8 weeks, monthly | +100% | +92% | +261% | 0.45 | -36% | -33% | -5% (-13 to 2) |
+
+The ETFs' own Sharpe was 0.75. "At the same risk" is the holding with the same weekly volatility, from 0.96 to 3.3 times the account; one week needs that much because it stakes 25% of the account afresh every week. The [full statistics](strategy_put_spreads-statistics.md) are on their own page.
+
+- **The loss is limited on each spread, not on the strategy.** Losing spreads come in runs. One-week spreads fell 96% from their peak without any single week costing more than 43%.
+- **Winning 86% to 88% of the time is about the break-even rate.** The credit was 11% to 13% of the width, so a seller has to win about 88% of the time if every loss is a full one. Many are partial, which leaves the small gain.
+- **The fill matters most for short expiries.** Crossing cost 2% to 4% of the credit at one week and 1% to 2% at eight. It does not decide the verdict: every gap is below zero at the middle price too.
+
+### By volatility at the time of the trade
+
+![By volatility](charts/strategy_put_spreads_volatility.png)
+
+Average result of a spread as a share of the most it could lose, limit order filled at the middle. Each ETF is sorted on its own index; the VIX ranges are for SPY.
+
+| Expiry | Calmest fifth, VIX 9 to 13 | 13 to 15 | 15 to 17 | 17 to 22 | Stormiest fifth, VIX above 22 (95% range) |
+|---|---|---|---|---|---|
+| 1 week | +0.6% | -0.7% | +3.1% | -0.1% | +4.4% (-1.8 to 10.0) |
+| 2 weeks | +3.0% | +0.6% | +2.0% | +0.1% | +6.2% (0.0 to 11.5) |
+| 3 weeks | +2.7% | +0.6% | +4.7% | +1.0% | +8.4% (3.3 to 13.1) |
+| 4 weeks | -0.1% | +4.3% | +4.4% | +0.1% | +10.0% (5.3 to 14.0) |
+| 5 weeks | +1.2% | +4.8% | +4.7% | -0.8% | +10.7% (6.4 to 14.2) |
+| 6 weeks | +0.9% | +4.1% | +4.5% | +1.0% | +11.9% (8.1 to 14.9) |
+| 8 weeks | +3.8% | +5.3% | +2.2% | +3.2% | +8.3% (1.9 to 14.1) |
+
+- **Only the stormiest fifth stands out.** It beat the other weeks by 6.6 points on average over all expiries (1.9 to 11.3). There is no steady climb from calm to stormy: the fourth fifth is among the worst.
+- **Most of that is the ETF going up.** Shares with the same exposure at the start of each trade made 5% to 9% in the stormiest weeks at 2 to 8 weeks. Beyond that the spreads kept 2.8 points more than in other weeks over all expiries (0.3 to 5.2). This comparison was added after the first results.
+- **It rests on few episodes.** 2020 and 2022 hold 74% of the stormiest trades, 2020 paying 11% and 2022 3%. 2008 is not in the data. The cut points were set with the whole period in view, and 35 cells were looked at.
+- So this is a **lead, not a result**. It needs a fixed rule and years not yet used.
+
+**Limits**
+
+- The quotes cannot show whether a limit order at the middle would fill. Orders tend to fill when the price is moving against them, so the middle-price result is a best case.
+- Early assignment before expiry, margin, taxes and moves after the close on expiry day are ignored. Valued once a week.
+- One change was made after the first results: the same-exposure comparison above was added. No rule or verdict changed.
+
+A separate program with its own volatility solver and settlement matched the strikes of all 10,229 spreads and every average result to 0.001 points.
+
+To rerun, after the steps above: `python -m perps.strategy_put_spreads`.
