@@ -1473,7 +1473,7 @@ To rerun, after the steps above: `python -m perps.strategy_puts_collars`.
 
 ## Selling put spreads, 1 to 8 weeks to expiry, by volatility (Alfredo's request, outside Kalshi)
 
-**7 readings, 0 passed; 25 tries on these quotes, 0 passed.** Even with every limit order filled at the middle price, no expiry beat holding the same ETFs at the same risk. Grouped by volatility, the spreads sold in the stormiest weeks did best, and about two thirds of their extra came from the ETFs rebounding.
+**7 readings, 0 passed; 25 tries on these quotes, 0 passed.** Even with every limit order filled at the middle price, no expiry beat holding the same ETFs at the same risk. Grouped by volatility, the spreads sold in the stormiest weeks did best, and more than half of their extra came from the ETFs rebounding.
 
 SPY, QQQ and IWM, April 2013 to December 2023, on the quotes already owned: sell the 0.25-delta put, buy the 0.10-delta put, hold to expiry, sell assigned shares at the next open. At most 25% of the account at risk at once. The [rule](rules/strategy-put-spreads.md) was frozen before any of these results was seen.
 
@@ -1513,7 +1513,7 @@ Average result of a spread as a share of the most it could lose, limit order fil
 
 - **Only the stormiest fifth stands out.** It beat the other weeks by 6.6 points on average over all expiries (1.9 to 11.3). There is no steady climb from calm to stormy: the fourth fifth is among the worst.
 - **Most of that is the ETF going up.** Shares with the same exposure at the start of each trade made 5% to 9% in the stormiest weeks at 2 to 8 weeks. Beyond that the spreads kept 2.8 points more than in other weeks over all expiries (0.3 to 5.2). This comparison was added after the first results.
-- **It rests on few episodes.** 2020 and 2022 hold 74% of the stormiest trades, 2020 paying 11% and 2022 3%. 2008 is not in the data. The cut points were set with the whole period in view, and 35 cells were looked at.
+- **It rests on few episodes.** 2020 and 2022 hold 73% of the stormiest trades, 2020 paying 11% and 2022 3%. 2008 is not in the data. The cut points were set with the whole period in view, and 35 cells were looked at.
 - So this is a **lead, not a result**. It needs a fixed rule and years not yet used.
 
 **Limits**
