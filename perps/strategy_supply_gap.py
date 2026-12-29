@@ -84,7 +84,7 @@ def targets(data: Data, score: str, months_held: int, markets=None, until: pd.Ti
     return sum(each.shift(n).fillna(0.0) for n in range(months_held)) / months_held
 
 
-def simulate(data: Data, wanted: pd.DataFrame, cost: float = 1.0, end: pd.Timestamp | None = None) -> Result:
+def simulate(data: Data, wanted: pd.DataFrame, cost: float = 1.0, end: pd.Timestamp | None = None, contracts=sg.CONTRACTS) -> Result:
     """Fill at the settlement after each decision, whole book, rolls included. Fractions of a contract are allowed."""
     days = data.returns.index
     days = days[days >= wanted.index[0]]
@@ -94,12 +94,12 @@ def simulate(data: Data, wanted: pd.DataFrame, cost: float = 1.0, end: pd.Timest
     decided = set(wanted.index)
     for before, day in zip(days, days[1:]):
         for m, (contract, size) in held.items():
-            gain = size * (prices[m].at[day, contract] - prices[m].at[before, contract]) * sg.CONTRACTS[m][1]
+            gain = size * (prices[m].at[day, contract] - prices[m].at[before, contract]) * contracts[m][1]
             equity, moves = equity + gain, moves + gain
         if before in decided:
             size_on = equity
             for m, share in wanted.loc[before].items():
-                step, dollars = sg.CONTRACTS[m]
+                step, dollars = contracts[m]
                 old, had = held.get(m, (None, 0.0))
                 new = data.chosen.at[before, m] if share else old
                 price = prices[m].at[day, new] if new is not None else np.nan

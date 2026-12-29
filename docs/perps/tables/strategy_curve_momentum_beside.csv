@@ -1,0 +1,20 @@
+reading,book,total_return,sharpe,low_97.5,high_97.5
+A,Before any cost,2.6045,0.605,-0.0215,1.2621
+A,"Paper's own years, to February 2014",0.0459,0.1803,-0.8816,1.4396
+A,After the paper's data,2.0968,0.6557,-0.0762,1.4115
+A,Ranked on 12-month momentum,-0.727,-0.255,-0.8208,0.3471
+A,Ranked on curve slope,-0.6844,-0.2106,-0.8704,0.5253
+A,Energy only,4.4928,0.6557,0.0949,1.2555
+A,Farm only,0.6775,0.3117,-0.2941,0.9198
+A,"Middle of 200 random rankings, before costs",,0.0212,,
+A,"Share of random rankings beaten, before costs",,0.985,,
+B,Before any cost,0.1178,0.3346,-0.2612,0.9411
+B,"Paper's own years, to February 2014",-0.0212,-0.3725,-2.4104,1.4291
+B,After the paper's data,-0.006,-0.0101,-0.6738,0.6283
+B,Ranked on 12-month momentum,-0.2254,-0.7042,-1.3539,-0.0623
+B,Ranked on curve slope,-0.1864,-0.5021,-1.1903,0.1548
+B,Energy only,-0.0163,-0.0421,-0.6033,0.6325
+B,Farm only,-0.0603,-0.1502,-0.7471,0.3815
+B,"Middle of 200 random rankings, before costs",,-0.0225,,
+B,"Share of random rankings beaten, before costs",,0.895,,
+A,"Buy and hold every market, one times the account",0.0686,0.1157,-0.6039,0.8567
