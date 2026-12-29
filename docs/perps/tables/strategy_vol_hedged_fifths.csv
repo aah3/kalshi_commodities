@@ -1,0 +1,37 @@
+sorted_by,costs,fifth,average_pct,low95,high95
+Highest implied volatility,before,1,0.0608,0.0379,0.0843
+Highest implied volatility,before,2,0.049,0.0231,0.0741
+Highest implied volatility,before,3,0.0856,0.0555,0.1158
+Highest implied volatility,before,4,0.0934,0.0523,0.1321
+Highest implied volatility,before,5,0.1769,0.1164,0.2371
+Highest implied volatility,before,dearest less cheapest,0.1161,0.0623,0.1708
+Highest implied volatility,after,1,0.0259,0.0026,0.0494
+Highest implied volatility,after,2,0.0067,-0.0205,0.0333
+Highest implied volatility,after,3,0.0296,-0.0014,0.0607
+Highest implied volatility,after,4,0.0059,-0.0378,0.0474
+Highest implied volatility,after,5,-0.0168,-0.0775,0.0462
+Highest implied volatility,after,dearest less cheapest,-0.0427,-0.0975,0.0125
+Dearest against recent moves,before,1,0.061,0.0333,0.0917
+Dearest against recent moves,before,2,0.1034,0.0688,0.1396
+Dearest against recent moves,before,3,0.1166,0.0792,0.1515
+Dearest against recent moves,before,4,0.0964,0.0552,0.1351
+Dearest against recent moves,before,5,0.0938,0.0485,0.1373
+Dearest against recent moves,before,dearest less cheapest,0.0328,-0.0154,0.0791
+Dearest against recent moves,after,1,-0.0014,-0.0301,0.0289
+Dearest against recent moves,after,2,0.0109,-0.0253,0.0484
+Dearest against recent moves,after,3,0.0089,-0.0309,0.0456
+Dearest against recent moves,after,4,-0.0027,-0.0461,0.0387
+Dearest against recent moves,after,5,0.0295,-0.0171,0.0748
+Dearest against recent moves,after,dearest less cheapest,0.0309,-0.0198,0.0787
+Dearest against own normal,before,1,0.1236,0.0916,0.1583
+Dearest against own normal,before,2,0.0828,0.0441,0.1213
+Dearest against own normal,before,3,0.0894,0.055,0.1254
+Dearest against own normal,before,4,0.0925,0.0536,0.1315
+Dearest against own normal,before,5,0.0994,0.051,0.1462
+Dearest against own normal,before,dearest less cheapest,-0.0241,-0.074,0.0253
+Dearest against own normal,after,1,0.0281,-0.0055,0.063
+Dearest against own normal,after,2,0.0158,-0.0254,0.0553
+Dearest against own normal,after,3,0.0295,-0.0073,0.0672
+Dearest against own normal,after,4,0.0168,-0.0228,0.056
+Dearest against own normal,after,5,0.0073,-0.0431,0.0568
+Dearest against own normal,after,dearest less cheapest,-0.0208,-0.0722,0.0299

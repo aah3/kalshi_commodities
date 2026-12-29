@@ -111,10 +111,11 @@ def chains(symbol: str) -> dict[pd.Timestamp, pd.DataFrame]:
     return dict(iter(rows.groupby("day")))
 
 
-def closes(symbol: str) -> pd.Series:
-    """Prices as they were, before the USO split was folded in."""
-    c = pd.read_parquet(load.CLEAN / "funds" / f"{symbol}.parquet").set_index("date")["close"]
-    return c.where(c.index >= SPLIT, c / 8) if symbol == "USO" else c
+def excess(symbol: str) -> pd.Series:
+    """The ETF's index of returns above bills, by date."""
+    d = trend.above_bills(symbol).set_index("end")["close"]
+    d.index = (d.index - pd.Timedelta(hours=trend.DAY_END)).tz_localize(None)
+    return d
 
 
 def packages(job: tuple[str, str]) -> tuple[list[dict], dict]:
@@ -122,20 +123,20 @@ def packages(job: tuple[str, str]) -> tuple[list[dict], dict]:
     kind, symbol = job
     days, quotes = calendar(), chains(symbol)
     old = chains("USO1") if symbol == "USO" else {}
-    price, out, skipped = closes(symbol), [], {}
+    index, out, skipped = excess(symbol), [], {}
     for day in days:
         sale = op.sell(kind, symbol, day, quotes[day], days) if day in quotes else "no data"
         if isinstance(sale, str):
             skipped[sale] = skipped.get(sale, 0) + 1
             continue
-        marks, replaced = [], 0
+        marks, replaced, spot, last = [], 0, sale.spot, day
         for later in days[(days > day) & (days <= sale.close)]:
             split = symbol == "USO" and day < SPLIT <= later
             chain = (old if split else quotes).get(later)
             t = op.table(chain, sale.expiry) if chain is not None else pd.DataFrame()
-            spot = op.forward(t)
-            if spot != spot:
-                spot = price[later] / 8 if split else price[later]
+            # With no strike quoted on both sides, carry the last price along. Downloaded prices are dividend-adjusted.
+            seen = op.forward(t)
+            spot, last = seen if seen == seen else spot * index[later] / index[last], later
             mid, paid, bad = op.value(sale, t, spot, later == sale.close)
             replaced += bad
             marks.append({"day": later, "mid": mid, "paid": paid})

@@ -1,0 +1,40 @@
+reading,market,sales,before,after,worst
+Dearest against own normal,GLD,290,0.0778,0.0441,-1.3243
+Dearest against own normal,IWM,278,0.1393,0.1021,-5.4535
+Dearest against own normal,QQQ,300,-0.0429,-0.0752,-6.3488
+Dearest against own normal,SLV,216,0.2071,0.0028,-4.4729
+Dearest against own normal,SPY,288,0.0276,0.0063,-4.8026
+Dearest against own normal,USO,224,0.1832,-0.1288,-11.8145
+Dearest against recent moves,GLD,163,0.0953,0.0689,-2.0145
+Dearest against recent moves,IWM,434,0.135,0.107,-5.4535
+Dearest against recent moves,QQQ,368,0.038,0.012,-6.3488
+Dearest against recent moves,SLV,150,0.1196,-0.0409,-5.0141
+Dearest against recent moves,SPY,453,0.0473,0.0338,-4.8026
+Dearest against recent moves,USO,106,0.0612,-0.1764,-9.7311
+"Dearest against recent moves, crash protection",GLD,152,0.0394,-0.0019,-0.8416
+"Dearest against recent moves, crash protection",IWM,427,0.0428,-0.0043,-3.7021
+"Dearest against recent moves, crash protection",QQQ,364,0.013,-0.0291,-2.2041
+"Dearest against recent moves, crash protection",SLV,147,0.042,-0.2183,-2.205
+"Dearest against recent moves, crash protection",SPY,446,0.0152,-0.0062,-1.9691
+"Dearest against recent moves, crash protection",USO,102,-0.0993,-0.5114,-6.0122
+For comparison: every contract,GLD,2735,0.0766,0.0319,-4.0953
+For comparison: every contract,IWM,2735,0.1047,0.0604,-5.4535
+For comparison: every contract,QQQ,2707,0.0425,0.0035,-6.3488
+For comparison: every contract,SLV,1844,0.18,-0.025,-5.0141
+For comparison: every contract,SPY,2778,0.0599,0.0368,-5.5351
+For comparison: every contract,USO,1633,0.2119,-0.0528,-11.8145
+"For comparison: straddles, no hedge",IWM,557,0.2202,0.0993,-35.1947
+"For comparison: straddles, no hedge",QQQ,558,0.0762,-0.026,-20.5903
+"For comparison: straddles, no hedge",SPY,557,0.1544,0.0892,-27.1313
+"Hedged straddles, shares",IWM,557,0.2461,0.0999,-10.4217
+"Hedged straddles, shares",QQQ,558,0.0923,-0.0334,-9.4435
+"Hedged straddles, shares",SPY,557,0.1482,0.0696,-7.2512
+"Hedged straddles, shares, crash protection",IWM,549,0.1488,-0.0378,-10.1573
+"Hedged straddles, shares, crash protection",QQQ,551,0.0662,-0.0879,-5.022
+"Hedged straddles, shares, crash protection",SPY,551,0.0807,-0.0138,-5.149
+Highest implied volatility,GLD,57,0.111,0.0748,-2.0145
+Highest implied volatility,IWM,417,0.1207,0.0929,-5.4535
+Highest implied volatility,QQQ,284,0.0146,-0.0106,-6.3488
+Highest implied volatility,SLV,408,0.1928,0.0279,-5.0141
+Highest implied volatility,SPY,28,0.1023,0.0884,-2.3456
+Highest implied volatility,USO,480,0.1484,-0.1102,-10.6513

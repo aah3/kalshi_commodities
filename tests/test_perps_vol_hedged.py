@@ -22,7 +22,7 @@ def sold(path, vol, legs):
     weeks = list(FRIDAYS[:5])
     sale = op.Sale("X", weeks[0], weeks[4], weeks[4], legs, 100.0, 0.0, 0.0)
     vols = {w: (path[w], {k: vol for _, k, _ in legs}) for w in weeks}
-    gain, cost = vh.hedge(sale, vols, path / 100, path, weeks)
+    gain, cost = vh.hedge(sale, vols, path / 80, weeks)
     k, side, call = (np.array(x) for x in ([a[1] for a in legs], [a[2] for a in legs], [a[0] == "C" for a in legs]))
     credit = -(side * op.black(100.0, k, np.full(len(k), vol * np.sqrt(28 / 365)), call)[0]).sum()
     end = -sum(s * op.worth(r, x, path.iloc[-1]) for r, x, s in legs)

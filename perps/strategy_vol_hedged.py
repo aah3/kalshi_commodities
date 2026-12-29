@@ -63,13 +63,6 @@ def save_implied(symbol: str) -> str:
     return f"{symbol}: {len(t):,} contracts, middle volatility {t['iv'].median():.1%}"
 
 
-def excess(symbol: str) -> pd.Series:
-    """The ETF's index of returns above bills, by date."""
-    d = trend.above_bills(symbol).set_index("end")["close"]
-    d.index = (d.index - pd.Timedelta(hours=trend.DAY_END)).tz_localize(None)
-    return d
-
-
 def fair(index: pd.Series) -> pd.Series:
     """Yearly volatility expected from the ETF's own past, known the day before."""
     var = np.log(index).diff() ** 2 * 252
@@ -91,25 +84,26 @@ def candidates(strikes: pd.DataFrame) -> dict[str, pd.Series]:
     return out
 
 
-def hedge(sale: op.Sale, vols: dict, index: pd.Series, price: pd.Series, weeks: list[pd.Timestamp]) -> tuple[dict, dict]:
+def hedge(sale: op.Sale, vols: dict, index: pd.Series, weeks: list[pd.Timestamp]) -> tuple[dict, dict]:
     """Gain of the share hedge and dollars of trading it, a share of the package, for each week to its closing day.
 
     vols: for each weekly day, (forward, {strike: yearly volatility}).
-    price: the ETF's price in the option's own terms.
+    A share's price is the forward carried along by the ETF's returns, because downloaded prices are adjusted for later dividends.
     """
     right, strike, side = (np.array(x) for x in zip(*sale.legs))
     call, known, held = right == "C", {}, 0.0
-    gain, cost = {}, {}
+    gain, cost, level = {}, {}, np.nan
     for week, later in zip(weeks[:-1], weeks[1:]):
         f, now = vols.get(week, (np.nan, {}))
         known |= {k: now[k] for k in set(strike) if k in now}
         days = index.index[(index.index >= week) & (index.index <= later)]
-        x, p = index[days].to_numpy(), price[days].to_numpy()
-        f = f if f == f else p[0]
+        x = index[days].to_numpy()
+        p = (f if f == f else level) * x / x[0]
+        level = p[-1]
         left = np.array([(sale.close - d).days for d in days[:-1]]) / 365
         iv = np.array([known[k] for k in strike])
-        delta = np.array([(side * op.black(f * a / x[0], strike, np.maximum(iv * np.sqrt(t), 1e-4), call)[1]).sum()
-                          for a, t in zip(x[:-1], left)])
+        delta = np.array([(side * op.black(a, strike, np.maximum(iv * np.sqrt(t), 1e-4), call)[1]).sum()
+                          for a, t in zip(p[:-1], left)])
         shares = -delta
         gain[later] = float((shares * p[:-1] * (x[1:] / x[:-1] - 1)).sum())
         cost[later] = float(np.abs(np.diff(np.r_[held, shares])).sum()) * SHARE_COST
@@ -124,7 +118,7 @@ def packages(symbol: str) -> tuple[list[dict], dict]:
     strikes = {k: g for k, g in pd.read_parquet(IMPLIED / f"{symbol}.parquet").groupby(["day", "expiry"])}
     old = first.chains("USO1") if symbol == "USO" else {}
     old_strikes = {k: g for k, g in pd.read_parquet(IMPLIED / "USO1.parquet").groupby(["day", "expiry"])} if old else {}
-    index, price = excess(symbol), first.closes(symbol)
+    index = first.excess(symbol)
     normal, tables, out, skipped = fair(index), {}, [], {}
 
     def look(day, expiry, split):
@@ -139,16 +133,16 @@ def packages(symbol: str) -> tuple[list[dict], dict]:
 
     def add(kind, name, sale, about):
         weeks = [sale.day, *days[(days > sale.day) & (days <= sale.close)]]
-        level = price.where(price.index < first.SPLIT, price / 8) if symbol == "USO" and sale.day < first.SPLIT else price
-        vols, marks, replaced = {}, [], 0
+        vols, marks, replaced, spot, last = {}, [], 0, sale.spot, sale.day
         for w in weeks:
             t, f, vols[w] = look(w, sale.expiry, symbol == "USO" and sale.day < first.SPLIT <= w)
             if w == sale.day:
                 continue
-            mid, paid, bad = op.value(sale, t, f if f == f else level[w], w == sale.close)
+            spot, last = f if f == f else spot * index[w] / index[last], w
+            mid, paid, bad = op.value(sale, t, spot, w == sale.close)
             replaced += bad
             marks.append({"day": w, "mid": mid, "paid": paid})
-        gain, cost = hedge(sale, vols, index, level, weeks)
+        gain, cost = hedge(sale, vols, index, weeks)
         for m in marks:
             m |= {"hedge": gain[m["day"]], "hedge_cost": cost[m["day"]]}
         out.append({"market": symbol, "kind": kind, "bucket": name, "day": sale.day, "close": sale.close, "legs": sale.legs, "spot": sale.spot,
@@ -284,7 +278,7 @@ def beyond(r: pd.Series, markets: list[str]) -> dict:
 
 def etf(symbol: str) -> pd.Series:
     """Weekly return above bills, on the account's own times."""
-    r = excess(symbol).reindex(first.calendar(), method="ffill").pct_change().dropna()
+    r = first.excess(symbol).reindex(first.calendar(), method="ffill").pct_change().dropna()
     r.index = r.index.tz_localize("UTC") + pd.Timedelta(hours=20)
     return r
 
