@@ -44,7 +44,11 @@ def fund_days(ticker: str) -> pd.DataFrame:
     A perp ties up no cash, so its profit matches the return above bills. The
     fund's own rolls are already in its return.
     """
-    fund = pd.read_parquet(load.CLEAN / "funds" / f"{config.FUNDS[ticker]}.parquet").set_index("date")
+    return above_bills(config.FUNDS[ticker])
+
+
+def above_bills(symbol: str) -> pd.DataFrame:
+    fund = pd.read_parquet(load.CLEAN / "funds" / f"{symbol}.parquet").set_index("date")
     bill = pd.read_parquet(load.CLEAN / "funds" / "IRX.parquet").set_index("date")["close"] / 100
     before = fund["close"].shift(1)
     gap = fund.index.to_series().diff().dt.days.fillna(0)
