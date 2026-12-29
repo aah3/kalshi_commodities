@@ -42,7 +42,8 @@ def expiry_for(day: pd.Timestamp, listed: np.ndarray, calendar: pd.DatetimeIndex
 def table(chain: pd.DataFrame, expiry: pd.Timestamp) -> pd.DataFrame:
     """One row per strike, with the quotes of both sides."""
     rows = chain[chain["expiry"] == expiry]
-    return rows.pivot_table(index="strike", columns="right", values=["bid", "ask"], aggfunc="last").sort_index()
+    rows = rows.drop_duplicates(["strike", "right"], keep="last").set_index(["strike", "right"])
+    return rows[["bid", "ask"]].unstack().sort_index()
 
 
 def forward(t: pd.DataFrame) -> float:

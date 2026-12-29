@@ -13,6 +13,7 @@ from io import BytesIO
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 
 from perps import config, databento, load, options as op, tearsheet, trend, vol_shock
 from perps.backtest import Result
@@ -60,7 +61,7 @@ def buy(limit: float) -> None:
         return float(databento.call("GET", "metadata.get_cost", params=request(*job)).text)
 
     sample = todo[:: max(len(todo) // 250, 1)]
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(40) as pool:
         guess = np.mean(list(pool.map(cost, sample))) * len(todo) if todo else 0.0
     print(f"{len(todo)} requests, about ${guess:.2f}")
     if guess > limit * 0.95:
@@ -75,7 +76,7 @@ def buy(limit: float) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
 
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(40) as pool:
         for i, _ in enumerate(pool.map(get, todo), 1):
             if i % 500 == 0:
                 print(i, flush=True)
@@ -90,7 +91,7 @@ def clean() -> None:
             body = path.read_bytes()
             if not body:
                 continue
-            rows = pd.read_csv(BytesIO(body), compression="zstd", usecols=["symbol", "bid_px_00", "ask_px_00"])
+            rows = pd.read_csv(pa.CompressedInputStream(BytesIO(body), "zstd"), usecols=["symbol", "bid_px_00", "ask_px_00"])
             total += len(rows)
             if rows.empty:
                 continue

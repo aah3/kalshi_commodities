@@ -28,6 +28,7 @@ python -m perps.strategy_energy_hedge    # short energy perps against futures; -
 python -m perps.study_reversal run          # do moves reverse, from one minute to one year; about 90 seconds
 python -m perps.study_vol_shock run          # after download: volatility spikes and price rebounds; ten seconds
 python -m perps.study_vol_selling run        # after its download step: what sellers of volatility earned; a few seconds
+python -m perps.strategy_vol_selling build    # straddles and iron condors at bought option quotes, about two minutes
 python -m perps.study_gpr paper             # replication of a Gaussian process WTI paper; about 45 minutes
 python -m perps.oil_news news               # then positions and markets: articles for the next line, about 3 minutes
 python -m perps.study_sentiment paper       # replication of a news sentiment WTI paper; then later, explain, report; about 5 minutes

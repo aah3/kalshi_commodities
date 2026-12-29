@@ -1356,3 +1356,43 @@ SVXY, the split by level and the removal of one false price (PUT, 2020-03-13, up
 **Next step, not started:** real quotes. Databento has SPY, QQQ, IWM, GLD, SLV and USO options from April 2013. One minute of quotes each Friday costs an estimated $24 for all years, $16 of it before 2024.
 
 To rerun: `python -m perps.study_vol_shock download`, `python -m perps.study_vol_selling download`, then `run`.
+
+## Selling straddles and iron condors at real quotes (Alfredo's request, outside Kalshi)
+
+**8 readings, 0 passed.** Every group of straddles or condors either lost money after costs or made too little to tell from luck. Bid and ask spreads took most of what sellers were paid.
+
+Options on SPY, QQQ, IWM, GLD, SLV and USO, about 30 days long, sold every week from April 2013 to December 2023 at the bid, closed at expiry at the ask. The
+[rule](rules/strategy-vol-selling.md) was frozen before the quotes were bought. 2024 to 2026 was not bought.
+
+![Selling volatility](charts/strategy_vol_selling.png)
+
+| 2013 to 2023 | Net | Sharpe (95% range) | Before spread and fees | Worst fall | Sales won | Beyond the ETF's own moves, a year (range) | Chance if no edge |
+|---|---|---|---|---|---|---|---|
+| Straddles, shares | +6.7% | 0.12 (-0.43 to 0.79) | +20.7% | -25% | 57% | -1.1% (-5.5 to 3.4) | 79% |
+| Straddles, metals | -13.5% | -0.09 (-0.66 to 0.55) | +18.3% | -35% | 57% | -0.8% (-7.0 to 4.9) | 96% |
+| Straddles, oil | -64.2% | -0.42 (-0.94 to 0.22) | -28.4% | -78% | 53% | -6.8% (-17.6 to 3.3) | 100% |
+| Straddles, metals, high volatility only | +11.4% | 0.17 (-0.39 to 0.81) | +28.5% | -24% | 63% | +1.3% (-3.3 to 5.3) | 72% |
+| Iron condors, shares | -4.5% | -0.03 (-0.57 to 0.64) | +17.9% | -25% | 69% | -1.8% (-5.9 to 2.3) | 93% |
+| Iron condors, metals | -48.1% | -0.64 (-1.16 to -0.05) | +10.7% | -53% | 68% | -5.7% (-11.0 to -0.4) | 100% |
+| Iron condors, oil | -91.7% | -1.15 (-1.59 to -0.66) | -47.0% | -94% | 63% | -20.0% (-30.8 to -10.1) | 100% |
+| Iron condors, metals, high volatility only | -9.9% | -0.12 (-0.64 to 0.52) | +26.5% | -24% | 73% | -0.7% (-4.7 to 2.8) | 97% |
+
+Results are above Treasury bills. Straddles are sized at 1x the account and condors at 2x. The [full statistics](strategy_vol_selling-statistics.md) are on their own page.
+
+- **Why the index study looked better.** Real SPY straddles collected 84% of what VIX implies, where that study guessed 90%. The years differ too: the same estimate gives +0.34% a month for these years, against +0.58% since 1993. Real quotes gave +0.15% before costs and +0.09% after.
+- **Winning often is not winning.** Condors won 63% to 73% of the time and all four condor readings lost.
+- **Capping the loss cost more than it saved.** Four legs mean four spreads. In shares, condors had the same worst fall as straddles at these sizes and ended lower.
+- **Costs decide it in metals and oil.** A GLD straddle paid about 0.12% of the price in costs, SLV 0.37% and USO 0.54%, against 0.15%, 0.19% and -0.11% earned before costs.
+- **The high-volatility rule for metals did not hold up.** Its straddles were the best reading, but far from the mark, on the very years that suggested it. GLD alone averaged +0.43% a sale and SLV +0.09%; picking GLD now would be choosing after the fact.
+- **Losses come together.** Shares lost 8.3% of the account in the week to February 28, 2020. Metals lost 9.4% in the week to July 24, 2020, in a rally.
+
+**Limits**
+
+- A trader who gets filled between bid and ask would do better. Even with no costs at all, the best reading made 28.5% in almost eleven years, with a 24% fall on the way.
+- Valued once a week, with no margin calls or early assignment. 2008 is not included.
+- 55 leg quotes were missing or out of line and were replaced as the rule says. 83 of 6,732 planned sales were skipped, 40 of them because no expiry fitted.
+- One change was made after the freeze and before any result: a faster way to arrange the quotes, with the same tests passing.
+
+A separate program, written without the test's code, chose the same strikes and credits on 99.5% to 100% of the straddles it could match in SPY, IWM, SLV and USO, with average results within 0.03 percentage points.
+
+To rerun: `python -m perps.study_vol_shock download`; copy the quotes from the project folder to `data/perps/clean/options`; `python -m perps.strategy_vol_selling build`.
