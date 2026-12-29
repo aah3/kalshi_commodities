@@ -1,0 +1,17 @@
+kind,market,when,packages,before,after,low95,high95
+collar,IWM,after a spike,106,-0.3986,-0.4915,,
+collar,IWM,other weeks,451,-0.419,-0.484,,
+collar,QQQ,after a spike,104,-0.8833,-0.9582,,
+collar,QQQ,other weeks,445,-0.7517,-0.8098,,
+collar,SPY,after a spike,100,-0.8024,-0.8405,,
+collar,SPY,other weeks,452,-0.4331,-0.4695,,
+put,IWM,after a spike,106,0.6292,0.5597,,
+put,IWM,other weeks,451,0.4637,0.4072,,
+put,QQQ,after a spike,105,0.789,0.7207,,
+put,QQQ,other weeks,453,0.7188,0.6731,,
+put,SPY,after a spike,101,0.7567,0.723,,
+put,SPY,other weeks,456,0.4815,0.4525,,
+collar,all three,after a spike,310,,-0.7637,-1.1936,-0.3635
+collar,all three,other weeks,1348,,-0.6218,-0.8478,-0.3773
+put,all three,after a spike,312,,0.7324,0.2267,1.1945
+put,all three,other weeks,1360,,0.5414,0.262,0.8032

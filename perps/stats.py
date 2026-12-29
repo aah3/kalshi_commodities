@@ -125,10 +125,11 @@ def trade_table(result: Result) -> pd.DataFrame:
         held = gross = cost = size = 0.0
         last = opened = None
 
-        def close(time, held_side):
+        def close(time, held_side, held_size):
             # Payments after opening, up to and including the closing moment.
             a, b = paid_at.searchsorted(opened, "right"), paid_at.searchsorted(time, "right")
             funding = paid_sum[b] - paid_sum[a]
+            size = held_size or np.nan  # a position worth nothing has no return
             rows.append({"market": market, "opened": opened, "closed": time, "side": held_side,
                          "size": size, "gross_bp": gross / size * 1e4, "cost_bp": cost / size * 1e4,
                          "funding_bp": funding / size * 1e4,
@@ -144,7 +145,7 @@ def trade_table(result: Result) -> pd.DataFrame:
             if held and after * held <= 0 and f.quantity:
                 share = abs(held) / abs(f.quantity)  # the part that closes
                 cost += costs * share
-                close(f.time, int(np.sign(held)))
+                close(f.time, int(np.sign(held)), size)
                 gross = cost = size = 0.0
                 costs *= 1 - share
                 held = 0.0
