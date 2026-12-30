@@ -1,0 +1,3 @@
+held,years,total_return,return_a_year,sharpe,sharpe_low95,sharpe_high95,worst_fall,crash_2020,fall_2022,rally_2020_21
+ETFs,10.7324,2.5792,0.1262,0.7472,0.1505,1.4109,-0.3306,-0.3306,-0.2826,1.258
+"ETFs, only in the low regime",10.7324,1.0405,0.0687,0.7435,0.1364,1.3953,-0.1515,-0.0842,0.0,0.0296

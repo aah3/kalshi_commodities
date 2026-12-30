@@ -3,7 +3,8 @@
 Needs the option quotes and ``python -m perps.strategy_vol_hedged implied``. Nothing is downloaded.
 
 python -m perps.strategy_vol_regimes legs     regimes and every option leg, saved for the next step
-python -m perps.strategy_vol_regimes build    tables, statistics and charts
+python -m perps.strategy_vol_regimes build    tables, statistics and the tearsheet
+python -m perps.strategy_vol_regimes charts   regimes and P&L of every kind of position
 """
 
 from __future__ import annotations
@@ -311,14 +312,114 @@ def build() -> None:
         print(x.to_string(), end="\n\n")
 
 
+def shade(ax, both: pd.Series) -> None:
+    """Grey where ``both`` (0 or 1 by date) is 1."""
+    ax.fill_between(both.index, 0, 1, where=both.to_numpy() > 0, step="post", transform=ax.get_xaxis_transform(), color="#ececec", lw=0, zorder=0)
+
+
+def dress(ax, title: str = "", percent: bool = False) -> None:
+    ax.set_title(title, loc="left", fontsize=10.5, weight="bold", color=tearsheet.INK)
+    ax.grid(axis="y", color=tearsheet.GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    ax.spines[:].set_visible(False)
+    ax.tick_params(length=0)
+    if percent:
+        ax.axhline(0, color="#b0b0b0", lw=1, zorder=1)
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:+.0f}%" if v else "0%")
+
+
+def charts() -> None:
+    """Regimes; put spreads by combination; bought options and mixes by delta."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    legs = pd.concat([pd.read_parquet(STORE / f"legs_{m}.parquet") for m in INDEX])
+    regimes = {m: pd.read_parquet(STORE / f"{i}.parquet") for m, i in INDEX.items()}
+    book, shares = Book(legs, regimes), etf_returns()
+    begin, end = book.days[0], book.days[-1]
+    regimes = {m: r[begin:end] for m, r in regimes.items()}
+    high = (pd.DataFrame({m: r["high"] for m, r in regimes.items()}).ffill().sum(axis=1) >= 2).astype(int)
+    percent = lambda c: (c.set_axis(c.index.tz_localize(None)) / 1e4 - 1) * 100  # noqa: E731
+    line = lambda low, high_, n, held=False: percent(simulate(book, low, high_, n, shares=shares if held else None)[0].equity)  # noqa: E731
+    blue, orange, green = tearsheet.SERIES
+
+    def keep(figure, name, title):
+        figure.suptitle(title, x=0.01, ha="left", fontsize=13, weight="bold")
+        figure.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.2)
+        figure.savefig(tearsheet.CHARTS / f"{NAME}_{name}.png", dpi=130, facecolor=tearsheet.SURFACE, metadata={"Software": None})
+        plt.close(figure)
+
+    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 9, "text.color": tearsheet.INK, "axes.labelcolor": tearsheet.QUIET,
+                         "xtick.color": tearsheet.QUIET, "ytick.color": tearsheet.QUIET}):
+        figure, axes = plt.subplots(6, 1, figsize=(12, 12), sharex=True, facecolor=tearsheet.SURFACE, height_ratios=(3, 1.3) * 3)
+        for (m, r), ax, step in zip(regimes.items(), axes[::2], axes[1::2]):
+            shade(ax, r["high"])
+            ax.plot(r["level"], color=blue, lw=1.3)
+            ax.set_yscale("log")
+            ax.set_yticks([10, 15, 20, 30, 50, 80], ["10", "15", "20", "30", "50", "80"])
+            ax.minorticks_off()
+            changes = int((r["high"].diff().abs() == 1).sum())
+            dress(ax, f"{INDEX[m]} (for {m}): high on {r['high'].mean():.0%} of days, {changes} changes")
+            step.plot(r["chance"], color=orange, lw=1, label="Chance of high volatility")
+            step.step(r.index, r["high"], where="post", color=tearsheet.INK, lw=1.3, label="Regime: 1 high, 0 low")
+            step.axhline(0.5, color="#b0b0b0", lw=0.8, ls=":")
+            step.set_yticks([0, 0.5, 1])
+            step.set_ylim(-0.08, 1.08)
+            dress(step)
+        axes[1].legend(loc="lower right", bbox_to_anchor=(1.0, 0.98), frameon=False, ncol=2, fontsize=8.5)
+        axes[0].set_xlim(begin, end)
+        keep(figure, "regimes", "Volatility regimes from a Markov switching model (grey: high volatility)")
+
+        figure, axes = plt.subplots(2, 2, figsize=(12, 7.4), sharex=True, sharey=True, facecolor=tearsheet.SURFACE)
+        for ax, (a, b) in zip(axes.flat, PAIRS):
+            shade(ax, high)
+            for n, color in zip(WEEKS, tearsheet.SERIES):
+                ax.plot(line([("P", a, -1), ("P", b, 1)], [("P", a, -1), ("P", b, 1)], n), color=color, lw=1.6, label=f"{n} weeks to expiry")
+            dress(ax, f"Sell {a:.2f} delta, buy {b:.2f} delta", percent=True)
+        axes[0, 0].legend(loc="upper left", frameon=False)
+        axes[0, 0].set_xlim(begin, end)
+        keep(figure, "put_spreads", "Selling put spreads every week: cumulative P&L by expiry and strikes (grey: high volatility)")
+
+        panels = [("Buy calls in low volatility only", lambda d: ([("C", d, 1)], []))]
+        panels += [("Buy puts in high volatility only", lambda d: ([], [("P", d, 1)]))]
+        panels += [(t, lambda d, n=n: structures(d)[n]) for n, t in (
+            ("Regime options", "Calls in low, puts in high"), ("Put spread plus regime options", "Put spread always, plus calls in low, puts in high"),
+            ("Own volatility when low, sell when high", "Calls in low, put spread sold in high"), ("Paid-for call, cheaper put", "Put spread and calls in low, put spread bought in high"),
+            ("Shares, insured when high", "ETFs held always, plus puts in high"))]
+        figure, axes = plt.subplots(4, 2, figsize=(12, 13), sharex=True, facecolor=tearsheet.SURFACE)
+        for ax, (title, make) in zip(axes.flat, panels):
+            shade(ax, high)
+            held = title.startswith("ETFs")
+            for d, color in zip(LONG, tearsheet.SERIES):
+                ax.plot(line(*make(d), 4, held), color=color, lw=1.6, label=f"{d:.2f} delta options bought")
+            if held:
+                etf = percent(pc.grow(stamped(shares.mean(axis=1)).iloc[1:], stamped(shares.mean(axis=1)).index[0]))
+                ax.plot(etf, color="#8a8a8a", lw=1.4)
+                ax.annotate("ETFs alone", (etf.index[-1], etf.iloc[-1]), xytext=(-4, 5), textcoords="offset points", ha="right", color=tearsheet.QUIET, fontsize=8.5)
+            else:
+                ax.set_ylim(-48, 48)
+            dress(ax, title, percent=True)
+        last = axes.flat[-1]
+        last.step(high.index, high, where="post", color=tearsheet.INK, lw=1.3)
+        last.set_yticks([0, 1], ["0 low", "1 high"])
+        last.set_ylim(-0.1, 1.1)
+        dress(last, "Regime of at least two of the three indexes")
+        axes[0, 0].legend(loc="upper left", frameon=False)
+        axes[0, 0].set_xlim(begin, end)
+        keep(figure, "options", "Options by volatility regime, 4 weeks to expiry: cumulative P&L (grey: high volatility)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["legs", "build"])
-    if parser.parse_args().step == "legs":
+    parser.add_argument("step", choices=["legs", "build", "charts"])
+    step = parser.parse_args().step
+    if step == "legs":
         with ProcessPoolExecutor(3) as pool:
             print(*pool.map(save_legs, INDEX), sep="\n")
     else:
-        build()
+        {"build": build, "charts": charts}[step]()
 
 
 if __name__ == "__main__":
