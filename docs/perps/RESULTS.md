@@ -1553,7 +1553,7 @@ A separate program matched all 185 spreads. To rerun: copy the quotes from the p
 
 ## Options by volatility regime: put spreads, bought puts, bought calls (Alfredo's idea, outside Kalshi)
 
-**7 readings, 0 passed; 92 tries on these quotes, 0 passed.** Bought puts did protect in the crash of 2020, but they were bought when they were dearest and lost far more in the rally that followed. Nothing earned a reliable return beyond the ETFs' own moves, even before costs.
+**7 readings, 0 passed; 92 tries on these quotes, 0 passed.** Bought puts did protect in the crash of 2020, but they were bought when they were dearest and lost far more in the rally that followed. Nothing earned a reliable return beyond the ETFs' own moves, even with every limit order filled at the middle.
 
 SPY, QQQ and IWM, April 2013 to December 2023, on the quotes already owned. The [rule](rules/strategy-vol-regimes.md) was frozen before any of these results was seen. One option for every ETF share the account could buy, a quarter of them each week with 4 weeks to expiry, settled at the expiry-day close.
 
@@ -1587,7 +1587,7 @@ Holding the ETFs made +258%, Sharpe 0.75, worst fall 33%. Holding them only in t
 - **Turning the high regime round (5) was the best options-only mix**, buying calls when options are cheap and selling put spreads when they are dear. It made +28%, still less than the ETFs at the same risk.
 - **Holding the ETFs with puts in the high regime (7) comes closest to limiting falls while keeping rallies.** Its worst fall was 24% against 33%, and it made +167%. Simply holding 79% as much of the ETFs made +182% with a worst fall of 27%.
 - **No combination changes this.** Over all 66, the return beyond the ETFs' moves ran from -0.8% to +1.4% a year, with every range including zero ([all 66](tables/strategy_vol_regimes_grid.csv)).
-- **Costs did not decide it.** Crossing the spread took 1 to 5 points in all.
+- **Costs did not decide it.** Crossing the spread instead of paying nothing took 2 to 6 points in all.
 
 ![Tearsheet](charts/strategy_vol_regimes.png)
 
