@@ -1648,3 +1648,39 @@ The [full statistics](strategy_vol_direction-statistics.md), [each option by reg
 A separate program with its own regime fit and volatility solver agreed on every regime day but one, matched all trades of mixes 1, 2, 4, 5 and 7, and came within 0.3 points of their returns. Mixes 3 and 6 were not recounted. One test of the regime code failed when the rule was committed, because the test looked too soon after a turn; the test was corrected and no trading code changed.
 
 To rerun, after `python -m perps.strategy_vol_regimes legs` and `build`: `python -m perps.strategy_vol_direction build`, then `charts`.
+
+## Calls and put spreads by regime: sizing, and a check on 2024 to 2026 (Alfredo's request, outside Kalshi)
+
+**Dropped, both versions.** On years not used before, the best options-only mix of the test above made 3% in three years, against 11% for the ETFs at the same risk. Sizing it at 120% when volatility falls and 80% when it rises did not improve the return for the risk taken in either period.
+
+The mix buys 0.30-delta calls when volatility is falling and sells 0.25/0.10 put spreads when it is rising, 4 weeks to expiry, on SPY, QQQ and IWM. The [rule](rules/check-vol-direction.md) was frozen before the sizing was run and before the missing quotes were bought ($4.74, approved by Alfredo). Returns are above Treasury bills for the ETFs, and without interest on cash for the options.
+
+| | 2013 to 2023, plain | 2013 to 2023, sized | 2024 to 2026, plain | 2024 to 2026, sized |
+|---|---|---|---|---|
+| Before costs | +34.1% | +37.5% | +3.4% | +3.5% |
+| Limit order at the middle | +32.8% | +36.1% | +3.2% | +3.4% |
+| Crossing the spread | +30.7% | +33.9% | +3.0% | +3.1% |
+| Sharpe | 0.62 | 0.60 | 0.25 | 0.23 |
+| Worst fall | -5.7% | -7.0% | -5.5% | -6.0% |
+| ETFs at the same risk: return / worst fall | +41% / -9.0% | +47% / -10.0% | +11.3% / -6.2% | +12.8% / -7.0% |
+| Beyond the ETFs' moves, a year (95% range) | 0.0% (-1.4 to 1.4) | 0.0% (-1.7 to 1.8) | -1.9% (-4.8 to 1.4) | -2.0% (-5.6 to 2.1) |
+| Verdict | not judged | not judged | **dropped** | **dropped** |
+
+Holding the ETFs made +42% from 2024 to 2026, Sharpe 0.77, worst fall 21%.
+
+![2024 to 2026](charts/check_vol_direction.png)
+
+![2013 to 2023, sizing](charts/check_vol_direction_sizing.png)
+
+- **Sizing by regime mostly added size.** Volatility is falling on two thirds to four fifths of days, so the account was bigger most weeks. Returns, swings and worst falls all rose, and the Sharpe fell in both periods. Holding the ETFs at 120% and 80% by the same regime did worse than holding them plainly too (Sharpe 0.70 against 0.75, then 0.73 against 0.77).
+- **The signal points the wrong way for sizing.** In both periods the ETFs rose more in the 4 weeks after rising volatility (1.3% and 1.4%) than after falling (0.9% and 1.1%), so the rule cut size before the better weeks.
+- **The calls cost too much.** From 2024 each call made 0.08% of the ETF's price, and shares with the same exposure made 0.26 points more. 27% of calls paid off.
+- **One rally made the new profit.** The account was down 2% in late March 2026 and gained about 9 points in the rally that spring.
+
+By ETF from 2024, plain: QQQ +11%, SPY +5%, IWM -6%. By year: +2.1%, -1.7%, +2.9%. Full statistics: [2024 to 2026](check_vol_direction-statistics.md) and [sizing](check_vol_direction_sizing-statistics.md).
+
+**Limits:** three years are short, and the range still includes a small edge; the rule said in advance that zero or below ends the idea. Fills at the middle are a best case.
+
+A separate program with its own regime fit and volatility solver matched all 456 trades of 2024 to 2026 and both returns to 0.1 points.
+
+To rerun: copy the quotes from the project folder to `data/perps/clean/options_recent`, then `python -m perps.check_vol_direction build`, and `sizing` for 2013 to 2023.
