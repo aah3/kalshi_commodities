@@ -29,6 +29,7 @@ MISS, TRIES = 0.05, 92
 CASES = {"before": (0.0, 0.0), "limit": (0.0, 1.0), "halfway": (0.5, 1.0), "crossing": (1.0, 1.0)}  # share of the spread paid, fees
 STORE = load.CLEAN / "options" / "regimes"
 SELL_SPREAD = [("P", 0.25, -1), ("P", 0.10, 1)]
+STYLE = {"font.family": "DejaVu Sans", "font.size": 9, "text.color": tearsheet.INK, "axes.labelcolor": tearsheet.QUIET, "xtick.color": tearsheet.QUIET, "ytick.color": tearsheet.QUIET}
 Legs = list[tuple[str, float, int]]
 
 
@@ -332,6 +333,40 @@ def dress(ax, title: str = "", percent: bool = False) -> None:
         ax.yaxis.set_major_formatter(lambda v, _: f"{v:+.0f}%" if v else "0%")
 
 
+def finish(figure, name: str, title: str) -> None:
+    import matplotlib.pyplot as plt
+
+    figure.suptitle(title, x=0.01, ha="left", fontsize=13, weight="bold")
+    figure.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.2)
+    figure.savefig(tearsheet.CHARTS / f"{name}.png", dpi=130, facecolor=tearsheet.SURFACE, metadata={"Software": None})
+    plt.close(figure)
+
+
+def regime_chart(regimes: dict[str, pd.DataFrame], name: str, title: str, words: tuple[str, str, str]) -> None:
+    """Level, chance and 0/1 of each index. ``words``: the state, and what 1 and 0 are called."""
+    import matplotlib.pyplot as plt
+
+    blue, orange, _ = tearsheet.SERIES
+    figure, axes = plt.subplots(6, 1, figsize=(12, 12), sharex=True, facecolor=tearsheet.SURFACE, height_ratios=(3, 1.3) * 3)
+    for (m, r), ax, step in zip(regimes.items(), axes[::2], axes[1::2]):
+        shade(ax, r["high"])
+        ax.plot(r["level"], color=blue, lw=1.3)
+        ax.set_yscale("log")
+        ax.set_yticks([10, 15, 20, 30, 50, 80], ["10", "15", "20", "30", "50", "80"])
+        ax.minorticks_off()
+        changes = int((r["high"].diff().abs() == 1).sum())
+        dress(ax, f"{INDEX[m]} (for {m}): {words[1]} on {r['high'].mean():.0%} of days, {changes} changes")
+        step.plot(r["chance"], color=orange, lw=1, label=f"Chance of {words[0]}")
+        step.step(r.index, r["high"], where="post", color=tearsheet.INK, lw=1.3, label=f"Regime: 1 {words[1]}, 0 {words[2]}")
+        step.axhline(0.5, color="#b0b0b0", lw=0.8, ls=":")
+        step.set_yticks([0, 0.5, 1])
+        step.set_ylim(-0.08, 1.08)
+        dress(step)
+    axes[1].legend(loc="lower right", bbox_to_anchor=(1.0, 0.98), frameon=False, ncol=2, fontsize=8.5)
+    axes[0].set_xlim(next(iter(regimes.values())).index[0], next(iter(regimes.values())).index[-1])
+    finish(figure, name, title)
+
+
 def charts() -> None:
     """Regimes; put spreads by combination; bought options and mixes by delta."""
     import matplotlib
@@ -347,34 +382,9 @@ def charts() -> None:
     high = (pd.DataFrame({m: r["high"] for m, r in regimes.items()}).ffill().sum(axis=1) >= 2).astype(int)
     percent = lambda c: (c.set_axis(c.index.tz_localize(None)) / 1e4 - 1) * 100  # noqa: E731
     line = lambda low, high_, n, held=False: percent(simulate(book, low, high_, n, shares=shares if held else None)[0].equity)  # noqa: E731
-    blue, orange, green = tearsheet.SERIES
-
-    def keep(figure, name, title):
-        figure.suptitle(title, x=0.01, ha="left", fontsize=13, weight="bold")
-        figure.tight_layout(rect=(0, 0, 1, 0.985), h_pad=1.2)
-        figure.savefig(tearsheet.CHARTS / f"{NAME}_{name}.png", dpi=130, facecolor=tearsheet.SURFACE, metadata={"Software": None})
-        plt.close(figure)
-
-    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 9, "text.color": tearsheet.INK, "axes.labelcolor": tearsheet.QUIET,
-                         "xtick.color": tearsheet.QUIET, "ytick.color": tearsheet.QUIET}):
-        figure, axes = plt.subplots(6, 1, figsize=(12, 12), sharex=True, facecolor=tearsheet.SURFACE, height_ratios=(3, 1.3) * 3)
-        for (m, r), ax, step in zip(regimes.items(), axes[::2], axes[1::2]):
-            shade(ax, r["high"])
-            ax.plot(r["level"], color=blue, lw=1.3)
-            ax.set_yscale("log")
-            ax.set_yticks([10, 15, 20, 30, 50, 80], ["10", "15", "20", "30", "50", "80"])
-            ax.minorticks_off()
-            changes = int((r["high"].diff().abs() == 1).sum())
-            dress(ax, f"{INDEX[m]} (for {m}): high on {r['high'].mean():.0%} of days, {changes} changes")
-            step.plot(r["chance"], color=orange, lw=1, label="Chance of high volatility")
-            step.step(r.index, r["high"], where="post", color=tearsheet.INK, lw=1.3, label="Regime: 1 high, 0 low")
-            step.axhline(0.5, color="#b0b0b0", lw=0.8, ls=":")
-            step.set_yticks([0, 0.5, 1])
-            step.set_ylim(-0.08, 1.08)
-            dress(step)
-        axes[1].legend(loc="lower right", bbox_to_anchor=(1.0, 0.98), frameon=False, ncol=2, fontsize=8.5)
-        axes[0].set_xlim(begin, end)
-        keep(figure, "regimes", "Volatility regimes from a Markov switching model (grey: high volatility)")
+    keep = lambda figure, name, title: finish(figure, f"{NAME}_{name}", title)  # noqa: E731
+    with plt.rc_context(STYLE):
+        regime_chart(regimes, f"{NAME}_regimes", "Volatility regimes from a Markov switching model (grey: high volatility)", ("high volatility", "high", "low"))
 
         figure, axes = plt.subplots(2, 2, figsize=(12, 7.4), sharex=True, sharey=True, facecolor=tearsheet.SURFACE)
         for ax, (a, b) in zip(axes.flat, PAIRS):

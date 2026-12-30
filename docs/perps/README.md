@@ -34,6 +34,7 @@ python -m perps.strategy_puts_collars          # puts and collars against holdin
 python -m perps.strategy_put_spreads           # put spreads by expiry and volatility, about a minute
 python -m perps.check_put_spreads build        # the same only in high volatility, 2024 to 2026
 python -m perps.strategy_vol_regimes legs     # options by volatility regime; then build and charts, about three minutes
+python -m perps.strategy_vol_direction build   # the same with rising and falling volatility; then charts, about a minute
 python -m perps.study_gpr paper             # replication of a Gaussian process WTI paper; about 45 minutes
 python -m perps.oil_news news               # then positions and markets: articles for the next line, about 3 minutes
 python -m perps.study_sentiment paper       # replication of a news sentiment WTI paper; then later, explain, report; about 5 minutes

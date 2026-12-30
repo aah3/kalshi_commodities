@@ -1601,3 +1601,50 @@ The [full statistics](strategy_vol_regimes-statistics.md) are on their own page;
 A separate program with its own regime fit and volatility solver matched every regime day, all trades of the first three mixes and of 5 and 6, and their returns to 0.1 points. Mixes 4 and 7 were not recounted.
 
 To rerun, after the steps above: `python -m perps.strategy_vol_regimes legs`, then `build`, then `charts`.
+
+## Options by rising and falling volatility (Alfredo's idea, outside Kalshi)
+
+**7 readings, 0 passed; 169 tries on these quotes, 0 passed.** Reading the regime from recent changes instead of the level did better in all six mixes that could be compared, mostly because it stopped buying puts in the rally after March 2020. It still earned nothing reliable beyond the ETFs' own moves.
+
+Same ETFs, years, quotes, sizing and costs as the test above. The [rule](rules/strategy-vol-direction.md) was frozen before any of these results was seen.
+
+### The regimes
+
+![Same prices, two regimes](charts/strategy_vol_direction_example.png)
+
+A two-state Markov switching model of each index's log change over the past 10 trading days: falling (0) or rising (1), past days only, rising when its chance is above 50%. Volatility that is high but coming down now counts as falling: all three indexes switched on March 26, 2020, while the level stayed high into 2021. Rising covers 21% to 34% of days and changes about every two to three weeks.
+
+![Regimes](charts/strategy_vol_direction_regimes.png)
+
+### Results, 4 weeks, 0.30 delta options, 0.25/0.10 put spreads
+
+| | Limit order, regimes on levels | Before costs | Limit order | Crossing | Sharpe | Worst fall | ETFs at the same risk: return / worst fall | Crash, Feb to Mar 2020 | Rally, Mar 2020 to 2021 | Fall of 2022 | Beyond the ETFs' moves, a year (95% range) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1. Calls when falling, puts when rising | -21% | -2% | -3% | -4% | -0.02 | -12% | +48% / -10% | +10% | -4% | -4% | -0.1% (-3.2 to 2.8) |
+| 2. Put spread always, plus those options | -2% | +24% | +21% | +17% | 0.37 | -14% | +49% / -10% | +2% | +14% | -11% | -0.4% (-2.8 to 1.9) |
+| 3. As 2, closed when the regime changes | -1% | +11% | +8% | +3% | 0.18 | -10% | +44% / -10% | +1% | +10% | -8% | -0.9% (-3.4 to 1.6) |
+| 4. Calls when falling, put spread sold when rising | +28% | +34% | +33% | +31% | 0.62 | -6% | +41% / -9% | -5% | +13% | -3% | -0.0% (-1.4 to 1.4) |
+| 5. Put spread and calls when falling, put spread bought when rising | +5% | +30% | +27% | +24% | 0.47 | -13% | +48% / -10% | +4% | +14% | -9% | +0.4% (-2.2 to 2.9) |
+| 6. ETFs held, plus puts when rising | +167% | +195% | +195% | +193% | 0.72 | -30% | +209% / -29% | -24% | +99% | -29% | -0.2% (-2.1 to 1.5) |
+| 7. Put spread and calls when falling, puts when rising | new | +14% | +12% | +10% | 0.22 | -14% | +54% / -11% | +8% | +7% | -10% | -0.1% (-3.3 to 3.0) |
+
+Holding the ETFs made +258%, Sharpe 0.75, worst fall 33%. Holding them only when volatility was falling made +77%, Sharpe 0.47, worst fall 23%.
+
+![Against regimes on levels](charts/strategy_vol_direction_against_levels.png)
+
+![Options and mixes](charts/strategy_vol_direction_options.png)
+
+- **The gain over the level regimes comes from 2020 and 2021.** Up to February 2020 the level regimes were ahead in five of the six mixes. One rally decides the comparison.
+- **Puts bought when volatility is rising still lose.** Each lost 0.57% of the ETF's price on average over 4 weeks (range 0.23 to 0.87), nearly the same as in the high level regime (0.61%). The total loss is smaller because fewer were bought: 482 against 695.
+- **Rising volatility did not warn of lower prices.** The ETFs rose 1.3% over the next 4 weeks after rising volatility and 0.9% after falling.
+- **Calls bought when volatility is falling made money**, 0.22% of the ETF's price (range 0.03 to 0.40), but no more than shares with the same exposure (0.05 points less, range -0.16 to 0.09).
+- **Calls when falling and put spreads sold when rising (4) is the best options-only mix.** It made +33% with a worst fall of 6%. The ETFs at the same weekly risk made +41% with a worst fall of 9%, so its falls are shallower and its return lower.
+- **No combination changes the verdict.** Over all 77, the return beyond the ETFs' moves ran from -2.3% to +0.6% a year, every range including zero ([all 77](tables/strategy_vol_direction_grid.csv)).
+
+![Tearsheet](charts/strategy_vol_direction.png)
+
+The [full statistics](strategy_vol_direction-statistics.md), [each option by regime](tables/strategy_vol_direction_pieces.csv) and [each ETF](tables/strategy_vol_direction_markets.csv) are separate. The limits of the test above apply here too, and this idea was prompted by its results on the same years.
+
+A separate program with its own regime fit and volatility solver agreed on every regime day but one, matched all trades of mixes 1, 2, 4, 5 and 7, and came within 0.3 points of their returns. Mixes 3 and 6 were not recounted. One test of the regime code failed when the rule was committed, because the test looked too soon after a turn; the test was corrected and no trading code changed.
+
+To rerun, after `python -m perps.strategy_vol_regimes legs` and `build`: `python -m perps.strategy_vol_direction build`, then `charts`.

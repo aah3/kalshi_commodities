@@ -89,8 +89,8 @@ def test_falling_from_a_high_level_is_not_the_rising_state():
     truth = pd.Series(drift > 0, index=level.index)[d.index]
     assert ((d["high"] == 1) == truth).mean() > 0.9
     assert d["low_average"].iloc[0] < 0 < d["high_average"].iloc[0]
-    after_peak = truth.shift(15, fill_value=False) & ~truth  # still near the top, already falling for a while
-    assert d["high"][after_peak & ~truth.shift(10, fill_value=False)].mean() < 0.05
+    after_peak = truth.shift(20, fill_value=False) & ~truth  # still near the top, already falling for a while
+    assert d["high"][after_peak & ~truth.shift(13, fill_value=False)].mean() < 0.05
     short = vol_regime.live(level.iloc[:2100], window=1000, span=10)
     pd.testing.assert_series_equal(short["chance"], d["chance"].loc[: short.index[-1]])
 

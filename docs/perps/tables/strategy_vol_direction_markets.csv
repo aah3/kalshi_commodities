@@ -1,0 +1,22 @@
+structure,market,total_return,sharpe,worst_fall
+Regime options,SPY,-0.0435,-0.0591,-0.1215
+Regime options,QQQ,0.0791,0.1531,-0.1186
+Regime options,IWM,-0.1145,-0.1467,-0.2037
+Put spread plus regime options,SPY,0.1552,0.2791,-0.1259
+Put spread plus regime options,QQQ,0.4312,0.6216,-0.129
+Put spread plus regime options,IWM,0.0621,0.12,-0.1777
+"Same, closed when the regime changes",SPY,0.0616,0.1347,-0.1187
+"Same, closed when the regime changes",QQQ,0.2914,0.487,-0.0793
+"Same, closed when the regime changes",IWM,-0.0824,-0.1052,-0.1783
+"Calls when falling, put spread sold when rising",SPY,0.269,0.5336,-0.0616
+"Calls when falling, put spread sold when rising",QQQ,0.5933,0.8713,-0.0653
+"Calls when falling, put spread sold when rising",IWM,0.148,0.2549,-0.1145
+"Paid-for call, cheaper put",SPY,0.1782,0.3212,-0.1298
+"Paid-for call, cheaper put",QQQ,0.5414,0.7373,-0.1046
+"Paid-for call, cheaper put",IWM,0.1235,0.2032,-0.1711
+"Shares, insured when rising",SPY,1.7438,0.7257,-0.2648
+"Shares, insured when rising",QQQ,3.495,0.9163,-0.3464
+"Shares, insured when rising",IWM,0.9627,0.4276,-0.3478
+Sell only when falling,SPY,0.0649,0.1313,-0.1388
+Sell only when falling,QQQ,0.2945,0.4212,-0.1274
+Sell only when falling,IWM,0.0158,0.0557,-0.1854
