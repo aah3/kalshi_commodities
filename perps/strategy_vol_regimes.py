@@ -44,10 +44,11 @@ def structures(d: float) -> dict[str, tuple[Legs, Legs]]:
             "Shares, insured when high": ([], put)}
 
 
-def legs_of(symbol: str) -> pd.DataFrame:
+def legs_of(symbol: str, days: pd.DatetimeIndex | None = None, quotes: dict | None = None, smiles: pd.DataFrame | None = None) -> pd.DataFrame:
     """One row for each option, entry week and later week: quotes at entry and worth since."""
-    days, quotes, prices = first.calendar(), first.chains(symbol), ps.real_prices(symbol)["close"]
-    smiles = dict(iter(pd.read_parquet(hedged.IMPLIED / f"{symbol}.parquet").groupby(["day", "expiry"])))
+    if days is None:
+        days, quotes, smiles = first.calendar(), first.chains(symbol), pd.read_parquet(hedged.IMPLIED / f"{symbol}.parquet")
+    prices, smiles = ps.real_prices(symbol)["close"], dict(iter(smiles.groupby(["day", "expiry"])))
     tables, rows = {}, []
     for i, day in enumerate(days):
         for n in WEEKS:
@@ -101,8 +102,8 @@ def before(regime: pd.DataFrame, day: pd.Timestamp) -> int:
 class Book:
     """All legs and regimes, looked up by entry."""
 
-    def __init__(self, legs: pd.DataFrame, regimes: dict[str, pd.DataFrame]):
-        self.days = first.calendar()
+    def __init__(self, legs: pd.DataFrame, regimes: dict[str, pd.DataFrame], days: pd.DatetimeIndex | None = None):
+        self.days = first.calendar() if days is None else days
         self.high = {(m, d): before(r, d) for m, r in regimes.items() for d in self.days}
         self.legs: dict = {}
         legs = legs.sort_values(["market", "day", "weeks", "right", "goal", "at"])
@@ -136,8 +137,8 @@ class Book:
 
 
 def simulate(book: Book, low: Legs, high: Legs, weeks: int, case: str = "limit", switch: bool = False, shares: pd.DataFrame | None = None,
-             markets: tuple = tuple(INDEX)) -> tuple[Result, pd.DataFrame]:
-    """Weekly account from $10,000. ``shares``: weekly ETF returns, if the ETFs are held as well."""
+             markets: tuple = tuple(INDEX), size: tuple[float, float] = (1.0, 1.0)) -> tuple[Result, pd.DataFrame]:
+    """Weekly account from $10,000. ``shares``: weekly ETF returns, if the ETFs are held as well. ``size``: in regime 0 and in 1."""
     cross, fees = CASES[case]
     cash, held, equity, fills, trades, flows = 1e4, [], {}, [], [], []
     worth, invested = 1e4, 0.0
@@ -166,7 +167,7 @@ def simulate(book: Book, low: Legs, high: Legs, weeks: int, case: str = "limit",
             p = book.package(m, day, weeks, legs) if legs else None
             if p is None:
                 continue
-            u = worth / len(markets) / weeks / p["spot"]
+            u = size[state] * worth / len(markets) / weeks / p["spot"]
             spread, fee = cross * p["half"][0], fees * op.FEE * p["count"]
             cash -= u * (p["mid"][0] + spread + fee)
             now += u * p["mid"][0]
@@ -184,8 +185,8 @@ def simulate(book: Book, low: Legs, high: Legs, weeks: int, case: str = "limit",
     return Result(equity=curve, fills=frame, payments=paid_, price_moves=cash - 1e4, liquidations=0), pd.DataFrame(trades)
 
 
-def etf_returns() -> pd.DataFrame:
-    r = pd.DataFrame({m: first.excess(m).reindex(first.calendar(), method="ffill").pct_change() for m in INDEX}).fillna(0.0)
+def etf_returns(days: pd.DatetimeIndex | None = None) -> pd.DataFrame:
+    r = pd.DataFrame({m: first.excess(m).reindex(first.calendar() if days is None else days, method="ffill").pct_change() for m in INDEX}).fillna(0.0)
     return r
 
 
