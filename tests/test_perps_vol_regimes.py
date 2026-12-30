@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from perps import options as op, strategy_vol_regimes as vr, vol_regime
+from perps import options as op, strategy_vol_direction as vd, strategy_vol_regimes as vr, vol_regime
 
 DAYS = vr.first.calendar()
 
@@ -79,3 +79,23 @@ def test_today_is_not_used_for_the_regime():
 def test_count_of_combinations():
     c = vr.combinations()
     assert len(c) == 66 and sum(x["main"] for x in c) == 7
+
+
+def test_falling_from_a_high_level_is_not_the_rising_state():
+    rng = np.random.default_rng(1)
+    drift = np.tile(np.r_[np.full(120, -0.01), np.full(30, 0.04)], 18)
+    level = pd.Series(15 * np.exp(np.cumsum(drift + rng.normal(0, 0.03, 2700))), index=pd.bdate_range("2005-01-03", periods=2700))
+    d = vol_regime.live(level, window=1000, span=10)
+    truth = pd.Series(drift > 0, index=level.index)[d.index]
+    assert ((d["high"] == 1) == truth).mean() > 0.9
+    assert d["low_average"].iloc[0] < 0 < d["high_average"].iloc[0]
+    after_peak = truth.shift(20, fill_value=False) & ~truth  # still near the top, already falling for a while
+    assert d["high"][after_peak & ~truth.shift(13, fill_value=False)].mean() < 0.05
+    short = vol_regime.live(level.iloc[:2100], window=1000, span=10)
+    pd.testing.assert_series_equal(short["chance"], d["chance"].loc[: short.index[-1]])
+
+
+def test_direction_combinations():
+    c = vd.combinations({s: None for s in vd.SPANS})
+    assert len(c) == 77 == vd.TRIES - 92 and [x["name"] for x in c if x["main"]] == list(vd.structures(0.3))
+    assert vd.structures(0.3)["Sell only when falling"][1] == [("P", 0.3, 1)]
