@@ -1,0 +1,3 @@
+version,trades,before_costs,total_return,crossing,sharpe,sharpe_low95,sharpe_high95,worst_fall,volatility,slope,beyond_a_year,beyond_low95,beyond_high95,beyond_halfway,beyond_without_best_quarter,same_risk_size,same_risk_return,same_risk_worst_fall,etf_return,etf_sharpe,etf_worst_fall
+Plain,1650,0.3415,0.3284,0.3071,0.6174,0.009,1.1997,-0.0568,0.0443,0.2058,-0.0004,-0.0144,0.0141,-0.0012,-0.0312,0.2458,0.4139,-0.0897,2.5792,0.7472,-0.3306
+Sized by regime,1650,0.3748,0.3609,0.3392,0.5998,-0.0033,1.1647,-0.0704,0.0498,0.2193,0.0003,-0.0172,0.0181,-0.0005,-0.0328,0.2761,0.4735,-0.1004,2.5792,0.7472,-0.3306

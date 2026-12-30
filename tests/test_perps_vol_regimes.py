@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from perps import options as op, strategy_vol_direction as vd, strategy_vol_regimes as vr, vol_regime
+from perps import check_vol_direction as cd, options as op, strategy_vol_direction as vd, strategy_vol_regimes as vr, vol_regime
 
 DAYS = vr.first.calendar()
 
@@ -99,3 +99,20 @@ def test_direction_combinations():
     c = vd.combinations({s: None for s in vd.SPANS})
     assert len(c) == 77 == vd.TRIES - 92 and [x["name"] for x in c if x["main"]] == list(vd.structures(0.3))
     assert vd.structures(0.3)["Sell only when falling"][1] == [("P", 0.3, 1)]
+
+
+def test_size_follows_the_regime_at_entry():
+    rows = leg("C", 0.3, 104.0, [1.0, 2.0, 5.0])
+    plain, _ = vr.simulate(book(rows), [("C", 0.3, 1)], [], 2, "before", markets=("SPY",))
+    big, _ = vr.simulate(book(rows), [("C", 0.3, 1)], [], 2, "before", markets=("SPY",), size=(1.2, 0.8))
+    assert big.equity.iloc[-1] - 1e4 == pytest.approx(1.2 * (plain.equity.iloc[-1] - 1e4))
+    small, _ = vr.simulate(book(rows, high=1), [], [("C", 0.3, 1)], 2, "before", markets=("SPY",), size=(1.2, 0.8))
+    assert small.equity.iloc[-1] - 1e4 == pytest.approx(0.8 * (plain.equity.iloc[-1] - 1e4))
+
+
+def test_verdict_of_the_check():
+    good = dict(total_return=0.1, beyond_a_year=0.02, beyond_low95=0.001, beyond_halfway=0.01, beyond_without_best_quarter=0.01, sharpe=1.2, etf_sharpe=1.0,
+                worst_fall=-0.05, same_risk_worst_fall=-0.06)
+    assert cd.verdict(pd.Series(good)) == "confirmed"
+    assert cd.verdict(pd.Series(good | {"beyond_low95": -0.01})) == "open"
+    assert cd.verdict(pd.Series(good | {"beyond_a_year": 0.0})) == "dropped"

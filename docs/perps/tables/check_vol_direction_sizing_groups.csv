@@ -1,0 +1,29 @@
+version,group,total_return,sharpe,worst_fall,etf_return
+Plain,SPY,0.269,0.5336,-0.0616,
+Plain,QQQ,0.5933,0.8713,-0.0653,
+Plain,IWM,0.148,0.2549,-0.1145,
+Plain,2013,0.0336,,,0.2577
+Plain,2014,0.0078,,,0.1441
+Plain,2015,-0.0078,,,0.0069
+Plain,2016,0.0187,,,0.1324
+Plain,2017,0.0445,,,0.2178
+Plain,2018,0.0083,,,-0.0783
+Plain,2019,0.0584,,,0.3066
+Plain,2020,0.0596,,,0.2825
+Plain,2021,0.0288,,,0.2371
+Plain,2022,-0.0344,,,-0.2534
+Plain,2023,0.0753,,,0.2558
+Sized by regime,SPY,0.2886,0.5051,-0.0544,
+Sized by regime,QQQ,0.6843,0.8712,-0.0702,
+Sized by regime,IWM,0.1457,0.2283,-0.1346,
+Sized by regime,2013,0.0349,,,0.2577
+Sized by regime,2014,0.0071,,,0.1441
+Sized by regime,2015,-0.0132,,,0.0069
+Sized by regime,2016,0.0202,,,0.1324
+Sized by regime,2017,0.0475,,,0.2178
+Sized by regime,2018,0.0095,,,-0.0783
+Sized by regime,2019,0.0627,,,0.3066
+Sized by regime,2020,0.0739,,,0.2825
+Sized by regime,2021,0.029,,,0.2371
+Sized by regime,2022,-0.041,,,-0.2534
+Sized by regime,2023,0.089,,,0.2558
