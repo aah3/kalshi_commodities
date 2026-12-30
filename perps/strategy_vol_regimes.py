@@ -240,30 +240,35 @@ def pieces(book: Book) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def build() -> None:
-    legs = pd.concat([pd.read_parquet(STORE / f"legs_{m}.parquet") for m in INDEX])
+def all_legs() -> pd.DataFrame:
+    return pd.concat([pd.read_parquet(STORE / f"legs_{m}.parquet") for m in INDEX])
+
+
+def build(name_: str = NAME, book: Book | None = None, combos: list[dict] | None = None, tries: int = TRIES,
+          title: str = "Options by volatility regime", calm_name: str = "ETFs, only in the low regime") -> pd.DataFrame:
+    """Tables, statistics and tearsheet under ``name_``. Combinations may carry their own ``book``."""
     regimes = {m: pd.read_parquet(STORE / f"{i}.parquet") for m, i in INDEX.items()}
-    book, shares, everything = Book(legs, regimes), etf_returns(), tuple(INDEX)
+    book, shares, everything = book or Book(all_legs(), regimes), etf_returns(), tuple(INDEX)
     mix = stamped(shares.mean(axis=1))
     calm = stamped(sum(shares[m] * (1 - pd.Series({d: book.high[m, d] for d in book.days}).shift(1, fill_value=0)) for m in INDEX) / 3)
     begin = mix.index[0]
     etfs, calm_only = pc.grow(mix.iloc[1:], begin), pc.grow(calm.iloc[1:], begin)
-    combos = combinations()
+    combos = combos or combinations()
     rows, left, mains = [], {}, {}
     for i, c in enumerate(combos):
-        curves = {k: run_case((book, c, k, shares, everything))[0].equity for k in (CASES if c["main"] else ("limit", "crossing"))}
+        curves = {k: run_case((c.get("book", book), c, k, shares, everything))[0].equity for k in (CASES if c["main"] else ("limit", "crossing"))}
         s = summary(curves["limit"])
         slope, rest = beyond(curves["limit"], mix)
         low, high = pc.yearly(rest)[1:]
         left[i] = rest
-        rows.append({"structure": c["name"], "deltas": c["deltas"], "weeks": c["weeks"], "main": c["main"], **{k: s[k] for k in ("total_return", "return_a_year", "sharpe", "worst_fall")},
+        rows.append({"structure": c["name"], **({"span": c["span"]} if "span" in c else {}), "deltas": c["deltas"], "weeks": c["weeks"], "main": c["main"], **{k: s[k] for k in ("total_return", "return_a_year", "sharpe", "worst_fall")},
                      "crossing_return": curves["crossing"].iloc[-1] / 1e4 - 1, "slope": slope, "beyond_a_year": rest.mean() * 52, "beyond_low95": low, "beyond_high95": high,
                      "first_half": rest[rest.index <= first.MIDDLE].mean() * 52, "second_half": rest[rest.index > first.MIDDLE].mean() * 52})
         if c["main"]:
             mains[c["name"]] = (c, curves)
     grid = pd.DataFrame(rows)
-    grid["chance_if_no_edge"] = best_of_many(pd.DataFrame(left).fillna(0.0), tries=TRIES).to_numpy()
-    grid.round(4).to_csv(tearsheet.TABLES / f"{NAME}_grid.csv", index=False)
+    grid["chance_if_no_edge"] = best_of_many(pd.DataFrame(left).fillna(0.0), tries=tries).to_numpy()
+    grid.round(4).to_csv(tearsheet.TABLES / f"{name_}_grid.csv", index=False)
     hold = summary(etfs)
     out, sheets, by = [], [], []
     for name, (c, curves) in mains.items():
@@ -293,23 +298,22 @@ def build() -> None:
     t = pd.DataFrame(out)
     t["passed"] = ((t["chance_if_no_edge"] < 0.05) & (t["first_half"] > 0) & (t["second_half"] > 0) & (t["beyond_halfway"] > 0) & (t["without_best_quarter"] > 0)
                    & (t["sharpe"] > hold["sharpe"]) & (t["worst_fall"] >= t["same_risk_worst_fall"]))
-    t.round(4).to_csv(tearsheet.TABLES / f"{NAME}_build.csv", index=False)
-    pd.DataFrame(by).round(4).to_csv(tearsheet.TABLES / f"{NAME}_markets.csv", index=False)
+    t.round(4).to_csv(tearsheet.TABLES / f"{name_}_build.csv", index=False)
+    pd.DataFrame(by).round(4).to_csv(tearsheet.TABLES / f"{name_}_markets.csv", index=False)
     piece = pieces(book)
-    piece.round(4).to_csv(tearsheet.TABLES / f"{NAME}_pieces.csv", index=False)
+    piece.round(4).to_csv(tearsheet.TABLES / f"{name_}_pieces.csv", index=False)
     bench = pd.DataFrame([{"held": n, **summary(c), "crash_2020": c[:"2020-03-21"].iloc[-1] / c[:"2020-02-15"].iloc[-1] - 1,
                            "fall_2022": c[:"2022-10-15"].iloc[-1] / c[:"2022-01-01"].iloc[-1] - 1, "rally_2020_21": c[:"2021-12-31"].iloc[-1] / c[:"2020-03-21"].iloc[-1] - 1}
-                          for n, c in (("ETFs", etfs), ("ETFs, only in the low regime", calm_only))])
-    bench.round(4).to_csv(tearsheet.TABLES / f"{NAME}_holding.csv", index=False)
-    pd.DataFrame({**{n: c["limit"] for n, (_, c) in mains.items()}, "ETFs": etfs, "ETFs, only in the low regime": calm_only}).to_parquet(STORE / "curves.parquet")
-    spreads = {f"{c['deltas']} {c['weeks']}": run_case((book, c, "limit", shares, everything))[0].equity for c in combos if c["name"].startswith("Put spread, always")}
-    pd.DataFrame(spreads).to_parquet(STORE / "spreads.parquet")
-    tearsheet.save(NAME, "Options by volatility regime: cumulative P&L, share of starting account", sheets, main="Limit order filled at the middle")
-    page = tearsheet.PAGES / f"{NAME}-statistics.md"
+                          for n, c in (("ETFs", etfs), (calm_name, calm_only))])
+    bench.round(4).to_csv(tearsheet.TABLES / f"{name_}_holding.csv", index=False)
+    pd.DataFrame({**{n: c["limit"] for n, (_, c) in mains.items()}, "ETFs": etfs, calm_name: calm_only}).to_parquet(STORE / f"{name_}_curves.parquet")
+    tearsheet.save(name_, f"{title}: cumulative P&L, share of starting account", sheets, main="Limit order filled at the middle")
+    page = tearsheet.PAGES / f"{name_}-statistics.md"
     text = page.read_text().replace("Funding received a year", "Return on the ETFs held a year").replace("Time in the market", "Time with options open")
     page.write_text("\n".join(line for line in text.split("\n") if not line.startswith("| Turnover")))
     for x in (t.T, bench.T, grid, piece, pd.DataFrame(by)):
         print(x.to_string(), end="\n\n")
+    return t
 
 
 def shade(ax, both: pd.Series) -> None:
