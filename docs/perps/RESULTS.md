@@ -1491,7 +1491,8 @@ SPY, QQQ and IWM, April 2013 to December 2023, on the quotes already owned: sell
 
 The ETFs' own Sharpe was 0.75. "At the same risk" is the holding with the same weekly volatility, from 0.96 to 3.3 times the account; one week needs that much because it stakes 25% of the account afresh every week. The [full statistics](strategy_put_spreads-statistics.md) are on their own page.
 
-- **The loss is limited on each spread, not on the strategy.** Losing spreads come in runs. One-week spreads fell 96% from their peak without any single week costing more than 43%.
+- **The loss is limited on each spread, not on the strategy.** 25% of the account is at risk at once, in three ETFs that fall together, and new spreads are sold every week, so full losses come in runs. One full loss takes back seven or eight wins.
+- **Corrected 2026-12-30: 84 of the 10,229 spreads lost more than their cap, up to 2.6 times it.** This page first said that every spread's loss was limited. When an ETF closed between the strikes, the bought put lapsed, the sold put was assigned, and the rule sold the shares at the next open, so the account carried an unprotected weekend (March 13, 2020 for one). Settled at the expiry-day close instead, which keeps the cap, one week makes +126% with a worst fall of 74% and a worst week of 25% (in the table: -24%, 96%; worst week 43%). Two weeks makes +260%, and three to eight weeks +124% to +224% with worst falls of 30% to 45%. Sharpe ratios are 0.43 to 0.56, still under the ETFs' 0.75, so **the verdict stays 0 of 7**. A real seller should close such spreads before the close on expiry day.
 - **Winning 86% to 88% of the time is about the break-even rate.** The credit was 11% to 13% of the width, so a seller has to win about 88% of the time if every loss is a full one. Many are partial, which leaves the small gain.
 - **The fill matters most for short expiries.** Crossing cost 2% to 4% of the credit at one week and 1% to 2% at eight. It does not decide the verdict: every gap is below zero at the middle price too.
 
@@ -1549,3 +1550,54 @@ The account made 10.3% in 2.4 years with at most 25% at risk, a Sharpe of 0.58 a
 - Between sale and expiry the account is valued with a model, so falls on the way are estimates. Results at expiry are not.
 
 A separate program matched all 185 spreads. To rerun: copy the quotes from the project folder to `data/perps/clean/options_check`, then `python -m perps.check_put_spreads build`.
+
+## Options by volatility regime: put spreads, bought puts, bought calls (Alfredo's idea, outside Kalshi)
+
+**7 readings, 0 passed; 92 tries on these quotes, 0 passed.** Bought puts did protect in the crash of 2020, but they were bought when they were dearest and lost far more in the rally that followed. Nothing earned a reliable return beyond the ETFs' own moves, even with every limit order filled at the middle.
+
+SPY, QQQ and IWM, April 2013 to December 2023, on the quotes already owned. The [rule](rules/strategy-vol-regimes.md) was frozen before any of these results was seen. One option for every ETF share the account could buy, a quarter of them each week with 4 weeks to expiry, settled at the expiry-day close.
+
+### The regimes
+
+![Regimes](charts/strategy_vol_regimes_regimes.png)
+
+A two-state Markov switching model of each ETF's own index, using past days only. High (1) when the chance of the high state is above 50%. It is high on 38% to 44% of days, almost all of 2020 to 2022 and almost never from 2013 to 2017.
+
+### Results, 4 weeks, 0.30 delta options, 0.25/0.10 put spreads
+
+| | Before costs | Limit order | Crossing | Sharpe | Worst fall | ETFs at the same risk: return / worst fall | Crash, Feb to Mar 2020 | Rally, Mar 2020 to 2021 | Fall of 2022 | Beyond the ETFs' moves, a year (95% range) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1. Put spread, always | +26% | +25% | +22% | 0.60 | -8% | +32% / -7% | -6% | +18% | -8% | -0.2% (-1.2 to 0.9) |
+| 2. Calls in low, puts in high | -20% | -21% | -22% | -0.34 | -33% | +59% / -12% | +12% | -30% | +7% | +0.1% (-3.1 to 3.4) |
+| 3. Put spread plus those options | +0% | -2% | -5% | -0.01 | -24% | +43% / -9% | +3% | -16% | -1% | -0.3% (-3.0 to 2.5) |
+| 4. As 3, closed when the regime changes | +1% | -1% | -5% | 0.01 | -22% | +42% / -9% | +3% | -16% | -1% | -0.1% (-2.7 to 2.6) |
+| 5. Calls in low, put spread sold in high | +30% | +28% | +26% | 0.61 | -8% | +37% / -8% | -5% | +18% | -8% | -0.1% (-1.4 to 1.4) |
+| 6. Put spread and calls in low, put spread bought in high | +7% | +5% | +2% | 0.12 | -20% | +49% / -10% | +4% | -19% | +11% | +1.1% (-2.1 to 4.1) |
+| 7. ETFs held, plus puts in high | +167% | +167% | +165% | 0.71 | -24% | +182% / -27% | -23% | +60% | -22% | -0.1% (-2.5 to 2.2) |
+
+Holding the ETFs made +258%, Sharpe 0.75, worst fall 33%. Holding them only in the low regime made +104%, Sharpe 0.74, worst fall 15%.
+
+![Bought options and mixes](charts/strategy_vol_regimes_options.png)
+
+![Put spread combinations](charts/strategy_vol_regimes_put_spreads.png)
+
+- **Puts in high volatility were the costly leg.** They gained in March 2020 and gave it back within months. A 0.30-delta put bought in the high regime lost 0.61% of the ETF's price on average over 4 weeks (range 0.17 to 1.04), against 0.30% in the low regime. The high regime came with rebounds: the ETFs rose 1.5% over the next 4 weeks, against 0.7% from the low regime.
+- **Calls in low volatility made a little:** 0.17% of the ETF's price on average, a range that includes zero, and slightly less than shares with the same exposure.
+- **The full idea (3) flattened the account.** It made 3% in the 2020 crash, where the put spread alone lost 6%, but lost 16% in the rally.
+- **Turning the high regime round (5) was the best options-only mix**, buying calls when options are cheap and selling put spreads when they are dear. It made +28%, still less than the ETFs at the same risk.
+- **Holding the ETFs with puts in the high regime (7) comes closest to limiting falls while keeping rallies.** Its worst fall was 24% against 33%, and it made +167%. Simply holding 79% as much of the ETFs made +182% with a worst fall of 27%.
+- **No combination changes this.** Over all 66, the return beyond the ETFs' moves ran from -0.8% to +1.4% a year, with every range including zero ([all 66](tables/strategy_vol_regimes_grid.csv)).
+- **Costs did not decide it.** Crossing the spread instead of paying nothing took 2 to 6 points in all.
+
+![Tearsheet](charts/strategy_vol_regimes.png)
+
+The [full statistics](strategy_vol_regimes-statistics.md) are on their own page; [each option by regime](tables/strategy_vol_regimes_pieces.csv) and [each ETF](tables/strategy_vol_regimes_markets.csv) are in tables.
+
+**Limits**
+
+- High volatility from 2020 to 2022 is close to one long episode, and it contained a strong rebound. 2008, a long fall with high volatility, would have suited bought puts and is not in the quotes.
+- The quotes cannot show whether a limit order at the middle would fill. Early assignment, margin and taxes are ignored. Valued once a week.
+
+A separate program with its own regime fit and volatility solver matched every regime day, all trades of the first three mixes and of 5 and 6, and their returns to 0.1 points. Mixes 4 and 7 were not recounted.
+
+To rerun, after the steps above: `python -m perps.strategy_vol_regimes legs`, then `build`, then `charts`.

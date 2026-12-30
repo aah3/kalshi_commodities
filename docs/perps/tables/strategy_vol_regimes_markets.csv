@@ -1,0 +1,22 @@
+structure,market,total_return,sharpe,worst_fall
+"Put spread, always",SPY,0.2042,0.5193,-0.0792
+"Put spread, always",QQQ,0.3172,0.7023,-0.0975
+"Put spread, always",IWM,0.223,0.4851,-0.1025
+Regime options,SPY,-0.2165,-0.3727,-0.3095
+Regime options,QQQ,-0.1353,-0.1599,-0.3115
+Regime options,IWM,-0.2841,-0.3984,-0.3642
+Put spread plus regime options,SPY,-0.0513,-0.0993,-0.2428
+Put spread plus regime options,QQQ,0.1555,0.2729,-0.1897
+Put spread plus regime options,IWM,-0.1435,-0.2107,-0.3243
+"Same, closed when the regime changes",SPY,-0.0794,-0.1694,-0.2468
+"Same, closed when the regime changes",QQQ,0.1719,0.3008,-0.1898
+"Same, closed when the regime changes",IWM,-0.1027,-0.1397,-0.2913
+"Own volatility when low, sell when high",SPY,0.2137,0.5007,-0.0721
+"Own volatility when low, sell when high",QQQ,0.4787,0.8053,-0.0975
+"Own volatility when low, sell when high",IWM,0.1724,0.3264,-0.1024
+"Paid-for call, cheaper put",SPY,0.0514,0.1217,-0.1798
+"Paid-for call, cheaper put",QQQ,0.1941,0.3067,-0.1855
+"Paid-for call, cheaper put",IWM,-0.0784,-0.0815,-0.2693
+"Shares, insured when high",SPY,1.4609,0.7207,-0.2323
+"Shares, insured when high",QQQ,3.282,0.9603,-0.2864
+"Shares, insured when high",IWM,0.6995,0.367,-0.3584
