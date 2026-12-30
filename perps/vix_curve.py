@@ -3,6 +3,7 @@
 python -m perps.vix_curve download     3-month VIX, VIXY and VIX from Yahoo; free
 python -m perps.vix_curve build        2011 to 2023
 python -m perps.vix_curve check        2024 to 2026, once
+python -m perps.vix_curve charts
 """
 
 from __future__ import annotations
@@ -177,10 +178,40 @@ def check() -> None:
     report(f"{NAME}_check", rows, "Trading the VIX futures curve, 2024 to 2026").round(4).to_csv(tearsheet.TABLES / f"{NAME}_check_build.csv", index=False)
 
 
+def charts() -> None:
+    """The curve and the two unhedged rules over the whole period, before and after costs."""
+    import matplotlib.pyplot as plt
+
+    from perps.strategy_vol_regimes import dress, finish, shade
+
+    d = table()
+    blue, orange, green = tearsheet.SERIES
+    figure, axes = plt.subplots(3, 1, figsize=(12, 10), sharex=True, facecolor=tearsheet.SURFACE)
+    flat = d["ratio"].copy()
+    flat.index = flat.index.tz_localize(None)
+    for ax in axes:
+        ax.axvline(pd.Timestamp("2024-01-01"), color="#808080", lw=1, ls=(0, (4, 3)))
+        shade(ax, (flat > 1).astype(int))
+    axes[0].plot(flat, color=blue, lw=1)
+    axes[0].axhline(1, color="#808080", lw=1)
+    dress(axes[0], "VIX divided by 3-month VIX. Grey: above 1, curve inverted. Dashed line: start of the check, 2024")
+    for ax, version in zip(axes[1:], VERSIONS[:2]):
+        want = targets(d, version)
+        free, net = (simulate(d, want, c).equity for c in ("free", "base"))
+        size = net.pct_change().std() / d["spy"].pct_change().std()
+        same = 1e4 * (1 + size * d["spy"].pct_change().fillna(0)).cumprod()
+        for curve, color, name in ((free, orange, "Before costs"), (net, blue, "After costs"), (same, green, "SPY at the same risk")):
+            y = (curve / 1e4 - 1) * 100
+            ax.plot(y.index.tz_localize(None), y, color=color, lw=1.4, label=f"{name}, {y.iloc[-1]:+.0f}%")
+        dress(ax, f"{version}: cumulative P&L, % of starting account", percent=True)
+        ax.legend(frameon=False, loc="upper left", fontsize=9)
+    finish(figure, f"{NAME}_overview", "Trading the VIX futures curve through VIXY, 2011 to 2026")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["download", "build", "check"])
-    {"download": download, "build": build, "check": check}[parser.parse_args().step]()
+    parser.add_argument("step", choices=["download", "build", "check", "charts"])
+    {"download": download, "build": build, "check": check, "charts": charts}[parser.parse_args().step]()
 
 
 if __name__ == "__main__":

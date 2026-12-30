@@ -1684,3 +1684,45 @@ By ETF from 2024, plain: QQQ +11%, SPY +5%, IWM -6%. By year: +2.1%, -1.7%, +2.9
 A separate program with its own regime fit and volatility solver matched all 456 trades of 2024 to 2026 and both returns to 0.1 points.
 
 To rerun: copy the quotes from the project folder to `data/perps/clean/options_recent`, then `python -m perps.check_vol_direction build`, and `sizing` for 2013 to 2023.
+
+## Trading the VIX futures curve (Claude's suggestion, outside Kalshi)
+
+**Dropped, all four versions.** One version passed every test on 2011 to 2023: short VIX futures when the curve slopes up, long when it is inverted. It made 117%, against 85% for SPY at the same risk. On 2024 to 2026 it lost 9% while SPY at the same risk made 19%. A pass needed both periods.
+
+The signal is VIX divided by 3-month VIX at the close, traded at the next open through VIXY, a fund of the two nearest VIX futures. The position is 10% of the account, reset daily, so a doubling of VIXY overnight costs 10%. The [rule](rules/strategy-vix-curve.md) was committed before any result was seen. Returns are above Treasury bills.
+
+| 2011 to 2023 | Before costs | After costs | High costs | Sharpe (95% range) | Worst fall | SPY, same risk: return / worst fall | Beyond SPY's moves, a year (95% range) | Chance with no edge | Passed |
+|---|---|---|---|---|---|---|---|---|---|
+| 1. Short, out when inverted | +107% | +95% | +79% | 0.90 (0.40 to 1.46) | -7.3% | +70% / -12.5% | +2.7% (0.4 to 5.0) | 8% | no |
+| 2. Short, long when inverted | +134% | +117% | +93% | 0.90 (0.39 to 1.45) | -9.1% | +85% / -14.5% | +4.9% (1.5 to 8.4) | 2% | **yes** |
+| 3. As 1, share risk hedged | +26% | +18% | +7% | 0.39 (-0.12 to 0.92) | -11.4% | +37% / -7.4% | +1.4% (-0.4 to 3.1) | 36% | no |
+| 4. As 1, only when VIX is falling | +70% | +60% | +47% | 0.75 (0.24 to 1.30) | -6.3% | +58% / -10.7% | +1.9% (-0.3 to 3.9) | 23% | no |
+
+| 2024 to December 24, 2026 | Before costs | After costs | High costs | Sharpe (95% range) | Worst fall | SPY, same risk: return / worst fall | Beyond SPY's moves, a year (95% range) | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| 1. Short, out when inverted | -1.1% | -2.6% | -4.6% | -0.10 (-0.96 to 1.01) | -11.0% | +16.8% / -8.4% | -4.0% (-9.2 to 0.7) | dropped |
+| 2. Short, long when inverted | -7.0% | -8.7% | -11.3% | -0.36 (-1.31 to 0.77) | -15.2% | +19.4% / -9.6% | -4.6% (-12.6 to 2.9) | dropped |
+| 3. As 1, share risk hedged | -10.1% | -11.6% | -13.8% | -0.99 (-1.89 to -0.06) | -15.2% | +10.1% / -5.1% | -4.4% (-8.8 to -0.4) | dropped |
+| 4. As 1, only when VIX is falling | -4.6% | -6.0% | -8.0% | -0.38 (-1.26 to 0.61) | -11.0% | +12.5% / -6.3% | -4.3% (-8.1 to -0.6) | dropped |
+
+![Whole period](charts/strategy_vix_curve_overview.png)
+
+![2011 to 2023](charts/strategy_vix_curve.png)
+
+![2024 to 2026](charts/strategy_vix_curve_check.png)
+
+The points below were worked out after seeing the results and are not evidence for a new rule.
+
+- **The daily gain shrank.** With the curve sloping up, VIXY lost 0.23% a day on average to 2023 and 0.07% a day from 2024. The curve was about as steep on average (ratio 0.89 and 0.90).
+- **The signal was late in August 2024.** VIX stood just below its 3-month level at the close on Friday, August 2. VIXY rose 43% on Monday. From July 31 to August 8 version 1 lost 8.3% and version 2 lost 11.2%, because it went long just before the drop. Version 1 without those days would have made about 6%, still far less than SPY at the same risk.
+- **Going long worked in long crashes, not in short ones.** Version 2 gained 11% in February and March 2020, 3% in February 2018 and 4% in April 2025. It needs the inversion to last.
+- **The loss cap worked.** The worst day was -5.3%. Always being short at the same size made +3.6% from 2024, also far behind SPY.
+- **Waiting for VIX to fall avoided August 2024 and lost anyway,** mostly in 2026 (-7.1%).
+
+All 12 combinations of version and entry level, and always short, are in [2011 to 2023](tables/strategy_vix_curve_build.csv) and [2024 to 2026](tables/strategy_vix_curve_check_build.csv); [by year](tables/strategy_vix_curve_years.csv) and [from 2024](tables/strategy_vix_curve_check_years.csv). Full statistics: [2011 to 2023](strategy_vix_curve-statistics.md) and [2024 to 2026](strategy_vix_curve_check-statistics.md).
+
+**Limits:** three years with one large shock are few, and the ranges for versions 1 and 2 still include a small edge. The rule said in advance that a loss ends the idea. Spreads and the 3% borrowing fee are assumptions. VIXY stands in for the futures. The luck test counts the 16 short-volatility tries, not every test in this project.
+
+A separate program working from the raw price files matched versions 1 to 3 in both periods: within 0.7 points of return, and the same worst falls. Version 4 was not recounted.
+
+To rerun: `python -m perps.vix_curve download`, `build`, `check`, `charts`.
