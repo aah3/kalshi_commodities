@@ -1,0 +1,5 @@
+title,from,to,net_dollars,total_return,return_a_year,volatility,sharpe,sharpe_low95,sharpe_high95,sortino,calmar,worst_fall,longest_under_peak_days,worst_day,bad_day,best_month,worst_month,months_up,weeks_up,skew,time_in_market,turnover_a_year,trading_costs_a_year,funding_a_year,trades,win_rate,average_win_bp,average_loss_bp,profit_factor,median_days_held
+Straddles,2010-08-27,2023-12-29,-330.7414,-0.0331,-0.0025,0.0384,-0.0465,-0.5696,0.498,-0.0601,-0.0141,-0.1787,4256.0,-0.0254,-0.0012,0.0343,-0.0357,0.5125,0.5259,-2.4816,0.0,0.0,0.0,-0.0,,,,,,
+"Straddles, crash protection",2010-08-27,2023-12-29,-2132.2895,-0.2132,-0.0178,0.0316,-0.5545,-1.0418,-0.0297,-0.6966,-0.0675,-0.2639,4256.0,-0.0244,-0.0014,0.0294,-0.0343,0.4375,0.4741,-3.046,0.0,0.0,0.0,-0.0,,,,,,
+All out-of-the-money options,2010-08-27,2023-12-29,362.583,0.0363,0.0027,0.0247,0.1204,-0.3852,0.6693,0.1543,0.0328,-0.0815,3934.0,-0.0191,-0.0005,0.0195,-0.0216,0.5438,0.5761,-2.7585,0.0,0.0,0.0,-0.0,,,,,,
+Straddles over crop reports,2010-09-09,2023-12-08,1091.4747,0.1091,0.0079,0.0187,0.4282,-0.1419,1.0569,0.5678,0.278,-0.0282,2194.0,-0.0257,0.0,0.0143,-0.0257,0.6375,0.1474,-6.2714,0.0,0.0,0.0,-0.0,,,,,,

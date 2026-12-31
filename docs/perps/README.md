@@ -40,6 +40,8 @@ python -m perps.vix_curve build                # trading the VIX futures curve, 
 python -m perps.strategy_vol_sleeve sleeves    # a small volatility sleeve beside the ETFs; then build and charts, about a minute
 python -m perps.strategy_covered_calls sales  # covered calls on SPY; then build and charts, about two minutes
 python -m perps.strategy_call_backspread trades  # sell one SPY call, buy two higher; then build and charts, about three minutes
+python -m perps.grain_options quote           # price of the corn and soybean option quotes; buy costs money and needs a yes
+python -m perps.strategy_grain_vol trades     # sell corn and soybean volatility, hedged daily; then build
 python -m perps.study_gpr paper             # replication of a Gaussian process WTI paper; about 45 minutes
 python -m perps.oil_news news               # then positions and markets: articles for the next line, about 3 minutes
 python -m perps.study_sentiment paper       # replication of a news sentiment WTI paper; then later, explain, report; about 5 minutes
