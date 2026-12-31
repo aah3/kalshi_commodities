@@ -112,10 +112,11 @@ def hedge(sale: op.Sale, vols: dict, index: pd.Series, weeks: list[pd.Timestamp]
     return gain, cost
 
 
-def packages(symbol: str) -> tuple[list[dict], dict]:
-    """Every package this market could sell, with weekly values and hedge results. Per share of the ETF."""
-    days, quotes = first.calendar(), first.chains(symbol)
-    strikes = {k: g for k, g in pd.read_parquet(IMPLIED / f"{symbol}.parquet").groupby(["day", "expiry"])}
+def packages(symbol: str, days: pd.DatetimeIndex | None = None, quotes: dict | None = None, smiles: pd.DataFrame | None = None) -> tuple[list[dict], dict]:
+    """Every package this market could sell, with weekly values and hedge results. Per share of the ETF. 2013 to 2023 unless given other quotes."""
+    if days is None:
+        days, quotes, smiles = first.calendar(), first.chains(symbol), pd.read_parquet(IMPLIED / f"{symbol}.parquet")
+    strikes = {k: g for k, g in smiles.groupby(["day", "expiry"])}
     old = first.chains("USO1") if symbol == "USO" else {}
     old_strikes = {k: g for k, g in pd.read_parquet(IMPLIED / "USO1.parquet").groupby(["day", "expiry"])} if old else {}
     index = first.excess(symbol)
@@ -224,13 +225,13 @@ def results(s: dict, costs: float = 1.0, hedged: bool = True) -> float:
     return made + hedged * sum(m["hedge"] - costs * m["hedge_cost"] for m in s["marks"])
 
 
-def simulate(sales: list[dict], size: float, split, costs: float = 1.0, hedged: bool = True) -> tuple[Result, pd.DataFrame]:
+def simulate(sales: list[dict], size: float, split, costs: float = 1.0, hedged: bool = True, days: pd.DatetimeIndex | None = None) -> tuple[Result, pd.DataFrame]:
     """Weekly account from $10,000. ``split``: packages a week, a number or by day."""
     start, equity, book, opened = 10_000.0, {}, [], {}
     for s in sales:
         opened.setdefault(s["day"], []).append(s)
     cash, fills, trades, paid = start, [], [], []
-    for day in first.calendar():
+    for day in first.calendar() if days is None else days:
         now = 0.0
         for b in book:
             m, u = b["weekly"][day], b["units"]

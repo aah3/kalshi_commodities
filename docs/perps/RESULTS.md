@@ -1726,3 +1726,45 @@ All 12 combinations of version and entry level, and always short, are in [2011 t
 A separate program working from the raw price files matched versions 1 to 3 in both periods: within 0.7 points of return, and the same worst falls. Version 4 was not recounted.
 
 To rerun: `python -m perps.vix_curve download`, `build`, `check`, `charts`.
+
+## A small volatility sleeve beside the ETFs (Claude's suggestion, outside Kalshi)
+
+**0 of 4 passed.** Adding a small volatility sleeve to SPY, QQQ and IWM did about the same as holding a little more of the ETFs. Over 2013 to 2026, all three sleeves together added 0.3% a year for the same risk, with a 95% range of -0.7% to 1.3%. On 2024 to 2026 they took away 0.8% a year.
+
+The stocks stay at 100%, and the sleeve sits on top because it needs margin, not cash. Each sleeve is scaled to swing 3% a year. "Better by" is the portfolio's yearly return less that of the ETFs sized to the same volatility. The [rule](rules/strategy-vol-sleeve.md) was committed before any combined result was seen.
+
+| 2013 to 2023 | Sleeve alone, before / after costs | ETFs plus sleeve | ETFs, same risk | Worst fall, with sleeve / ETFs same risk | Better by, a year (95% range) | At high costs | Verdict |
+|---|---|---|---|---|---|---|---|
+| Short VIX futures | +38% / +34% | +361% | +305% | -34.1% / -36.3% | +1.2% (-0.1 to 2.5) | +0.8% | failed |
+| Put spreads | +22% / +20% | +306% | +319% | -37.1% / -37.2% | -0.3% (-1.2 to 0.6) | -0.4% | failed |
+| Hedged straddles | +19% / +12% | +292% | +281% | -36.9% / -34.7% | +0.3% (-1.4 to 1.9) | -0.3% | failed |
+| All three | +33% / +27% | +336% | +311% | -36.7% / -36.7% | +0.5% (-0.7 to 1.7) | +0.1% | failed |
+
+| 2024 to December 24, 2026 | Sleeve alone, before / after costs | ETFs plus sleeve | ETFs, same risk | Worst fall, with sleeve / ETFs same risk | Better by, a year (95% range) | At high costs | Verdict |
+|---|---|---|---|---|---|---|---|
+| Short VIX futures | -0.6% / -1.4% | +39% | +48% | -22.3% / -23.4% | -2.2% (-4.8 to 0.3) | -2.5% | dropped |
+| Put spreads | +5.3% / +5.0% | +47% | +49% | -25.3% / -24.1% | -0.5% (-2.4 to 1.2) | -0.6% | dropped |
+| Hedged straddles | +5.2% / +3.9% | +47% | +44% | -22.6% / -22.0% | +0.6% (-2.7 to 3.6) | +0.2% | open |
+| All three | +4.1% / +3.1% | +45% | +48% | -24.0% / -23.6% | -0.8% (-2.9 to 1.3) | -1.1% | dropped |
+
+The ETFs alone made +258% (Sharpe 0.75, worst fall 33%) and then +42% (0.77, 21%). With all three sleeves the Sharpe was 0.77 and then 0.73. After counting 186 tries, no sleeve's 2013 to 2023 result is unusual (chance near 100% for each).
+
+![What each sleeve added](charts/strategy_vol_sleeve_overview.png)
+
+![2013 to 2023](charts/strategy_vol_sleeve_2013_2023.png)
+
+![2024 to 2026](charts/strategy_vol_sleeve_2024_2026.png)
+
+- **The sleeves are mostly stock risk under another name.** Their weekly returns move with the ETFs: correlation 0.65 for VIX futures, 0.87 for put spreads, 0.27 for hedged straddles and 0.75 together. In the worst fifth of stock weeks every sleeve lost money on average.
+- **Mixing them helped little.** The three also move together (0.38 to 0.58), and they lost at the same time in 2018 and 2022.
+- **"Small" did not stay small.** Built to swing 3% a year, all three together lost 4.9% in the five weeks to March 20, 2020, on top of a 33% fall in the ETFs.
+- **Hedged straddles on 2024 to 2026 were new evidence.** They stay slightly positive after costs, but the range is wide and they failed on 2013 to 2023, where high costs turned the gain into a loss.
+- **Size does not change the answer.** At 1.5% and 6% a year the signs after costs are the same in both periods ([all sizes](tables/strategy_vol_sleeve_sizes.csv)).
+
+[Both periods](tables/strategy_vol_sleeve_build.csv), [by year](tables/strategy_vol_sleeve_years.csv) and [in market shocks](tables/strategy_vol_sleeve_events.csv) are separate, with full statistics for [2013 to 2023](strategy_vol_sleeve_2013_2023-statistics.md) and [2024 to 2026](strategy_vol_sleeve_2024_2026-statistics.md).
+
+**Limits:** the sleeves are earlier tests, so most of this is not fresh evidence. Options are assumed to fill halfway between the middle and the far side. Values are weekly, and the 95% ranges do not rule out a gain of about 1% a year. Margin calls and taxes are ignored.
+
+A separate program rebuilt the 459 hedged straddles of 2024 to 2026 from the raw quotes (+4.8% before scaling, against +4.6%). It also matched all eight portfolios' returns and falls, starting from the saved sleeve returns. The VIX and put spread sleeves were recounted in their own tests, not again here.
+
+To rerun: `python -m perps.strategy_vol_sleeve sleeves`, then `build` and `charts`.
