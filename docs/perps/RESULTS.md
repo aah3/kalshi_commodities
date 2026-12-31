@@ -1768,3 +1768,56 @@ The ETFs alone made +258% (Sharpe 0.75, worst fall 33%) and then +42% (0.77, 21%
 A separate program rebuilt the 459 hedged straddles of 2024 to 2026 from the raw quotes (+4.8% before scaling, against +4.6%). It also matched all eight portfolios' returns and falls, starting from the saved sleeve returns. The VIX and put spread sleeves were recounted in their own tests, not again here.
 
 To rerun: `python -m perps.strategy_vol_sleeve sleeves`, then `build` and `charts`.
+
+## Covered calls on SPY (Alfredo's idea, outside Kalshi)
+
+**0 of 4 headline versions passed, and none of the 25 combinations did.** Every combination made less than holding SPY alone, in both periods. The premiums were real, but on average SPY's rises above the strike cost more than the premiums brought in.
+
+The position is 100 SPY shares and one call sold, held to expiry and then replaced. The call is sold at the bid. Early exercise before dividends is included. Every possible start week is run and averaged. Returns are above Treasury bills. The [rule](rules/strategy-covered-calls.md) was committed before any result was seen.
+
+| 2013 to 2023 | Before / after costs | SPY alone | SPY, same risk | Worst fall / SPY same risk | Sharpe | Better than SPY at the same risk, a year (95% range) | Verdict |
+|---|---|---|---|---|---|---|---|
+| 0.50 delta, 4 weeks | +91% / +87% | +229% | +138% | -27.3% / -23.3% | 0.57 | -2.2% (-5.1 to 0.6) | failed |
+| 0.30 delta, 4 weeks | +122% / +119% | +229% | +172% | -29.8% / -26.8% | 0.61 | -2.0% (-4.3 to 0.1) | failed |
+| 0.30 delta, 1 week | +121% / +111% | +229% | +160% | -28.4% / -25.6% | 0.61 | -1.9% (-4.6 to 0.4) | failed |
+| 0.30 delta, 13 weeks | +161% / +160% | +229% | +162% | -30.1% / -25.8% | 0.75 | -0.1% (-2.4 to 2.1) | failed |
+
+| 2024 to December 24, 2026 | Before / after costs | SPY alone | SPY, same risk | Worst fall / SPY same risk | Sharpe | Better than SPY at the same risk, a year (95% range) | Verdict |
+|---|---|---|---|---|---|---|---|
+| 0.50 delta, 4 weeks | +30% / +30% | +44% | +29% | -13.8% / -12.1% | 0.88 | 0.0% (-4.6 to 4.3) | open |
+| 0.30 delta, 4 weeks | +37% / +37% | +44% | +36% | -15.9% / -14.5% | 0.90 | +0.3% (-3.4 to 3.7) | open |
+| 0.30 delta, 1 week | +29% / +28% | +44% | +34% | -14.8% / -14.0% | 0.74 | -1.7% (-6.3 to 2.3) | dropped |
+| 0.30 delta, 13 weeks | +40% / +40% | +44% | +37% | -16.1% / -14.8% | 0.93 | +0.7% (-2.8 to 4.0) | open |
+
+SPY's Sharpe was 0.76 and 0.88, its worst falls 32% and 17%. After counting 211 tries, no combination's result to 2023 is unusual.
+
+Dollars a year on 100 shares, one 4-week call at a time:
+
+| Delta | 2013 to 2023: premium | Paid out | Net after costs | 2024 to 2026: premium | Paid out | Net after costs |
+|---|---|---|---|---|---|---|
+| 0.50 | $5,993 | $7,529 | -$1,562 | $12,453 | $14,358 | -$1,931 |
+| 0.40 | $4,153 | $5,374 | -$1,245 | $8,486 | $9,937 | -$1,475 |
+| 0.30 | $2,591 | $3,669 | -$1,099 | $5,372 | $6,300 | -$947 |
+| 0.20 | $1,425 | $1,741 | -$334 | $3,010 | $3,595 | -$601 |
+| 0.10 | $578 | $645 | -$80 | $1,208 | $1,427 | -$231 |
+
+![Strikes, maturities and P&L](charts/strategy_covered_calls_overview.png)
+
+![2013 to 2023](charts/strategy_covered_calls_2013_2023.png)
+
+![2024 to 2026](charts/strategy_covered_calls_2024_2026.png)
+
+- **Premium is not extra yield.** At 0.30 delta and 4 weeks it is about 8.7% of the position a year, but the calls as a whole cost 4.2% a year to 2023 and 2.1% after. A price cap on a rising asset is what is being sold.
+- **They cushion falls a little and give up much more in rises.** In weeks when SPY fell over 3%, the 4-week at-the-money call gained 1.3%. In weeks when it rose over 3%, the call lost 1.8%. Holding less SPY gave the same swings with a smaller worst fall.
+- **Longer and further out was less bad.** One-week calls were the worst maturity in both periods. The best cells, 0.10 and 0.20 delta at 8 and 13 weeks, gained 0.2 to 0.6 points a year on SPY at the same risk to 2023, and 0.0 to 0.4 after: too small to tell from luck.
+- **The dollar loss was largest after VIX was above 19,** because calls sold after a fall miss the rebound. This holds for all four headline versions in both periods.
+- **They won in flat and falling years.** The 4-week at-the-money version beat SPY in 2015 (+6% against 0%), 2022 (-7% against -20%) and 2026 (+7% against +4%).
+- **A real fund agrees.** From July 2013 XYLD, which sells monthly at-the-money S&P 500 calls, made 120% after its fees. Our closest version made 136% and SPY 357%.
+
+[All 25 combinations](tables/strategy_covered_calls_build.csv), [by year](tables/strategy_covered_calls_years.csv), [by VIX at the sale](tables/strategy_covered_calls_by_vix.csv) and [by SPY's week](tables/strategy_covered_calls_by_week.csv) are separate, with full statistics for [2013 to 2023](strategy_covered_calls_2013_2023-statistics.md) and [2024 to 2026](strategy_covered_calls_2024_2026-statistics.md).
+
+**Limits:** SPY rose strongly in both periods, and a long flat market would suit covered calls better. These years were already used for other option tests. Taxes are ignored, and would usually make it worse. Rolling calls early, or closing them before expiry, was not tested.
+
+A separate program working from the raw quotes and prices, with its own deltas and dividend check, sold the same number of calls in all eight headline runs. Its yearly result from the calls was within 0.15 points of ours.
+
+To rerun: `python -m perps.strategy_covered_calls download`, `sales`, `build`, `charts`.

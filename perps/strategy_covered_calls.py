@@ -5,6 +5,7 @@ Uses quotes already owned. Needs ``strategy_vol_hedged implied``.
 python -m perps.strategy_covered_calls download    XYLD, a real covered call fund, from Yahoo; free
 python -m perps.strategy_covered_calls sales       every call that could be sold, and its weekly value
 python -m perps.strategy_covered_calls build       tables, statistics and tearsheets
+python -m perps.strategy_covered_calls charts
 """
 
 from __future__ import annotations
@@ -260,6 +261,7 @@ def build() -> None:
     fund = first.excess("XYLD")
     fund = pd.concat([vr.stamped(fund.reindex(c(), method="ffill").pct_change()).iloc[1:] for c in PERIODS.values()])
     all_ = pd.DataFrame({"SPY": stock, **whole, "XYLD fund": fund})
+    all_.to_parquet(STORE / "weekly.parquet")
     years = (1 + all_.fillna(0)).groupby(all_.index.year).prod() - 1
     calls = pd.DataFrame({k: pd.concat([kept[p, *m]["call"] for p in PERIODS]) for m, k in zip(MAIN, whole)}) * 100
     by_week = calls.groupby(pd.cut(stock, [-1, -0.03, -0.01, 0.01, 0.03, 1], labels=["SPY down over 3%", "down 1 to 3%", "within 1%", "up 1 to 3%", "up over 3%"]), observed=True).agg(["mean"])
@@ -291,10 +293,50 @@ def build() -> None:
     print(table.groupby("period")["verdict"].value_counts())
 
 
+def charts() -> None:
+    """P&L over both periods, dollars by strike, and the gain at the same risk for all 25."""
+    import matplotlib.pyplot as plt
+
+    r, t = pd.read_parquet(STORE / "weekly.parquet"), pd.read_csv(tearsheet.TABLES / f"{NAME}_build.csv")
+    figure = plt.figure(figsize=(12, 13), facecolor=tearsheet.SURFACE)
+    grid = figure.add_gridspec(3, 2, height_ratios=(3, 2.2, 2))
+    top = figure.add_subplot(grid[0, :])
+    shown = {"SPY": tearsheet.INK, title(0.50, 4): tearsheet.SERIES[1], title(0.30, 4): tearsheet.SERIES[0], title(0.30, 13): tearsheet.SERIES[2]}
+    for name, color in shown.items():
+        y = ((1 + r[name]).cumprod() - 1) * 100
+        top.plot(y.index.tz_localize(None), y, color=color, lw=1.6, label=f"{'SPY alone' if name == 'SPY' else 'Calls at ' + name}, {y.iloc[-1]:+.0f}%")
+    top.axvline(pd.Timestamp("2024-01-01"), color="#808080", lw=1, ls=(0, (4, 3)))
+    vr.dress(top, "Cumulative P&L after costs, % of starting account. Dashed line: 2024", percent=True)
+    top.legend(frameon=False, loc="upper left", fontsize=9)
+    for j, p in enumerate(PERIODS):
+        d = t[(t["period"] == p) & (t["weeks"] == 4)].sort_values("delta", ascending=False)
+        ax, x = figure.add_subplot(grid[1, j]), np.arange(len(d))
+        for i, (column, label, color) in enumerate((("dollars_premium", "Premium taken in", tearsheet.SERIES[0]), ("dollars_paid", "Paid out when SPY passed the strike", tearsheet.SERIES[1]), ("dollars_net", "Net, after costs", tearsheet.INK))):
+            ax.bar(x + (i - 1) * 0.27, d[column] / 1000, 0.25, color=color, label=label)
+        ax.set_xticks(x, [f"{v:.2f}" for v in d["delta"]])
+        ax.set_xlabel("Delta of the call sold")
+        vr.dress(ax, f"{p}: $ thousand a year on 100 shares, 4-week calls")
+        ax.axhline(0, color="#b0b0b0", lw=1, zorder=1)
+        ax.margins(y=0.25)
+        ax.legend(frameon=False, loc="upper right", fontsize=8)
+        ax = figure.add_subplot(grid[2, j])
+        m = t[t["period"] == p].pivot(index="weeks", columns="delta", values="better_a_year")[sorted(DELTAS, reverse=True)] * 100
+        ax.imshow(m, cmap="RdBu", vmin=-3.5, vmax=3.5, aspect="auto", alpha=0.75)
+        for a in range(m.shape[0]):
+            for b in range(m.shape[1]):
+                ax.text(b, a, f"{m.iat[a, b]:+.1f}", ha="center", va="center", color=tearsheet.INK)
+        ax.set_xticks(range(m.shape[1]), [f"{v:.2f}" for v in m.columns])
+        ax.set_yticks(range(m.shape[0]), [f"{v} week{'s' if v > 1 else ''}" for v in m.index])
+        ax.set_xlabel("Delta of the call sold")
+        vr.dress(ax, f"{p}: gain a year over SPY at the same risk, points")
+        ax.grid(False)
+    vr.finish(figure, f"{NAME}_overview", "Covered calls on SPY, 2013 to 2026")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["download", "sales", "build"])
-    {"download": download, "sales": sales, "build": build}[parser.parse_args().step]()
+    parser.add_argument("step", choices=["download", "sales", "build", "charts"])
+    {"download": download, "sales": sales, "build": build, "charts": charts}[parser.parse_args().step]()
 
 
 if __name__ == "__main__":
