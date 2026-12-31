@@ -4,6 +4,7 @@ Uses quotes already owned. Needs ``strategy_vol_hedged implied``.
 
 python -m perps.strategy_call_backspread trades    every set that could be opened, and its weekly value
 python -m perps.strategy_call_backspread build     tables, statistics and tearsheets
+python -m perps.strategy_call_backspread charts
 """
 
 from __future__ import annotations
@@ -209,10 +210,39 @@ def build() -> None:
     print(table.groupby("period")["verdict"].value_counts())
 
 
+def charts() -> None:
+    """Where the trade wins and loses by SPY's move, how often SPY lands there, and the P&L."""
+    import matplotlib.pyplot as plt
+
+    m, r = pd.read_csv(tearsheet.TABLES / f"{NAME}_by_move.csv"), pd.read_parquet(STORE / "weekly.parquet")
+    figure = plt.figure(figsize=(12, 12.5), facecolor=tearsheet.SURFACE)
+    grid = figure.add_gridspec(3, 2, height_ratios=(2.2, 1.4, 3))
+    for j, (version, words) in enumerate(((title(*MAIN[0]), "4-week calls, held"), (title(*MAIN[1]), "13-week calls, held"))):
+        d = m[m["version"] == version]
+        for i, (column, label) in enumerate((("average_pct", "average result of a trade, % of SPY's price"), ("share_of_trades_pct", "how often SPY ended there, % of trades"))):
+            ax = figure.add_subplot(grid[i, j])
+            color = [tearsheet.SERIES[1] if x < 0 else tearsheet.SERIES[0] for x in d["average_pct"]]
+            bars = ax.bar(range(len(d)), d[column], 0.72, color=color)
+            ax.bar_label(bars, [f"{x:+.1f}" if i == 0 else f"{x:.0f}" for x in d[column]], padding=2, fontsize=8.5, color=tearsheet.INK)
+            ax.set_xticks(range(len(d)), [x.replace("down ", "down\n").replace("up ", "up\n") for x in d["spy_move"]], fontsize=8)
+            ax.margins(y=0.2)
+            vr.dress(ax, f"{words}: {label}")
+            ax.axhline(0, color="#b0b0b0", lw=1, zorder=1)
+    ax = figure.add_subplot(grid[2, :])
+    for m_, color in zip(MAIN, (*tearsheet.SERIES, tearsheet.INK)):
+        y = ((1 + r[title(*m_)]).cumprod() - 1) * 100
+        ax.plot(y.index.tz_localize(None), y, color=color, lw=1.5, label=f"{m_[1]} weeks, {m_[2]}, {y.iloc[-1]:+.0f}%")
+    ax.axvline(pd.Timestamp("2024-01-01"), color="#808080", lw=1, ls=(0, (4, 3)))
+    vr.dress(ax, "Cumulative P&L after costs, % of the account, one set for every 100 shares' worth. Dashed line: 2024", percent=True)
+    ax.legend(frameon=False, loc="upper left", fontsize=9, ncols=2)
+    ax.margins(y=0.18)
+    vr.finish(figure, f"{NAME}_overview", "Sell 1 at-the-money SPY call, buy 2 at 0.30 delta, 2013 to 2026")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["trades", "build"])
-    {"trades": trades, "build": build}[parser.parse_args().step]()
+    parser.add_argument("step", choices=["trades", "build", "charts"])
+    {"trades": trades, "build": build, "charts": charts}[parser.parse_args().step]()
 
 
 if __name__ == "__main__":
