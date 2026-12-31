@@ -3,7 +3,8 @@
 Uses quotes and prices already owned. Needs ``strategy_vol_regimes legs`` and ``vix_curve download``.
 
 python -m perps.strategy_vol_sleeve sleeves    weekly returns of each sleeve alone
-python -m perps.strategy_vol_sleeve build      the portfolios; tables, statistics and charts
+python -m perps.strategy_vol_sleeve build      the portfolios; tables, statistics and tearsheets
+python -m perps.strategy_vol_sleeve charts     what each sleeve added
 """
 
 from __future__ import annotations
@@ -170,10 +171,40 @@ def build() -> None:
     print(size.to_string(), t.T.to_string(), held.T.to_string(), pd.DataFrame(events).to_string(), years.round(3).to_string(), data[both]["base"].corr().round(2).to_string(), sep="\n\n")
 
 
+def charts() -> None:
+    """What each sleeve added over the ETFs at the same volatility, and the stocks' worst weeks."""
+    import matplotlib.pyplot as plt
+
+    raw = pd.read_parquet(STORE / "sleeves.parquet")
+    get = lambda period: raw[(raw["period"] == period) & (raw["case"] == "base")].set_index("time")[list(ALONE)]  # noqa: E731
+    size = scales(get("2013 to 2023"))
+    r = pd.concat([scaled(get(p), size) for p in PERIODS])
+    stocks = pd.concat([vr.stamped(vr.etf_returns(c()).mean(axis=1)).iloc[1:] for c in PERIODS.values()])
+    colors = dict(zip(SLEEVES, (*tearsheet.SERIES, tearsheet.INK)))
+    figure, (top, low) = plt.subplots(2, 1, figsize=(12, 9.5), facecolor=tearsheet.SURFACE, height_ratios=(3, 2))
+    for s in SLEEVES:
+        whole, same, _, _ = compare(r[s], stocks)
+        y = (whole - same).cumsum() * 100
+        top.plot(y.index.tz_localize(None), y, color=colors[s], lw=2.4 if s == "All three" else 1.4, label=f"{s}, {y.iloc[-1]:+.1f}")
+    top.axvline(pd.Timestamp("2024-01-01"), color="#808080", lw=1, ls=(0, (4, 3)))
+    vr.dress(top, "Weekly gains over the ETFs at the same volatility, added up, points. Dashed line: 2024")
+    top.axhline(0, color="#b0b0b0", lw=1, zorder=1)
+    top.legend(frameon=False, loc="upper left", fontsize=9)
+    group = pd.qcut(stocks, 5, labels=["Worst fifth of weeks", "2", "3", "4", "Best fifth of weeks"])
+    average = r.groupby(group, observed=True).mean() * 100
+    for i, s in enumerate(SLEEVES):
+        low.bar(np.arange(5) + (i - 1.5) * 0.2, average[s], 0.18, color=colors[s], label=s)
+    low.set_xticks(range(5), average.index)
+    vr.dress(low, "Average week of each sleeve, % of the account, by how the ETFs did that week")
+    low.axhline(0, color="#b0b0b0", lw=1, zorder=1)
+    vr.finish(figure, f"{NAME}_overview", "A small volatility sleeve beside the ETFs, 2013 to 2026")
+    print(average.round(3).to_string())
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["sleeves", "build"])
-    {"sleeves": sleeves, "build": build}[parser.parse_args().step]()
+    parser.add_argument("step", choices=["sleeves", "build", "charts"])
+    {"sleeves": sleeves, "build": build, "charts": charts}[parser.parse_args().step]()
 
 
 if __name__ == "__main__":

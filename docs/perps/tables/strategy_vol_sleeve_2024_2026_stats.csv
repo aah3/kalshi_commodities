@@ -1,0 +1,5 @@
+title,from,to,net_dollars,total_return,return_a_year,volatility,sharpe,sharpe_low95,sharpe_high95,sortino,calmar,worst_fall,longest_under_peak_days,worst_day,bad_day,best_month,worst_month,months_up,weeks_up,skew,time_in_market,turnover_a_year,trading_costs_a_year,funding_a_year,trades,win_rate,average_win_bp,average_loss_bp,profit_factor,median_days_held
+ETFs plus short VIX futures,2024-01-05,2026-12-24,3860.6663,0.3861,0.1163,0.1976,0.6596,-0.5386,1.8636,0.9432,0.5203,-0.2235,231.0,-0.1012,-0.0031,0.1541,-0.0928,0.6111,0.5677,-0.7912,0.0,0.0,0.0,-0.0,,,,,,
+ETFs plus put spreads,2024-01-05,2026-12-24,4703.192,0.4703,0.1387,0.2043,0.7429,-0.4421,1.989,1.0583,0.5477,-0.2532,273.0,-0.1213,-0.0032,0.1589,-0.0864,0.6389,0.5677,-1.3013,0.0,0.0,0.0,-0.0,,,,,,
+ETFs plus hedged straddles,2024-01-05,2026-12-24,4716.053,0.4716,0.139,0.1845,0.803,-0.391,2.0515,1.1331,0.6165,-0.2255,259.0,-0.1073,-0.0029,0.1494,-0.0708,0.6667,0.6258,-1.3519,0.0,0.0,0.0,-0.0,,,,,,
+ETFs plus all three,2024-01-05,2026-12-24,4477.1233,0.4477,0.1328,0.1995,0.7294,-0.4692,1.9775,1.0318,0.5533,-0.24,259.0,-0.1133,-0.0036,0.1564,-0.0834,0.6111,0.5806,-1.2497,0.0,0.0,0.0,-0.0,,,,,,
