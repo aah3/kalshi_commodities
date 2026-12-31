@@ -36,6 +36,7 @@ python -m perps.check_put_spreads build        # the same only in high volatilit
 python -m perps.strategy_vol_regimes legs     # options by volatility regime; then build and charts, about three minutes
 python -m perps.strategy_vol_direction build   # the same with rising and falling volatility; then charts, about a minute
 python -m perps.check_vol_direction build     # calls and put spreads by regime on 2024 to 2026; or sizing, 2013 to 2023
+python -m perps.vix_curve build                # trading the VIX futures curve, 2011 to 2023; then check (2024 to 2026) and charts
 python -m perps.study_gpr paper             # replication of a Gaussian process WTI paper; about 45 minutes
 python -m perps.oil_news news               # then positions and markets: articles for the next line, about 3 minutes
 python -m perps.study_sentiment paper       # replication of a news sentiment WTI paper; then later, explain, report; about 5 minutes
