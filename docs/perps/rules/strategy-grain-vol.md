@@ -57,3 +57,9 @@ Implied against realised volatility, and results by market, month, year and leve
 - Quotes are seen once a week, so falls inside a week and margin calls are not. A daily hedge does not stop a jump at a report or an overnight move, and days when futures hit their price limit settle at the limit.
 - The two crops move together, so this is closer to one bet than two.
 - No other delta, expiry, size, month or hedge timing will be tried to rescue a result.
+
+## Added after buying the quotes, before any result was computed
+
+- The settlement file listed holidays such as Good Friday as sessions. They are dropped, so those weeks sell on Thursday and an expiry on a holiday moves to the day before, as CME does.
+- 23 December 2016 and 22 December 2017 also closed early and use 11:30 AM.
+- Nine wanted days have no quotes at Databento (six in 2010, then 2 July 2015, 28 February 2020 and 2 July 2020). Nothing is sold then.

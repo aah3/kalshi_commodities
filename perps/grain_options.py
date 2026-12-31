@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from io import BytesIO
 
 import numpy as np
@@ -36,9 +37,11 @@ def settlements(market: str) -> pd.DataFrame:
     return d[d["market"] == market].pivot(index="day", columns="contract", values="price").sort_index()
 
 
+@cache
 def sessions() -> pd.DatetimeIndex:
-    days = settlements("ZC").index
-    return days[days >= START]
+    """Trading days. The settlement file also has holidays, when every price of both crops repeats."""
+    change = pd.concat([settlements(m).diff().abs().sum(axis=1) for m in MARKETS], axis=1).sum(axis=1)
+    return change.index[(change.index >= START) & ((change > 0) | (change.index == START))]
 
 
 def expiry(month: pd.Period, days: pd.DatetimeIndex) -> pd.Timestamp:
@@ -82,7 +85,7 @@ def reports() -> pd.DataFrame:
 def moment(day: pd.Timestamp) -> pd.Timestamp:
     """1:00 PM Chicago, 15 to 20 minutes before the close; 11:30 AM on days that close at noon."""
     thanksgiving = day.month == 11 and 23 <= day.day <= 29 and day.dayofweek == 4
-    short = thanksgiving or (day.month, day.day) in ((7, 3), (12, 24))
+    short = thanksgiving or (day.month, day.day) in ((7, 3), (12, 24)) or str(day.date()) in ("2016-12-23", "2017-12-22")
     return (day + (pd.Timedelta(hours=11, minutes=30) if short else pd.Timedelta(hours=13))).tz_localize(CENTRAL).tz_convert("UTC")
 
 
