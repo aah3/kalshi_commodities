@@ -1865,3 +1865,37 @@ Average result by where SPY ended, both periods, buying two at 0.30 delta:
 A separate program on the raw quotes opened the same number of trades as the first three headline versions in both periods, with yearly results within 0.15 points. The calm-only version was not recounted.
 
 To rerun: `python -m perps.strategy_call_backspread trades`, `build`, `charts`.
+
+## Selling corn and soybean option volatility, hedged daily (from published papers, outside Kalshi)
+
+**0 of 4 passed.** There is a premium in both crops before costs, and it is steadiest over USDA crop reports. But trading costs take most or all of it: only two versions ended above zero, neither reliably.
+
+Each week a corn and a soybean option package about 30 days from expiry is sold at the bid, hedged with futures at every settlement and held to expiry. The fourth version sells a straddle the session before each monthly crop report and buys it back at 1:00 PM Chicago on report day. The [rule](rules/strategy-grain-vol.md) and code were committed before the quotes were bought. Holiday fixes to the calendar were added after buying, before any result.
+
+First sale August 2010 to December 2023:
+
+| | Sold | Before costs | Half costs | After costs | Sharpe before costs (95% range) | Sharpe after costs (95% range) | Worst fall | Trades won | Chance if no edge | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Straddles | 1,256 | +49% | +20% | -3% | 0.80 (0.25 to 1.36) | -0.05 (-0.57 to 0.50) | -18% | 52% | 81% | failed |
+| Straddles, crash protection | 1,229 | +27% | 0% | -21% | 0.59 (0.06 to 1.14) | -0.55 (-1.04 to -0.03) | -26% | 46% | 100% | failed |
+| All out-of-the-money options | 1,256 | +33% | +18% | +4% | 0.89 (0.36 to 1.46) | 0.12 (-0.39 to 0.67) | -8% | 58% | 57% | failed |
+| Straddles over crop reports | 315 | +46% | +27% | +11% | 1.45 (0.86 to 2.01) | 0.43 (-0.14 to 1.06) | -3% | 68% | 13% | failed |
+
+![Where the premium goes](charts/strategy_grain_vol_overview.png)
+
+![Cumulative P&L](charts/strategy_grain_vol.png)
+
+- **The premium is mostly in corn.** Before costs an average corn straddle kept 0.45% of the future's price, a soybean straddle 0.12%. Implied volatility averaged 24.9% in corn against 22.9% that followed, and 19.6% against 19.2% in soybeans.
+- **For monthly straddles the hedge costs more than the options.** Of 0.30% average cost, 0.22% is the daily hedge at one full tick a trade. That is a cautious assumption. At half a tick (not judged, worked out after the result) the straddles would have made about 11% over the whole period instead of losing 3%, still under 1% a year.
+- **Over crop reports the option spread is the cost.** It took 0.16% of the 0.24% average gain. Before costs the trade gained in every year. After costs nearly all of the profit came by 2015 and in 2021.
+- **The bad months are April to June,** when planting and early weather move prices more than options allow for. The worst straddle sold on 20 April 2012 lost 6.7% of the future's price, going into the drought. January, March and December were best. This was seen after the fact and is not a rule.
+- **Higher implied volatility paid more,** as with the ETFs: after costs +0.27% for the top third of weeks and -0.27% for the bottom third.
+- **The paper's Sharpe ratios of 1.71 and 1.95 were not reproduced.** The nearest version here has 0.89 before costs. It covers later years, both crops at once, options out to 0.05 delta only and overlapping weekly sales, so it is not an exact copy.
+
+By [market](tables/strategy_grain_vol_market.csv), [month](tables/strategy_grain_vol_month.csv), [year](tables/strategy_grain_vol_year.csv) and [level of implied volatility](tables/strategy_grain_vol_level.csv), with [skipped sales](tables/strategy_grain_vol_skipped.csv) and [full statistics](strategy_grain_vol-statistics.md).
+
+**Limits:** quotes are seen once a week, so margin calls and falls inside a week are not. Interest on the account is left out. Nine wanted days have no quotes. 2024 to 2026 was not bought, since nothing earned a recheck.
+
+A separate program working from the raw quotes sold the same 1,256 straddles and 307 of the 315 crop report trades (it skips the 8 where a buy-back quote had to be replaced). No trade differed by more than 0.11% of the price, and the averages matched to 0.01%. The crash protection and out-of-the-money versions were not recounted.
+
+To rerun: `python -m perps.grain_options buy --max 5` (costs money), `clean`, then `python -m perps.strategy_grain_vol trades`, `build`, `charts`.

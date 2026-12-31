@@ -4,6 +4,7 @@ Needs ``perps.grain_options`` bought and cleaned.
 
 python -m perps.strategy_grain_vol trades    every package sold, week by week
 python -m perps.strategy_grain_vol build     tables, statistics and tearsheet
+python -m perps.strategy_grain_vol charts
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from perps import grain_options as go, options as op, strategy_covered_calls as cc, strategy_vol_hedged as hedged, tearsheet
+from perps import grain_options as go, options as op, strategy_covered_calls as cc, strategy_vol_hedged as hedged, strategy_vol_regimes as vr, tearsheet
 from perps.stats import best_of_many, by_period, part, summary, weekly_range
 
 NAME = "strategy_grain_vol"
@@ -280,10 +281,50 @@ def build() -> None:
     print(table.T.to_string())
 
 
+def charts() -> None:
+    """Where the premium goes, implied against realised volatility by month, and the P&L."""
+    import matplotlib.pyplot as plt
+
+    t, r = read(), pd.read_parquet(STORE / "returns.parquet")
+    blue, orange, green = tearsheet.SERIES
+    figure = plt.figure(figsize=(12, 10), facecolor=tearsheet.SURFACE)
+    grid = figure.add_gridspec(2, 2, height_ratios=(1, 1.25))
+    ax = figure.add_subplot(grid[0, 0])
+    for i, (m, name) in enumerate((("ZC", "Corn"), ("ZS", "Soybeans"))):
+        for j, kind in enumerate(("straddle", "report")):
+            d = t[(t["market"] == m) & (t["kind"] == kind)]
+            for k, (column, color) in enumerate((("before", blue), ("after", orange))):
+                at = i * 2 + j + k * 0.38 - 0.19
+                bar = ax.bar(at, d[column].mean(), 0.34, color=color, label=("Before costs", "After costs")[k] if i + j == 0 else None)
+                ax.bar_label(bar, [f"{d[column].mean():+.2f}"], padding=2, fontsize=9, color=tearsheet.INK)
+    ax.set_xticks(range(4), ["Corn,\nmonthly", "Corn,\ncrop reports", "Soybeans,\nmonthly", "Soybeans,\ncrop reports"], fontsize=9)
+    vr.dress(ax, "Average straddle sold, % of the future's price")
+    ax.axhline(0, color="#b0b0b0", lw=1, zorder=1)
+    ax.margins(y=0.2)
+    ax.legend(frameon=False, fontsize=9, loc="upper right")
+    ax = figure.add_subplot(grid[0, 1])
+    d = t[t["kind"] == "straddle"]
+    by = d.groupby(d["day"].dt.month)[["iv", "realised"]].mean() * 100
+    for column, color, label in (("iv", blue, "Implied when sold"), ("realised", orange, "What followed")):
+        ax.plot(by.index, by[column], color=color, lw=2, marker="o", ms=5, label=label)
+    ax.set_xticks(range(1, 13), list("JFMAMJJASOND"))
+    ax.set_ylim(0, None)
+    vr.dress(ax, "Yearly volatility by month of sale, %")
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    ax = figure.add_subplot(grid[1, :])
+    for title, color in zip(r.columns, (blue, orange, green, tearsheet.INK)):
+        y = ((1 + r[title]).cumprod() - 1) * 100
+        ax.plot(y.index.tz_localize(None), y, color=color, lw=1.6, label=f"{title}, {y.iloc[-1]:+.0f}%")
+    vr.dress(ax, "Cumulative P&L after costs, % of the account", percent=True)
+    ax.legend(frameon=False, loc="upper left", fontsize=9, ncols=2)
+    ax.margins(y=0.2)
+    vr.finish(figure, f"{NAME}_overview", "Selling corn and soybean volatility, hedged daily, June 2010 to 2023")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["trades", "build"])
-    {"trades": trades, "build": build}[parser.parse_args().step]()
+    parser.add_argument("step", choices=["trades", "build", "charts"])
+    {"trades": trades, "build": build, "charts": charts}[parser.parse_args().step]()
 
 
 if __name__ == "__main__":
