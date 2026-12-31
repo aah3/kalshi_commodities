@@ -1,0 +1,3 @@
+reading,stage,from,to,total_return,sharpe,low_97.5,high_97.5,price_moves,costs,return_double_costs,return_without_best_month,worst_fall,weeks,weeks_without_a_new_book,passed
+A,build,2010-07-02,2023-12-29,-0.722,-0.2941,-0.9772,0.2782,-0.3969,0.3251,-0.8444,-0.7959,-0.8,704,26,False
+B,build,2010-07-02,2023-12-29,-0.4764,-0.2474,-0.8789,0.3603,-0.2797,0.1967,-0.5971,-0.5366,-0.4938,704,16,False

@@ -50,6 +50,7 @@ python -m perps.news_index score FACTOR     # news risk index; factors are liste
 python -m perps.study_news_risk links FACTOR   # also quality, audit, robust, periods, shocks, trade, report
 python -m perps.balances steo                 # EIA stock forecasts as first published; then wasde (USDA) and clean
 python -m perps.strategy_supply_gap agree     # supply gap; then build, report (check stays shut unless build passes)
+python -m perps.strategy_hedgers build         # after python -m perps.hedgers: following CFTC hedger positions; then report, under a minute
 python -m perps.strategy_silver_resting download   # then reversal, then fills: silver reversal with resting orders
 python -m perps.weather_download forecasts # NOAA forecasts at US and European cities, about 40 minutes
 python -m perps.strategy_weather explain   # weather against prices, hindsight; report gives the trading rules

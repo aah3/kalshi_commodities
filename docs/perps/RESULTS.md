@@ -1899,3 +1899,50 @@ By [market](tables/strategy_grain_vol_market.csv), [month](tables/strategy_grain
 A separate program working from the raw quotes sold the same 1,256 straddles and 307 of the 315 crop report trades (it skips the 8 where a buy-back quote had to be replaced). No trade differed by more than 0.11% of the price, and the averages matched to 0.01%. The crash protection and out-of-the-money versions were not recounted.
 
 To rerun: `python -m perps.grain_options buy --max 5` (costs money), `clean`, then `python -m perps.strategy_grain_vol trades`, `build`, `charts`.
+
+## Follow the hedgers: buy what producers and other hedgers bought last week (from a published paper, approved by Alfredo)
+
+**0 of 2 passed, and it is not close.** Both versions lost money even before costs. The effect the paper reports does not show up on these 13 markets, not even in the years the paper itself covers.
+
+Each week the 13 energy and farm markets are ranked by how much commercial traders added to their net position in the CFTC's report. The book buys the top four and sells the bottom four
+at the first settlement after the report is public. The idea is from Kang, Rouwenhorst and Tang (Journal of Finance, 2020). The [rule](rules/strategy-hedgers.md) and code were committed before any return was computed.
+
+![Follow the hedgers](charts/strategy_hedgers.png)
+
+| July 2010 to December 2023 | Net | A year | Before costs | Sharpe of monthly returns (97.5% range) | Costs | At double costs | Worst fall | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| A. Held one week | -72.2% | -9.1% | -50.4% | -0.29 (-0.98 to 0.28) | 33% | -84.4% | -80% | Fail: lost money |
+| B. Held three weeks | -47.6% | -4.7% | -32.0% | -0.25 (-0.88 to 0.36) | 20% | -59.7% | -49% | Fail: lost money |
+
+Costs are totals, as a share of the starting account. Because neither passed, **2024 to 2026 was not opened for this rule**. The [full statistics](strategy_hedgers-statistics.md) are on their own page.
+
+**The paper's own table, on these markets.** Average return of the four hedgers bought most, less the four they sold most, before costs:
+
+| Trading days after the report date | Paper, 26 markets, 1994 to 2014 | Here, 2010 to 2023 (t) | Here, to November 2014 (t) |
+|---|---|---|---|
+| 1 to 4, before the report is out | +0.21% | +0.18% (1.7) | 0.00% (0.0) |
+| 5 to 10 | +0.30% | -0.08% (-0.6) | -0.14% (-0.9) |
+| 11 to 20 | +0.15% | -0.13% (-0.7) | -0.17% (-0.7) |
+
+**Shown, not judged**
+
+- **The published size is ruled out here for days 5 to 10.** The 95% range around -0.08% runs from about -0.35% to +0.19%, below the paper's 0.30%.
+- **What little there is comes before anyone can trade it.** The only positive window ends before the first settlement after publication, and even that could be luck.
+- **Hedgers behave as the paper says.** They buy when prices fall: the rank link with the same week's price move averages -0.42. Here they are just not paid for it afterwards.
+- **Random books:** A beat 32% of 200 dealt at random, B 30%. The ranking carries no useful information.
+- **Doing the opposite is not an edge either.** The losses before costs are within luck, and costs would take 1.5% to 4% a year.
+- **Energy or farm alone** lost too: -69% and -63% for A, -41% and -15% for B. Betting against speculators lost 54% and 45%.
+- **Which years:** A lost 43% in 2012 and gained 34% in 2011. Gas and soybeans lost the most.
+- **Buy and hold** of all markets, at half the size, made 8%.
+
+**Limits**
+
+- 13 markets, not the paper's 26. Metals, coffee, sugar, cocoa and cotton are missing, and four of the 13 are oil or its products. The effect may still exist there.
+- The paper buys and sells the top and bottom fifth; here it is four of 13.
+- The paper's definitions and figures were read through a tool that summarizes its draft, not from the printed article.
+- 26 of 704 weeks have no new book, because the report was late or later corrected.
+- Prices of these markets and years have been used by earlier tests here. The hedger signal had not.
+
+A separate program, from the raw tables and ignoring holiday delays, gives -49.7% for A before costs against -50.4%. B was not recounted.
+
+To rerun: `python -m perps.hedgers`, `python -m perps.databento curves`, then `python -m perps.strategy_hedgers build`, `report`.
