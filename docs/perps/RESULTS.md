@@ -1821,3 +1821,47 @@ Dollars a year on 100 shares, one 4-week call at a time:
 A separate program working from the raw quotes and prices, with its own deltas and dividend check, sold the same number of calls in all eight headline runs. Its yearly result from the calls was within 0.15 points of ours.
 
 To rerun: `python -m perps.strategy_covered_calls download`, `sales`, `build`, `charts`.
+
+## Selling one at-the-money SPY call and buying two higher (Alfredo's idea, outside Kalshi)
+
+**0 of 4 headline versions passed, and none of the 36 combinations did.** The trade behaves as Alfredo described when SPY falls or jumps. But it loses when SPY rises a little, and that is what SPY does most often. Losses can be made smaller, but the gains shrink with them.
+
+One set sells a call at 0.50 delta and buys two at 0.35, 0.30 or 0.20 delta with the same expiry. No shares are held, and there is one set for every 100 shares' worth of SPY in the account. Calls are sold at the bid and bought at the ask. The [rule](rules/strategy-call-backspread.md) was committed before any result was seen.
+
+Average result by where SPY ended, both periods, buying two at 0.30 delta:
+
+| SPY over the trade | 4 weeks, held: share of trades | Average, % of SPY's price | 13 weeks, held: share of trades | Average, % of SPY's price |
+|---|---|---|---|---|
+| Down | 33% | 0.0 to +0.2 | 18% | +0.4 to +0.5 |
+| Up 0 to 2% | 25% | -0.5 | 14% | -0.7 |
+| Up 2 to 4% | 26% | -0.4 | 21% | -1.7 |
+| Up 4 to 6% | 10% | +0.2 | 23% | -1.1 |
+| Up 6 to 10% | 6% | +2.1 | 17% | +0.2 |
+| Up over 10% | 1% | +3.9 | 8% | +5.6 |
+
+| Buy 2 at 0.30 | 2013 to 2023, before / after costs | SPY at the same risk | Worst fall | Trades won | Beyond SPY's moves, a year (95% range) | 2024 to 2026, before / after costs | SPY at the same risk | Beyond SPY's moves, a year (95% range) | Verdicts |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 weeks, held | +4.7% / -0.6% | +41% | -14.6% | 58% | +0.2% (-2.4 to 2.7) | -0.3% / -1.0% | +8% | -0.9% (-4.1 to 2.7) | failed, dropped |
+| 13 weeks, held | -4.2% / -6.3% | +39% | -13.4% | 43% | -1.6% (-3.8 to 0.6) | -1.1% / -1.4% | +7% | -1.0% (-3.8 to 1.8) | failed, dropped |
+| 13 weeks, closed half-way | +8.2% / +1.7% | +24% | -6.6% | 43% | -0.5% (-2.0 to 0.9) | +3.5% / +1.8% | +6% | 0.0% (-2.2 to 2.3) | failed, dropped |
+| 13 weeks, half-way, calm only | -1.7% / -4.9% | +14% | -6.6% | 41% | -0.7% (-1.6 to 0.3) | +0.1% / -0.5% | +3% | -0.3% (-1.6 to 0.9) | failed, dropped |
+
+![Where it wins and loses](charts/strategy_call_backspread_overview.png)
+
+![2013 to 2023](charts/strategy_call_backspread_2013_2023.png)
+
+![2024 to 2026](charts/strategy_call_backspread_2024_2026.png)
+
+- **The losing zone is SPY's usual path.** Half of the 4-week trades ended with SPY up 0 to 4%, and 57% of the 13-week trades with SPY up 0 to 6%. The loss is largest if SPY ends exactly at the higher strike.
+- **Closing half-way did manage losses.** For 13-week calls it cut the worst trade from 3.9% to 1.3% of SPY's price and halved the worst fall. It made small gains in both periods, but less than a small holding of SPY with the same swings.
+- **Opening only when VIX was low did not help.** It reduced size and missed the rebounds after sell-offs. Big gains came from a few rallies, such as spring 2020 and spring 2026.
+- **Strike matters mostly through share exposure.** Buying two at 0.35 delta made money in most versions (up to +19% to 2023), because the set then leans long. After SPY's own moves are taken off, nothing reliable is left. Buying at 0.20 lost in all 24 cases.
+- **Added to 100 shares of SPY it did not help either.** The four headline versions gave +200% to +229% to 2023 against +229% for SPY alone.
+
+[All 36 combinations](tables/strategy_call_backspread_build.csv), [results by SPY's move](tables/strategy_call_backspread_by_move.csv) and [by year](tables/strategy_call_backspread_years.csv) are separate, with full statistics for [2013 to 2023](strategy_call_backspread_2013_2023-statistics.md) and [2024 to 2026](strategy_call_backspread_2024_2026-statistics.md).
+
+**Limits:** these quotes were already used for covered calls, so the result was partly foreseeable. One combination (two calls at 0.30, 2 weeks, held) stays open on 2024 to 2026 but failed before. Trades that win rarely and big need long samples. Exits other than half-way, such as closing on a price move inside the week, cannot be tested with weekly quotes. Taxes are ignored.
+
+A separate program on the raw quotes opened the same number of trades as the first three headline versions in both periods, with yearly results within 0.15 points. The calm-only version was not recounted.
+
+To rerun: `python -m perps.strategy_call_backspread trades`, `build`, `charts`.
