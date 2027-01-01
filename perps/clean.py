@@ -135,8 +135,11 @@ def yahoo_hourly_frame(body: bytes) -> pd.DataFrame:
 
 def hedges(store: RawStore, out: Path) -> None:
     for symbol in config.HEDGES.values():
-        body = store.read(store.keys(f"yahoo_hourly/{symbol}/")[-1])
-        _write(yahoo_hourly_frame(body), out / "hedges" / f"{symbol}.parquet")
+        found = store.keys(f"yahoo_hourly/{symbol}/")
+        if not found:  # older backups have no silver fund
+            print(f"{symbol}: no hourly candles downloaded, skipped")
+            continue
+        _write(yahoo_hourly_frame(store.read(found[-1])), out / "hedges" / f"{symbol}.parquet")
 
 
 def instruments(store: RawStore, first_days: dict[str, str]) -> pd.DataFrame:

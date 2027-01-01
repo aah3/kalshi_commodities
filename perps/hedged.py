@@ -102,12 +102,14 @@ class Setup:
     price: pd.Series  # perp mid last seen at each decision
 
 
-def setup(ticker: str) -> Setup:
-    terms = TERMS[ticker]
+def setup(ticker: str, terms: Terms | None = None, since: pd.Timestamp | None = None) -> Setup:
+    """``since`` is the first decision allowed; earlier funding then only feeds the 14-day average."""
+    terms = terms or TERMS[ticker]
     perp = half_past_bars(load.kalshi_bars(ticker, 1))
     fund = pd.read_parquet(load.CLEAN / "hedges" / f"{terms.fund}.parquet")
     funding = load.kalshi_funding(ticker)
     times = decision_times(perp, fund, funding)
+    times = times if since is None else times[times >= since]
     stop = times[-1] + pd.Timedelta(hours=1)  # both legs are open when the test ends
     perp, fund = (b[(b["start"] >= times[0] - pd.Timedelta(days=1)) & (b["end"] <= stop)]
                   .reset_index(drop=True) for b in (perp, fund))

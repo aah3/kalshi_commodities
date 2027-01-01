@@ -77,7 +77,7 @@ BILL = "^IRX"  # 13-week Treasury bill, percent a year
 OVX = "^OVX"  # Cboe crude oil volatility index: 30-day, from options on USO, from 2007-05
 
 # What a hedged short holds instead of the asset: hourly history comes from Yahoo.
-HEDGES = {"KXGOLDPERP": "GLDM", "KXBTCPERP": "IBIT", "KXXRPPERP": "XRP"}
+HEDGES = {"KXGOLDPERP": "GLDM", "KXSILVERPERP": "SIVR", "KXBTCPERP": "IBIT", "KXXRPPERP": "XRP"}
 
 # Contract months behind the constant one-month indexes, nearest first, with the days
 # between their last trading days. Yahoo drops a contract once it expires, so save them.
