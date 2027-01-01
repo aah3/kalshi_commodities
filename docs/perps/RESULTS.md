@@ -1946,3 +1946,34 @@ Costs are totals, as a share of the starting account. Because neither passed, **
 A separate program, from the raw tables and ignoring holiday delays, gives -49.7% for A before costs against -50.4%. B was not recounted.
 
 To rerun: `python -m perps.hedgers`, `python -m perps.databento curves`, then `python -m perps.strategy_hedgers build`, `report`.
+
+## Curve momentum on eight new markets (second look at a near miss, approved by Alfredo)
+
+**Fail. It lost 35.5% over 12.5 years, so curve momentum is dropped.** The rule that nearly passed on 13 energy and farm markets was run unchanged on eight it had never seen: gold, silver, copper, platinum,
+palladium, feeder cattle, oats and rice. The [rule](rules/strategy-curve-momentum-new.md) and code were committed before the prices were bought ($1.08).
+
+![Curve momentum, new markets](charts/strategy_curve_momentum_new.png)
+
+| July 2011 to December 2023 | Net | A year | Before costs | Sharpe of monthly returns (95% range) | Costs | At double costs | Worst fall | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Nearby contracts, 1 reading | -35.5% | -3.5% | -5.9% | -0.15 (-0.66 to 0.33) | 25% | -56.0% | -59% | Fail: range includes zero, lost money |
+
+Costs are totals, as a share of the starting account. 2024 to 2026 was not bought. The [full statistics](strategy_curve_momentum_new-statistics.md) are on their own page.
+
+**Shown, not judged**
+
+- **The ranking carried no information here.** Before costs it beat 58% of 200 random rankings. On the first 13 markets it beat 98.5%.
+- **All 21 markets in one ranking,** as in the paper: +106%, Sharpe 0.39 (-0.20 to 1.01), and 0.50 before costs against the paper's 0.92. Thirteen of these markets were already seen, so this is not a test.
+- **Metals alone** made 49%, Sharpe 0.26 (-0.27 to 0.81). Nothing to tell from luck.
+- **Leaving out one market** gives a Sharpe between -0.55 (palladium) and 0.18 (oats). Only the version without oats made money.
+- **Years:** it lost in eight of thirteen calendar years. 2012, 2017, 2019, 2020 and 2023 gained.
+- Ranking on ordinary momentum lost 77%, on curve slope 37%. Buy and hold made 2.5%.
+
+**Limits**
+
+- A true Sharpe of 0.4 would have failed about 7 times in 10, so this does not prove there is no edge. But the estimate is below zero even in this cheap check, and nothing supports the first result.
+- The cost of thin markets (platinum, palladium, feeder cattle, oats, rice) is judgment. It does not decide the result, which is a loss before costs too.
+
+A separate program without shared code gives the same -35.5% and the same costs.
+
+To rerun: `python -m perps.metals_momentum buy --max 2`, `python -m perps.databento fetch JOB`, `python -m perps.metals_momentum clean FILE`, `build`, `report`.

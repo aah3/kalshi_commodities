@@ -1,0 +1,19 @@
+book,total_return,sharpe,low_95,high_95
+Before any cost,-0.0588,0.0436,-0.456,0.5283
+"Paper's own years, to February 2014",-0.1643,-0.319,-1.6514,1.1758
+After the paper's data,-0.2274,-0.0682,-0.6147,0.4361
+Ranked on 12-month momentum,-0.7703,-0.6752,-1.3013,-0.1036
+Ranked on curve slope,-0.3711,-0.1615,-0.6085,0.2708
+Metals only,0.4917,0.2645,-0.2733,0.8093
+"Buy and hold every market, one times the account",0.0254,0.0807,-0.4014,0.6052
+Without GC,-0.7083,-0.3968,-0.9088,0.0845
+Without GF,-0.5479,-0.2653,-0.7878,0.2327
+Without HG,-0.5138,-0.1921,-0.7447,0.3472
+Without PA,-0.7462,-0.5457,-1.0642,-0.0574
+Without PL,-0.6237,-0.3146,-0.857,0.2115
+Without SI,-0.568,-0.2674,-0.7459,0.1792
+Without ZO,0.2315,0.1836,-0.3647,0.7416
+Without ZR,-0.4587,-0.1898,-0.7086,0.299
+"Share of 200 random rankings beaten, before costs",,0.585,,
+All 21 markets,1.0597,0.3877,-0.1985,1.0099
+"All 21 markets, before any cost",1.7309,0.5001,-0.09,1.131

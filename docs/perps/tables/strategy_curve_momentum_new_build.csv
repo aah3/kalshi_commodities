@@ -1,0 +1,2 @@
+book,total_return,sharpe,low_95,high_95,from,to,price_moves,costs,return_double_costs,return_without_best_month,worst_fall,months,passed
+"Curve momentum, eight new markets",-0.3553,-0.1543,-0.6617,0.3278,2011-06-30,2023-12-29,-0.1011,0.2543,-0.5596,-0.4254,-0.588,150,False
